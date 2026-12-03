@@ -1586,6 +1586,8 @@ class CrossfadeController(
 
         phase = Phase.ARMING
         if (smart) {
+            // METH's AutoMix picture reads the queue; built only for an AutoMix blend.
+            val items = (0 until out.mediaItemCount).map { out.getMediaItemAt(it) }
             armAutoMixVisual(out, into, nextIndex, items)
             items.getOrNull(nextIndex)?.let(onArmAutoMixIncoming)
         }

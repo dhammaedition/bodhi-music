@@ -31,7 +31,6 @@ import java.time.LocalDateTime
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.flow.first
 import kotlin.coroutines.cancellation.CancellationException
-<<<<<<< HEAD:app/src/main/java/com/meth/music/ui/MainViewModel.kt
 import com.meth.music.data.model.SPOTIFY_MISSING_PREFIX
 import com.meth.music.data.model.SPOTIFY_PENDING_PREFIX
 import com.meth.music.data.model.isMatchPending
@@ -106,50 +105,7 @@ import com.meth.music.data.model.SearchHistoryEntity
 import com.meth.music.data.model.EntityType
 import com.meth.music.data.settings.SearchHistory
 import com.meth.music.download.Downloads
-=======
-import com.music.bitchord.data.model.SPOTIFY_MISSING_PREFIX
-import com.music.bitchord.data.model.SPOTIFY_PENDING_PREFIX
-import com.music.bitchord.data.spotify.SPOTIFY_PAGE_PREFIX
-import com.music.bitchord.data.spotify.SpotifyImporter
-import com.music.bitchord.data.spotify.SpotifyLibrary
-import com.music.bitchord.data.spotify.SpotifyTrack
-import com.music.bitchord.data.lyrics.EmbeddedLyrics
-import com.music.bitchord.data.lyrics.LyricLine
-import com.music.bitchord.data.lyrics.LyricsRepository
-import com.music.bitchord.data.lyrics.LyricsSource
-import com.music.bitchord.data.settings.AppSettings
-import com.music.bitchord.ui.navigation.AppNavigator
-import com.music.bitchord.data.innertube.Innertube
-import com.music.bitchord.data.innertube.PlaybackTracker
-import com.music.bitchord.data.innertube.StreamResolver
-import com.music.bitchord.auth.CapturedSession
-import com.music.bitchord.auth.WebSessionMode
-import com.music.bitchord.auth.BrowserSession
-import com.music.bitchord.data.model.Account
-import com.music.bitchord.data.model.AccountChannel
-import com.music.bitchord.data.model.BrowseType
-import com.music.bitchord.data.model.DetailPage
-import com.music.bitchord.data.model.HomeShelf
-import com.music.bitchord.data.model.withoutRepeatsOf
-import com.music.bitchord.data.model.LibraryPage
-import com.music.bitchord.data.model.LibraryState
-import com.music.bitchord.data.model.LikeStatus
-import com.music.bitchord.data.model.MoodGenre
-import com.music.bitchord.data.model.MoodGenreSection
-import com.music.bitchord.data.model.PlaylistPrivacy
-import com.music.bitchord.data.model.SearchFilter
-import com.music.bitchord.data.model.SearchResult
-import com.music.bitchord.data.model.ShelfItem
-import com.music.bitchord.data.model.Song
-import com.music.bitchord.data.model.SongMenu
-import com.music.bitchord.data.model.SubscriptionState
-import com.music.bitchord.data.model.UiState
-import com.music.bitchord.data.model.UserPlaylist
-import com.music.bitchord.data.model.SearchHistoryEntity
-import com.music.bitchord.data.model.EntityType
-import com.music.bitchord.data.settings.SearchHistory
-import com.music.bitchord.download.Downloads
->>>>>>> b057bf40 (feat(accounts): transactional account switching with recovery [SEC-15]):app/src/main/java/com/music/bitchord/ui/MainViewModel.kt
+import com.meth.music.auth.BrowserSession
 import android.util.LruCache
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.FlowPreview
@@ -6376,7 +6332,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
                 // Detach the account being left. Party membership is released
                 // first so a switch cannot carry A's party into B's session.
                 if (from != null) {
-                    runCatching { com.music.bitchord.data.listentogether.ListenTogether.leaveParty() }
+                    runCatching { com.meth.music.data.listentogether.ListenTogether.leaveParty() }
                     // Preserve A's cache under A's key so it restores on return;
                     // B cannot read it (different key) and the screen is cleared below.
                     cacheCurrentListener()
@@ -6421,18 +6377,18 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         // Died after the target was activated but before the journal was
         // cleared: the switch is done. Without this, switchAccount(target)
         // returns early (already active) and the journal replays every launch.
-        if (com.music.bitchord.auth.AccountTransitionRules.shouldClear(transition, _activeAccountId.value)) {
+        if (com.meth.music.auth.AccountTransitionRules.shouldClear(transition, _activeAccountId.value)) {
             authStore.clearTransition()
             return
         }
         val available = authStore.sessions.map { it.accountId }.toSet()
         viewModelScope.launch {
             when {
-                com.music.bitchord.auth.AccountTransitionRules.isRecoverable(transition, available) -> {
+                com.meth.music.auth.AccountTransitionRules.isRecoverable(transition, available) -> {
                     // Resume activating the target; detach state was already cleared.
                     switchAccount(transition.to)
                 }
-                com.music.bitchord.auth.AccountTransitionRules.rollbackTarget(transition, available) != null -> {
+                com.meth.music.auth.AccountTransitionRules.rollbackTarget(transition, available) != null -> {
                     val source = transition.from
                     authStore.clearTransition()
                     if (source != null && source in available) switchAccount(source)
@@ -6553,7 +6509,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
             removeAccount(current)
             return
         }
-        viewModelScope.launch { runCatching { com.music.bitchord.data.listentogether.ListenTogether.leaveParty() } }
+        viewModelScope.launch { runCatching { com.meth.music.data.listentogether.ListenTogether.leaveParty() } }
         authStore.signOut()
         listenerCache.clear()
         Innertube.cookie = null

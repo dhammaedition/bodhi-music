@@ -1,6 +1,6 @@
-package com.music.bitchord
+package com.meth.music
 
-import com.music.bitchord.data.canvas.isAllowedSpotifyWebUrl
+import com.meth.music.data.canvas.isAllowedSpotifyWebUrl
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test

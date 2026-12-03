@@ -7,7 +7,7 @@
  *
  *      http://www.apache.org/licenses/LICENSE-2.0
  */
-package com.music.bitchord.playback.audio.bitperfect
+package com.meth.music.playback.audio.bitperfect
 
 import android.os.SystemClock
 

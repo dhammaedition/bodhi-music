@@ -1,4 +1,4 @@
-package com.music.bitchord.playback
+package com.meth.music.playback
 
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.cancel

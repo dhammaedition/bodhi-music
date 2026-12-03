@@ -1,4 +1,4 @@
-package com.music.bitchord
+package com.meth.music
 
 import org.junit.Assert.assertTrue
 import org.junit.Test

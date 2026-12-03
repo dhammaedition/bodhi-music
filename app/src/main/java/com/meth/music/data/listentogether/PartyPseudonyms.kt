@@ -7,7 +7,7 @@
  *
  *      http://www.apache.org/licenses/LICENSE-2.0
  */
-package com.music.bitchord.data.listentogether
+package com.meth.music.data.listentogether
 
 import java.net.URI
 import java.util.Locale

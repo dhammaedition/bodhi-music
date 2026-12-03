@@ -99,7 +99,7 @@ object SourceFormats {
                 DetectedFormat.Unsupported("That is not a web address METH can open"),
             )
         }
-        cleartextAddonRefusal(url, cleartextAllowed = com.music.bitchord.data.sources.cleartextPermitted(url))?.let { refusal ->
+        cleartextAddonRefusal(url, cleartextAllowed = com.meth.music.data.sources.cleartextPermitted(url))?.let { refusal ->
             return@withContext Result.success(DetectedFormat.Unsupported(refusal))
         }
 

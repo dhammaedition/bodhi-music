@@ -82,7 +82,7 @@ object WebDavUploads {
         val password = com.meth.music.data.settings.AppSettings.webdavPassword.value
         val root = WebDavConfig.normalizeUrl(url)
         require(WebDavConfig.isConfigured(root)) { "WebDAV is not configured" }
-        WebDavConfig.cleartextRefusal(root, cleartextAllowed = com.music.bitchord.data.sources.cleartextPermitted(root))?.let { error(it) }
+        WebDavConfig.cleartextRefusal(root, cleartextAllowed = com.meth.music.data.sources.cleartextPermitted(root))?.let { error(it) }
 
         val queue = songs.filter { isUploadable(it) }
         var uploaded = 0

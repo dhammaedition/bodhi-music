@@ -47,7 +47,7 @@ private val SPOTIFY_ORIGINS = listOf(
 )
 
 /** The canvas harvest may only run on Spotify's own player hosts. */
-internal fun isAllowedSpotifyWebUrl(url: String?): Boolean {
+fun isAllowedSpotifyWebUrl(url: String?): Boolean {
     val host = runCatching { java.net.URI(url ?: return false).host?.lowercase() }.getOrNull() ?: return false
     return host == "open.spotify.com" || host == "accounts.spotify.com" || host.endsWith(".spotify.com")
 }
