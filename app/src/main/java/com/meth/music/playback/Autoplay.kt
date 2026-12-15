@@ -83,13 +83,15 @@ fun autoplayQueueNeedsRefresh(
 suspend fun youtubeSeedFor(song: Song): String? {
     if (SourceRegistry.parseTrackKey(song.videoId) == null) return song.videoId
     val target = TrackMatcher.targetOf(song)
-    val query = TrackMatcher.queries(target).firstOrNull() ?: return null
-    return YtMusicRepository.search(query, SearchFilter.SONGS)
-        .getOrNull()
-        ?.filterIsInstance<SearchResult.Track>()
-        ?.map { it.song }
-        ?.let { TrackMatcher.best(it, target) }
-        ?.videoId
+    for (query in TrackMatcher.queries(target)) {
+        val match = YtMusicRepository.search(query, SearchFilter.SONGS)
+            .getOrNull()
+            ?.filterIsInstance<SearchResult.Track>()
+            ?.map { it.song }
+            ?.let { TrackMatcher.best(it, target) }
+        if (match != null) return match.videoId
+    }
+    return null
 }
 
 /**
@@ -132,7 +134,7 @@ private suspend fun loadAutoplayBatch(
     if (spotifyRecommends()) {
         QueueVibe.publish(SpotifyVibes.chips)
         val fromExtension = try { SpotifyVibes.station(seedSong, limit + 5) } finally { QueueVibe.loaded() }
-        val extra = QueueBuilder.extend(existing, fromExtension, limit, preferVideos = false)
+        val extra = QueueBuilder.extend(existing, fromExtension.filterNot { it.notToPlay() }, limit, preferVideos = false)
         if (extra.isNotEmpty()) {
             filledByExtension()
             return Result.success(extra.map {
@@ -163,7 +165,7 @@ private suspend fun loadAutoplayBatch(
     } finally {
         QueueVibe.loaded()
     }
-    val extra = QueueBuilder.extend(existing, related, limit, preferVideos = videos)
+    val extra = QueueBuilder.extend(existing, related.filterNot { it.notToPlay() }, limit, preferVideos = videos)
     if (extra.isEmpty()) return Result.success(emptyList())
     filledByYouTube()
 
