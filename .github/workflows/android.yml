@@ -15,8 +15,14 @@ on:
 permissions:
   contents: read
 
+concurrency:
+  group: android-release
+  cancel-in-progress: false
+
 jobs:
   build-android:
+    permissions:
+      contents: write
     runs-on: ubuntu-latest
     defaults:
       run:
@@ -41,7 +47,7 @@ jobs:
 
       - name: Install Android SDK components
         run: |
-          sdkmanager "platforms;android-36" "platforms;android-37.0" "cmake;3.22.1" "ndk;27.0.12077973"
+          sdkmanager "platforms;android-36" "platforms;android-37.0" "build-tools;36.0.0" "cmake;3.22.1" "ndk;27.0.12077973"
 
           # This AGP release identifies the base platform by its integer API level.
           legacy_platform="$ANDROID_HOME/platforms/android-37"
@@ -67,14 +73,13 @@ jobs:
           LISTEN_TOGETHER_SERVER: ${{ secrets.LISTEN_TOGETHER_SERVER }}
         run: |
           umask 077
-          if [[ -n "$METH_RELEASE_KEYSTORE_BASE64" ]]; then
-            if [[ -z "$METH_RELEASE_KEYSTORE_PASSWORD" || -z "$METH_RELEASE_KEY_ALIAS" || -z "$METH_RELEASE_KEY_PASSWORD" ]]; then
-              echo "::error::Set KEYSTORE_PASSWORD, KEY_ALIAS, and KEY_PASSWORD with KEYSTORE_BASE64."
-              exit 1
-            fi
-            export METH_RELEASE_KEYSTORE_PATH="$RUNNER_TEMP/meth-release.jks"
-            printf '%s' "$METH_RELEASE_KEYSTORE_BASE64" | base64 --decode > "$METH_RELEASE_KEYSTORE_PATH"
+          if [[ -z "$METH_RELEASE_KEYSTORE_BASE64" || -z "$METH_RELEASE_KEYSTORE_PASSWORD" ||
+                -z "$METH_RELEASE_KEY_ALIAS" || -z "$METH_RELEASE_KEY_PASSWORD" ]]; then
+            echo "::error::Publishing requires KEYSTORE_BASE64, KEYSTORE_PASSWORD, KEY_ALIAS, and KEY_PASSWORD for the existing release signing key."
+            exit 1
           fi
+          export METH_RELEASE_KEYSTORE_PATH="$RUNNER_TEMP/meth-release.jks"
+          printf '%s' "$METH_RELEASE_KEYSTORE_BASE64" | base64 --decode > "$METH_RELEASE_KEYSTORE_PATH"
 
           if [[ -n "$DEBUG_KEYSTORE_BASE64" ]]; then
             mkdir -p "$HOME/.android"
@@ -99,23 +104,46 @@ jobs:
       - name: Verify release extension compatibility
         run: python3 scripts/check_extension_release.py prod
 
-      - name: Upload debug APK
-        uses: actions/upload-artifact@v4
-        with:
-          name: METH-Android-arm64-debug
-          path: app/build/outputs/apk/prod/debug/app-prod-debug.apk
-          if-no-files-found: error
+      - name: Publish versioned release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          release_dir=app/build/outputs/apk/prod/release
+          release_info=$(python3 - "$release_dir/output-metadata.json" <<'PYCODE'
+          import json
+          import re
+          import sys
+          from pathlib import Path
 
-      - name: Upload release APK
-        uses: actions/upload-artifact@v4
-        with:
-          name: METH-Android-arm64-release
-          path: app/build/outputs/apk/prod/release/app-prod-release*.apk
-          if-no-files-found: error
+          [apk] = json.loads(Path(sys.argv[1]).read_text())["elements"]
+          version = apk["versionName"]
+          if not re.fullmatch(r"[0-9]+\.[0-9]+\.[0-9]+", version):
+              sys.exit("Invalid release version")
+          print(version)
+          print(apk["outputFile"])
+          PYCODE
+          )
+          mapfile -t release_fields <<< "$release_info"
+          version="${release_fields[0]}"
+          tag="v$version"
+          debug_apk=app/build/outputs/apk/prod/debug/app-prod-debug.apk
+          release_apk="$release_dir/${release_fields[1]}"
+          extension=extension-spotify/build/outputs/extension/spotify.kxt
 
-      - name: Upload Spotify extension
-        uses: actions/upload-artifact@v4
-        with:
-          name: METH-Myspoti-extension
-          path: extension-spotify/build/outputs/extension/spotify.kxt
-          if-no-files-found: error
+          apksigner="$ANDROID_HOME/build-tools/36.0.0/apksigner"
+          "$apksigner" verify "$debug_apk"
+          "$apksigner" verify "$release_apk"
+          test -s "$extension"
+
+          assets_dir="$RUNNER_TEMP/meth-assets"
+          mkdir -p "$assets_dir"
+          cp "$debug_apk" "$assets_dir/Debug-METH-$version-arm64.apk"
+          cp "$release_apk" "$assets_dir/METH-${version}_arm64-v8a.apk"
+          cp "$extension" "$assets_dir/spotify.kxt"
+
+          if ! gh release view "$tag" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            gh release create "$tag" "$assets_dir"/* --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" \
+              --title "METH $version" --notes "ARM64 Android builds and Myspoti extension."
+          else
+            gh release upload "$tag" "$assets_dir"/* --repo "$GITHUB_REPOSITORY" --clobber
+          fi

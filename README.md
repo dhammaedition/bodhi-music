@@ -19,7 +19,7 @@ For the optional Myspoti integration, download the matching `.kxt` file from the
 
 ## Build
 
-Open **Actions → Build Android APKs → Run workflow**. The run produces an ARM64 debug APK, an ARM64 release APK, and a matching Myspoti `.kxt` extension. Leave the build inputs blank to use the source defaults. [Android build workflow](.github/workflows/android.yml)
+Open **Actions → Build Android APKs → Run workflow**. The workflow publishes direct downloads on Releases for the ARM64 debug APK, signed ARM64 release APK, and matching Myspoti `.kxt` extension. Rerunning for the same release replaces those downloads. Publishing requires the existing release signing key in the repository’s Actions secrets. Leave the build inputs blank to use the source defaults. [Android build workflow](.github/workflows/android.yml)
 
 For a local build, set `ANDROID_HOME` or open the repository in Android Studio. Use the Java and Android SDK setup from the [Android workflow](.github/workflows/android.yml).
 
