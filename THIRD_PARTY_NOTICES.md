@@ -77,7 +77,7 @@ It is built on, and contains code from:
 - https://codeberg.org/cies2exist/meth
 - License: GNU General Public License v3.0
 - The notes informed fixes for playback upgrades, listen tracking, relinked tracks, and extension
-  error handling, implemented in the original Kotlin source.
+  error handling, and Discord presence, implemented in the original Kotlin source.
 
 ## Services and data
 - Monochrome (monochrome.st): lossless streams.

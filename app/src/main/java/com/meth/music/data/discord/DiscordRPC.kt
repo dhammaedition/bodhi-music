@@ -138,7 +138,7 @@ class DiscordRPC(
         context.getString(R.string.app_name).removeSuffix(" Dev")
 
     companion object {
-        private const val SPOTIFY_CARD_TTL_MS = 30 * 60_000L
+        private const val SPOTIFY_CARD_TTL_MS = 60_000L
 
         fun watchUrl(song: Song): String =
             "https://music.youtube.com/watch?v=${song.videoId}"
