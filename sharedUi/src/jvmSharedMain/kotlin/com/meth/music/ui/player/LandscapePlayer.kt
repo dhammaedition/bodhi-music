@@ -63,7 +63,7 @@ import androidx.compose.ui.unit.dp
 import com.meth.music.ui.components.ExplicitBadge
 import com.meth.music.ui.components.menuAnchor
 import com.meth.music.ui.haptics.Haptic
-import com.meth.music.ui.icons.BitChordIcons
+import com.meth.music.ui.icons.MethIcons
 import com.meth.music.ui.theme.stableStatusBarInsets
 import com.meth.music.data.canvas.CanvasArtwork
 import com.meth.music.data.canvas.CanvasSource
@@ -335,7 +335,7 @@ internal fun LandscapeArtwork(
         ) {
             if (!artLoaded && !canvasRendered) {
                 Icon(
-                    imageVector = BitChordIcons.MusicNote,
+                    imageVector = MethIcons.MusicNote,
                     contentDescription = null,
                     tint = Color.White.copy(alpha = 0.35f),
                     modifier = Modifier.fillMaxSize(0.36f),
@@ -538,7 +538,7 @@ internal fun LandscapeCredits(
             if (signedIn || song.localUri != null) {
                 val liked = likeStatus == LikeStatus.LIKE
                 CircleGlyph(
-                    icon = if (liked) BitChordIcons.StarFilled else BitChordIcons.Star,
+                    icon = if (liked) MethIcons.StarFilled else MethIcons.Star,
                     contentDescription = stringResource(
                         if (liked) Res.string.remove_from_liked else Res.string.like,
                     ),

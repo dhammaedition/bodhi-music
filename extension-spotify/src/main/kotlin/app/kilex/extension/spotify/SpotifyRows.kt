@@ -28,7 +28,7 @@ internal object SpotifyRows {
     const val TRACK_PREFIX = "spotify:track:"
     const val ALBUM_PREFIX = "spotify:album:"
 
-    /** Liked Songs, as a card id: BitChord's own Spotify reader opens it by this. */
+    /** Liked Songs, as a card id: METH's own Spotify reader opens it by this. */
     val LIKED_ID: String = SpotifyLibrary.LIKED_ID
 
     fun rows(feed: HomeFeed, shortcutsTitle: String, likedTitle: String): List<ExtRow> =

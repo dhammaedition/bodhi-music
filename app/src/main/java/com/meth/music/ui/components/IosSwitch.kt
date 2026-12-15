@@ -83,7 +83,7 @@ fun IosSwitch(
     )
     // METH: the key toggle of the new Settings look: a square key in the app's accent when on,
     // an empty outlined slot when off. Not iOS green any more: the owner wanted toggles that no
-    // longer look like BitChord's.
+    // longer look like METH's.
     val accent = MaterialTheme.colorScheme.primary
     val track by animateColorAsState(
         targetValue = if (checked) accent else MaterialTheme.colorScheme.onBackground.copy(alpha = if (dark) 0.07f else 0.06f),

@@ -20,7 +20,6 @@ sealed interface AppRoute {
     data object AccountScrobbling : AppRoute
     data object Sources : AppRoute
     data object ListenTogether : AppRoute
-    data object WearOs : AppRoute
     data object Equalizer : AppRoute
     data object Replay : AppRoute
     data object History : AppRoute
@@ -190,7 +189,7 @@ sealed interface AppDestination {
 /** METH: pages drawn in the Settings accent colour (Settings and every page it opens). */
 fun AppRoute?.isSettingsPage(): Boolean = when (this) {
     AppRoute.Settings, AppRoute.AccountScrobbling, AppRoute.Sources, AppRoute.ListenTogether,
-    AppRoute.WearOs, AppRoute.Equalizer, AppRoute.Discord, AppRoute.Spotify, AppRoute.DriveBackup,
+    AppRoute.Equalizer, AppRoute.Discord, AppRoute.Spotify, AppRoute.DriveBackup,
     AppRoute.DriveDevices, AppRoute.EqualizerPresets, AppRoute.CustomiseHome, AppRoute.Extensions,
     -> true
     is AppRoute.SettingsSection, is AppRoute.SettingsChoice -> true

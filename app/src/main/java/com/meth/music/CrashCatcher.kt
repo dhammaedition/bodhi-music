@@ -19,7 +19,7 @@ object CrashCatcher {
     private const val FILE = "last_crash.txt"
     private const val MAX_CHARS = 12_000
 
-    /** Called first thing in [BitChordApplication.onCreate]. Keeps Android's own handler after ours. */
+    /** Called first thing in [MethApplication.onCreate]. Keeps Android's own handler after ours. */
     fun install(context: Context) {
         val app = context.applicationContext
         val previous = Thread.getDefaultUncaughtExceptionHandler()

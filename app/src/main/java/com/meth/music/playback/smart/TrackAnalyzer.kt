@@ -1625,7 +1625,7 @@ class TrackAnalyzer(private val context: Context, private val cache: AudioCache)
     private companion object {
         /** How long the editor waits for a source song's YouTube match before showing no waves. */
         const val SONG_WAVE_MATCH_WAIT_MS = 12_000L
-        const val TAG = "BitChordTrackAnalyzer"
+        const val TAG = "MethTrackAnalyzer"
 
         /**
          * What an unmeasured instant reads as. Below the policy's VOCAL_ACTIVE_THRESHOLD by

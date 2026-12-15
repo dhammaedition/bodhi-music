@@ -32,7 +32,7 @@ import java.io.File
  * and WebM files, which Android's Music folder does not take.
  */
 object DownloadMover {
-    private const val TAG = "BitChord"
+    private const val TAG = "METH"
 
     /** Moving now: done and total. Null when nothing is moving. */
     data class Progress(val done: Int, val total: Int)

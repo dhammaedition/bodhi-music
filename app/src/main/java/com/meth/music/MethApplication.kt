@@ -50,7 +50,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlin.concurrent.thread
 
-class BitChordApplication : Application(), SingletonImageLoader.Factory, Configuration.Provider {
+class MethApplication : Application(), SingletonImageLoader.Factory, Configuration.Provider {
 
     init {
         // SLF4J (through Ktor) has no provider here and says so on System.err, which
@@ -261,8 +261,8 @@ class BitChordApplication : Application(), SingletonImageLoader.Factory, Configu
         // thread, because deleting files is not something the first frame should
         // wait for, and the age guard means nothing in flight can match.
         CoroutineScope(Dispatchers.IO).launch {
-            Downloads.reclaimOrphanedPackages(this@BitChordApplication)
-            Downloads.reclaimOrphanedArtwork(this@BitChordApplication)
+            Downloads.reclaimOrphanedPackages(this@MethApplication)
+            Downloads.reclaimOrphanedArtwork(this@MethApplication)
         }
         // Listens queued before the app was killed go out now rather than
         // waiting for the next play to trigger a flush. Off the joined thread:
@@ -285,7 +285,7 @@ class BitChordApplication : Application(), SingletonImageLoader.Factory, Configu
                     chain.request().newBuilder()
                         .header(
                             "User-Agent",
-                            "BitChord/${BuildConfig.VERSION_NAME} (Android; +https://github.com/kushagrasinghx/BitChord)",
+                            "METH/${BuildConfig.VERSION_NAME} (Android; +https://github.com/zblehbleh/Meth)",
                         )
                         .build(),
                 )

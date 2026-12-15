@@ -181,7 +181,6 @@ import com.meth.music.ui.navigation.AppRoute
 import com.meth.music.ui.screens.EqualizerPresetPage
 import com.meth.music.ui.screens.SettingsChoicePage
 import com.meth.music.ui.components.SpotifyImportAlert
-import com.meth.music.ui.screens.WearOsScreen
 import com.meth.music.ui.screens.DriveBackupScreen
 import com.meth.music.ui.screens.DriveDevicesScreen
 import com.meth.music.ui.screens.DriveBackupAlerts
@@ -318,7 +317,7 @@ import com.meth.music.ui.components.ServerEditorHost
 import com.meth.music.ui.components.UpdateAvailableDialog
 import com.meth.music.ui.components.WebDavConflictAlert
 import com.meth.music.ui.components.FieldConfig
-import com.meth.music.ui.icons.BitChordIcons
+import com.meth.music.ui.icons.MethIcons
 import androidx.media3.common.Player
 import com.meth.music.data.YtMusicRepository
 import com.meth.music.data.TopPicks
@@ -384,7 +383,7 @@ import com.meth.music.ui.replay.ReplayShareSheet
 import com.meth.music.ui.replay.ReplayStories
 import com.meth.music.ui.replay.ReplayStoryPage
 import com.meth.music.ui.replay.rememberReplayState
-import com.meth.music.ui.theme.BitChordTheme
+import com.meth.music.ui.theme.MethTheme
 import com.meth.music.ui.theme.rememberArtworkPalette
 import com.meth.music.data.canvas.AppleArtistArtRepository
 import com.meth.music.data.canvas.keyColors
@@ -439,7 +438,7 @@ class MainActivity : AppCompatActivity() {
         // METH: if the app crashed last time, show the error once (Copy / Share).
         if (savedInstanceState == null) CrashCatcher.showIfAny(this)
         // Before the composition, so a cold launch from a widget's artwork has
-        // the request already standing by the time BitChordApp first reads it.
+        // the request already standing by the time MethApp first reads it.
         PlayerDeepLink.consume(intent)
         JamInviteLink.consume(intent)
         // Likewise for a link tapped or shared from another app — see [MusicLink].
@@ -460,9 +459,9 @@ class MainActivity : AppCompatActivity() {
                 ThemeMode.LIGHT -> false
                 ThemeMode.DARK -> true
             }
-            BitChordTheme(darkTheme = darkTheme, font = appFont) {
+            MethTheme(darkTheme = darkTheme, font = appFont) {
                 // The glass surfaces sample this layer, and a layer records only
-                // what is drawn into it — which, for BitChord, is a page that
+                // what is drawn into it — which, for METH, is a page that
                 // paints no background of its own. Everywhere a page is not
                 // showing artwork the recording is transparent, so the glass had
                 // nothing to blur there and you saw straight through it to the
@@ -495,7 +494,7 @@ class MainActivity : AppCompatActivity() {
                 // A measured constraint cannot be stale — it is the very width
                 // the split is about to be laid out in.
                 BoxWithConstraints(Modifier.fillMaxSize()) {
-                    BitChordApp(
+                    MethApp(
                         darkTheme = darkTheme,
                         windowWidth = maxWidth,
                         windowHeight = maxHeight,
@@ -557,7 +556,7 @@ class MainActivity : AppCompatActivity() {
 }
 
 /**
- * Kilex: Search's tabs and the search extension's name — kept out of [BitChordApp], which is
+ * Kilex: Search's tabs and the search extension's name — kept out of [MethApp], which is
  * at the JVM's size limit for one method. Falls back to YouTube Music when the tab shown goes.
  */
 @Composable
@@ -648,7 +647,7 @@ private val YOUTUBE_SEARCH_FILTERS = SearchFilter.entries - SearchFilter.PROFILE
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun BitChordApp(
+private fun MethApp(
     darkTheme: Boolean,
     /** The width of the window this is laid out in — see the call site. */
     windowWidth: Dp,
@@ -1205,7 +1204,7 @@ private fun BitChordApp(
     // An offline playlist's page is the store's, and follows it: a track
     // removed from its menu, or a like from the player, leaves no stale row.
     // Apart from the effect above so a like never re-lists the Downloads folder.
-    // In a function of its own: BitChordApp is at the JVM's 64 KB limit for one method.
+    // In a function of its own: MethApp is at the JVM's 64 KB limit for one method.
     LocalPageReloads(topDetail, offlinePlaylists, webdavUrl, smbHost, viewModel)
     val controller = rememberMediaController()
     val player = rememberPlayerState(controller)
@@ -1479,11 +1478,11 @@ private fun BitChordApp(
     val openedFileLabel = stringResource(R.string.opened_file)
     val tabs = remember(homeLabel, exploreLabel, radioLabel, libraryLabel, searchLabel) {
         listOf(
-            BottomTab(homeLabel, BitChordIcons.Home),
-            BottomTab(exploreLabel, BitChordIcons.TabExplore),
-            BottomTab(radioLabel, BitChordIcons.TabRadio),
-            BottomTab(libraryLabel, BitChordIcons.TabLibrary),
-            BottomTab(searchLabel, BitChordIcons.TabSearch),
+            BottomTab(homeLabel, MethIcons.Home),
+            BottomTab(exploreLabel, MethIcons.TabExplore),
+            BottomTab(radioLabel, MethIcons.TabRadio),
+            BottomTab(libraryLabel, MethIcons.TabLibrary),
+            BottomTab(searchLabel, MethIcons.TabSearch),
         )
     }
 
@@ -2135,7 +2134,7 @@ private fun BitChordApp(
 
     /**
      * A YouTube Music link tapped elsewhere on the device, a link shared into
-     * BitChord, or "play something" said to the assistant — see [MusicLink].
+     * METH, or "play something" said to the assistant — see [MusicLink].
      *
      * Keyed on the controller as well as the request, because a link is as
      * often as not what cold-starts the app: the session it has to play into is
@@ -2724,7 +2723,7 @@ private fun BitChordApp(
     // mounts it so the sheet's own setup reads on its own.
     val nowPlaying: @Composable (Song) -> Unit = { song ->
         // A song's menu over the player (its queue, or the song's story), not behind it. Kept in
-        // here: BitChordApp itself is at the JVM's 64 KB limit for one method.
+        // here: MethApp itself is at the JVM's 64 KB limit for one method.
         fun openSongMenuOverPlayer(menuSong: Song, fromQueue: Boolean) {
             menuFromQueue = fromQueue
             menuFromPlayer = true
@@ -3357,8 +3356,6 @@ private fun BitChordApp(
                                 onCleared = { navigator.pop() },
                                 contentPadding = listPadding,
                             )
-                        } else if (pageRoute == AppRoute.WearOs) {
-                            WearOsScreen(contentPadding = listPadding)
                         } else if (pageRoute == AppRoute.DriveBackup) {
                             DriveBackupScreen(
                                 contentPadding = listPadding,
@@ -3435,7 +3432,6 @@ private fun BitChordApp(
                                 onSources = { navigator.push(AppRoute.Sources) },
                                 onExtensions = { navigator.push(AppRoute.Extensions) },
                                 onListenTogether = { navigator.push(AppRoute.ListenTogether) },
-                                onWearOs = { navigator.push(AppRoute.WearOs) },
                                 onSpotifyCanvasAuth = { showSpotifyCanvasAuth = true },
                                 onAppLanguage = { showAppLanguage = true },
                                 onEditSignatureApi = { editingSignatureApi = true },
@@ -4177,7 +4173,6 @@ private fun BitChordApp(
                         AppRoute.AccountScrobbling -> stringResource(R.string.account_scrobbling)
                         AppRoute.Sources -> stringResource(R.string.sources)
                         AppRoute.ListenTogether -> stringResource(R.string.listen_together)
-                        AppRoute.WearOs -> stringResource(R.string.wear_os_page_title)
                         AppRoute.DriveBackup -> stringResource(R.string.drive_backup_title)
                         AppRoute.DriveDevices -> stringResource(R.string.drive_devices_title)
                         AppRoute.Equalizer -> stringResource(R.string.equalizer)
@@ -4407,7 +4402,7 @@ private fun BitChordApp(
                                 if (releaseSongs.isNotEmpty()) {
                                     IconButton(onClick = { detailSearching = !detailSearching }) {
                                         Icon(
-                                            if (detailSearching) Icons.Rounded.Close else BitChordIcons.Search,
+                                            if (detailSearching) Icons.Rounded.Close else MethIcons.Search,
                                             contentDescription = stringResource(
                                                 if (detailSearching) R.string.close_search else R.string.search_this_list,
                                             ),
@@ -6553,7 +6548,7 @@ private fun FrostedFolderMenu(
             label = stringResource(if (grid) R.string.switch_to_list_view else R.string.switch_to_grid_view),
             checked = false,
             onClick = onToggleViewType,
-            icon = if (grid) BitChordIcons.ListView else BitChordIcons.GridView,
+            icon = if (grid) MethIcons.ListView else MethIcons.GridView,
         )
         HorizontalDivider(
             modifier = Modifier.padding(vertical = 4.dp),
@@ -6922,7 +6917,7 @@ private fun KilexSongStory(
     }
 }
 
-/** A local page open on top reloads when what it lists changes. Kept out of BitChordApp for size. */
+/** A local page open on top reloads when what it lists changes. Kept out of MethApp for size. */
 @Composable
 private fun LocalPageReloads(
     topDetail: com.meth.music.data.model.DetailPage?,

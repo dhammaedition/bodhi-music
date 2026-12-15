@@ -35,7 +35,7 @@ import org.jetbrains.compose.resources.stringResource
 /**
  * Kilex Music: whether cards under it show which service they came from. Turned on by a page
  * that mixes services (the Library with both accounts), off everywhere else, so a page from
- * one service looks exactly as BitChord drew it.
+ * one service looks exactly as METH drew it.
  */
 val LocalSourceBadges = staticCompositionLocalOf { false }
 

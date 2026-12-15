@@ -130,7 +130,7 @@ data class SourceConfig(
  */
 object SourceRegistry {
 
-    private const val TAG = "BitChord"
+    private const val TAG = "METH"
 
     private lateinit var prefs: SharedPreferences
 
@@ -690,7 +690,7 @@ object SourceRegistry {
 
     /** METH: set once the stored list was put in the old fixed order (D44). */
     private const val KEY_ORDER_V1 = "order_is_priority_v1"
-    /** Left over from BitChord's JioSaavn opt-in; removed on start-up. */
+    /** Left over from METH's JioSaavn opt-in; removed on start-up. */
     private const val KEY_JIOSAAVN_OPT_IN_V1 = "jiosaavn_opt_in_v1"
     private const val PREFIX = "src:"
     private const val SEPARATOR = "::"

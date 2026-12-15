@@ -15,7 +15,7 @@ import com.meth.music.R
 /**
  * METH: the Library tab's search button, beside History in the top bar. A tap opens the search
  * box over the Library list (see [LibrarySearch]); a second tap, Back, or leaving the tab closes it.
- * Kept out of MainActivity, whose BitChordApp is at the JVM method-size limit.
+ * Kept out of MainActivity, whose MethApp is at the JVM method-size limit.
  */
 @Composable
 fun LibrarySearchButton() {

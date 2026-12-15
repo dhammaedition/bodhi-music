@@ -49,8 +49,8 @@ import com.meth.music.ui.components.thumbnailBorder
 import org.jetbrains.compose.resources.stringResource
 
 /*
- * Kilex Music: the row designs Spotify's Home needs and BitChord's didn't have, drawn with
- * BitChord's own type, colours, corners and touch handling, so they sit in its feed as if
+ * Kilex Music: the row designs Spotify's Home needs and METH's didn't have, drawn with
+ * METH's own type, colours, corners and touch handling, so they sit in its feed as if
  * they had always been there.
  */
 

@@ -11,9 +11,9 @@ import com.meth.music.data.model.ShelfItem
 /**
  * Kilex Music: one library from YouTube Music and the installed extensions.
  *
- * The YouTube Music library stays exactly as BitChord builds it; the extensions' playlists and
+ * The YouTube Music library stays exactly as METH builds it; the extensions' playlists and
  * albums join its Playlists row as ordinary cards (see
- * [com.meth.music.extension.ExtensionContent]), so BitChord's own Library draws them. The
+ * [com.meth.music.extension.ExtensionContent]), so METH's own Library draws them. The
  * main account's go first.
  */
 object LibraryMerge {

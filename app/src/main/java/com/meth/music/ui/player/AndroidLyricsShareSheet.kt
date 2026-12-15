@@ -497,4 +497,4 @@ private val PREVIEW_BLUR = 10.dp
 /** One fill for the sheet's plain controls: the story button, Save and the logo row. */
 /** METH: the menus' card colour, as every row in a sheet over the player. */
 private val PlainFill = com.meth.music.ui.components.MethSheetDark.card
-private const val LYRICS_FILE_PREFIX = "bitchord-lyrics"
+private const val LYRICS_FILE_PREFIX = "meth-lyrics"

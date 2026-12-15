@@ -1,7 +1,7 @@
 // Myspoti (https://github.com/kota-zo/myspoti), GPL-3.0.
 // Kilex Music keeps only the page-free part of Myspoti's gql/Gql.kt here: the operation table,
 // the error rules and the Gql contract. The Web Player page bridge is not brought in; Kilex
-// Music sends the queries itself with BitChord's token (com.meth.music.data.spotify.SpotifyGql).
+// Music sends the queries itself with METH's token (com.meth.music.data.spotify.SpotifyGql).
 package app.myspoti.spotify.gql
 
 import kotlinx.serialization.json.JsonArray

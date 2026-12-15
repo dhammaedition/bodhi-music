@@ -16,7 +16,7 @@ import okhttp3.Request
 
 /**
  * METH: the song menu's "Save cover art". The largest copy of the cover is fetched and saved
- * to Pictures/BitChord, where the gallery finds it. A short message says how it went.
+ * to Pictures/METH, where the gallery finds it. A short message says how it went.
  */
 fun saveCoverArt(context: Context, song: Song) {
     val app = context.applicationContext

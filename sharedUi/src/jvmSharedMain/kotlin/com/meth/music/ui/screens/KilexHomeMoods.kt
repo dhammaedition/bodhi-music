@@ -75,7 +75,7 @@ import com.meth.music.ui.components.thumbnailBorder
 
 /*
  * Kilex Music: the mood Home — chips that turn the whole page into one mood, the picture
- * behind it, and Speed dial. Drawn with BitChord's own chips, type, corners and touch handling.
+ * behind it, and Speed dial. Drawn with METH's own chips, type, corners and touch handling.
  */
 
 /** How tall the picture behind Home is; the feed's first rows sit over its fading end. */

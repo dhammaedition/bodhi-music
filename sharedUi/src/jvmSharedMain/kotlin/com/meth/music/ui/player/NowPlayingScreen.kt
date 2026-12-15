@@ -162,7 +162,7 @@ import com.meth.music.ui.theme.topBandScrimAlpha
 import com.meth.music.ui.LyricsProviderState
 import com.meth.music.ui.haptics.Haptic
 import com.meth.music.ui.haptics.rememberHaptics
-import com.meth.music.ui.icons.BitChordIcons
+import com.meth.music.ui.icons.MethIcons
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.meth.music.data.canvas.CanvasArtwork
 import com.meth.music.data.canvas.CanvasSource
@@ -3893,7 +3893,7 @@ fun NowPlayingScreen(
                             ) {
                                 if (!coverLoaded() && (!canvasRendered || gesturePair != null)) {
                                     Icon(
-                                        imageVector = BitChordIcons.MusicNote,
+                                        imageVector = MethIcons.MusicNote,
                                         contentDescription = null,
                                         tint = Color.White.copy(alpha = 0.35f),
                                         modifier = Modifier
@@ -4340,7 +4340,7 @@ fun NowPlayingScreen(
                                 if (signedIn || song.localUri != null) {
                                     val liked = likeStatus == LikeStatus.LIKE
                                     CircleGlyph(
-                                        icon = if (liked) BitChordIcons.StarFilled else BitChordIcons.Star,
+                                        icon = if (liked) MethIcons.StarFilled else MethIcons.Star,
                                         contentDescription = stringResource(
                                             if (liked) Res.string.remove_from_liked else Res.string.like,
                                         ),

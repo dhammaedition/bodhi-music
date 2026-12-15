@@ -34,7 +34,7 @@ import com.meth.music.ui.components.IosSwitch
 import com.meth.music.ui.components.NavTabs
 import com.meth.music.ui.haptics.Haptic
 import com.meth.music.ui.haptics.rememberHaptics
-import com.meth.music.ui.icons.BitChordIcons
+import com.meth.music.ui.icons.MethIcons
 import com.meth.music.ui.icons.SfIcons
 
 /**
@@ -149,9 +149,9 @@ internal fun NavBarSettingsContent() {
 /** A tab's icon (the bar's own) and name. */
 @Composable
 private fun navTabLook(tab: String): Pair<ImageVector, String> = when (tab) {
-    "explore" -> BitChordIcons.TabExplore to stringResource(R.string.explore)
-    "radio" -> BitChordIcons.TabRadio to stringResource(R.string.radio)
-    "library" -> BitChordIcons.TabLibrary to stringResource(R.string.library)
-    "search" -> BitChordIcons.TabSearch to stringResource(R.string.search)
-    else -> BitChordIcons.Home to stringResource(R.string.home)
+    "explore" -> MethIcons.TabExplore to stringResource(R.string.explore)
+    "radio" -> MethIcons.TabRadio to stringResource(R.string.radio)
+    "library" -> MethIcons.TabLibrary to stringResource(R.string.library)
+    "search" -> MethIcons.TabSearch to stringResource(R.string.search)
+    else -> MethIcons.Home to stringResource(R.string.home)
 }

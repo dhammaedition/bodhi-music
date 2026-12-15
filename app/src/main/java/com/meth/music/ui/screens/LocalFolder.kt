@@ -90,7 +90,7 @@ import com.meth.music.ui.components.SongRow
 import com.meth.music.ui.components.longPressMenuClickable
 import com.meth.music.ui.components.rememberRemoteArtworkUrl
 import com.meth.music.ui.components.thumbnailBorder
-import com.meth.music.ui.icons.BitChordIcons
+import com.meth.music.ui.icons.MethIcons
 import com.meth.music.ui.theme.ArtworkPalette
 
 /**
@@ -434,7 +434,7 @@ private fun NewPlaylistRow(palette: ArtworkPalette, onClick: () -> Unit) {
             contentAlignment = Alignment.Center,
         ) {
             Icon(
-                BitChordIcons.Plus,
+                MethIcons.Plus,
                 contentDescription = null,
                 tint = palette.accent,
                 modifier = Modifier.size(22.dp),
@@ -796,7 +796,7 @@ private fun GroupLabels(title: String, subtitle: String, palette: ArtworkPalette
 @Composable
 private fun TrailingGlyph(selected: Boolean, palette: ArtworkPalette) {
     Icon(
-        imageVector = if (selected) Icons.Rounded.CheckCircle else BitChordIcons.ChevronRight,
+        imageVector = if (selected) Icons.Rounded.CheckCircle else MethIcons.ChevronRight,
         contentDescription = if (selected) stringResource(R.string.selected) else null,
         tint = if (selected) MaterialTheme.colorScheme.primary else palette.onBackgroundVariant,
         modifier = Modifier.size(if (selected) 22.dp else 16.dp),

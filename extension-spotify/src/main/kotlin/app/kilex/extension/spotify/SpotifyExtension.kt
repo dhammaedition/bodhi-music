@@ -34,8 +34,8 @@ import kotlinx.serialization.json.putJsonObject
  * Kilex Music's Spotify extension: what it answers when the app asks. The app loads it from
  * spotify.kxt (Settings → Extensions) and creates it with this no-argument constructor.
  *
- * It signs in to nothing itself: it uses the Spotify account already connected in BitChord's
- * own Settings → Accounts, through BitChord's Spotify reader ([SpotifyLibrary]: playlists,
+ * It signs in to nothing itself: it uses the Spotify account already connected in METH's
+ * own Settings → Accounts, through METH's Spotify reader ([SpotifyLibrary]: playlists,
  * their songs, Liked Songs) and Myspoti's (Home, albums, single songs).
  */
 class SpotifyExtension : ExtensionService {
@@ -43,7 +43,7 @@ class SpotifyExtension : ExtensionService {
     override suspend fun info() = ExtensionInfo(
         id = EXTENSION_ID,
         name = "Spotify",
-        version = VERSION,
+        version = BuildConfig.VERSION_NAME,
         features = setOf(
             ExtensionFeature.HOME, ExtensionFeature.LIBRARY, ExtensionFeature.PAGES,
             ExtensionFeature.MOODS, ExtensionFeature.SEARCH,
@@ -431,7 +431,6 @@ class SpotifyExtension : ExtensionService {
 
     companion object {
         const val EXTENSION_ID = "app.kilex.extension.spotify"
-        private const val VERSION = "0.0.4"
         private const val PODCASTS_MOOD = "kilex:podcasts"
         /** METH: each of the Podcasts chip's three asks gets this long (the app waits 15 s in all). */
         private const val PODCAST_PART_MS = 9_000L

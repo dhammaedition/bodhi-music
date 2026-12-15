@@ -271,7 +271,7 @@ class AddonClient(rawBaseUrl: String, private val pickedQuality: String? = null)
      *
      * Without it an addon holding an Atmos mix has no way to know it may serve
      * one, so it takes its default branch and sends stereo. That is the whole
-     * of why BitChord never heard Atmos from an addon: not a detection bug —
+     * of why METH never heard Atmos from an addon: not a detection bug —
      * [AddonStream.isDolbyAtmos] reads every spelling an addon sends — but a
      * question that was never asked.
      *
@@ -357,9 +357,8 @@ class AddonClient(rawBaseUrl: String, private val pickedQuality: String? = null)
      * is precisely the miss the caller is equipped to handle and not something
      * to log as a fault.
      *
-     * A `401` carrying `WWW-Authenticate: BitChord` is an addon that only
-     * answers the official BitChord app (it checks BitChord's own phone
-     * verification). METH has no such check, so that is final and says why.
+     * An addon that requires the upstream client returns the legacy
+     * `WWW-Authenticate: BitChord` challenge. Report that restriction directly.
      */
     private suspend fun body(url: String): String = withContext(Dispatchers.IO) {
         var attempt = 0
@@ -442,7 +441,7 @@ class AddonClient(rawBaseUrl: String, private val pickedQuality: String? = null)
     private fun keyOf(vararg parts: String) = parts.joinToString("|") { "${it.length}:$it" }
 
     companion object {
-        private const val TAG = "BitChord"
+        private const val TAG = "METH"
 
         /** The tiers [AddonSource][com.meth.music.data.sources.AddonSource] asks in. */
         const val TIER_LOSSLESS = "LOSSLESS"
@@ -529,12 +528,12 @@ class AddonClient(rawBaseUrl: String, private val pickedQuality: String? = null)
 
         private const val MAX_RETRIES = 2
 
-        /** What an addon that only answers the official BitChord app gets told. */
-        const val OFFICIAL_APP_ONLY = "This addon only works in the official BitChord app"
+        /** Shown when an addon requires the upstream client's verification. */
+        const val OFFICIAL_APP_ONLY = "This add-on requires its original client"
         private const val BACKOFF_BASE_MS = 500L
         private const val BACKOFF_CAP_MS = 8_000L
 
-        private val USER_AGENT = "BitChord/v${com.meth.music.BuildConfig.VERSION_NAME}"
+        private val USER_AGENT = "METH/v${com.meth.music.BuildConfig.VERSION_NAME}"
 
         /**
          * What [probeSearch] asks for. Deliberately an ordinary word rather

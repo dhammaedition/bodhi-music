@@ -54,7 +54,7 @@ import kotlinx.coroutines.launch
 /**
  * Kilex Music: Settings → Extensions. Add an extension file (.kxt) and what it brings —
  * Spotify's mixes on Home, its playlists in the Library — appears; remove it and it's gone.
- * Drawn with BitChord's own settings groups and rows.
+ * Drawn with METH's own settings groups and rows.
  */
 @Composable
 fun ExtensionsScreen(

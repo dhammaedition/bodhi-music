@@ -9,8 +9,8 @@ It is built on, and contains code from:
 - https://github.com/kushagrasinghx/BitChord
 - Copyright © kushagrasinghx and BitChord contributors
 - License: GNU General Public License v3.0
-- This repository starts from BitChord's own history (commit 2135620, v1.10).
-  BitChord's code keeps its copyright and license notices.
+- METH uses BitChord as its base. The original upstream revision was
+  `2135620`. The source retains BitChord's copyright and license notices.
 
 ## Myspoti (via Kilex Music's earlier app)
 - https://github.com/kota-zo/myspoti
@@ -29,6 +29,8 @@ It is built on, and contains code from:
   Requests, Models, Cluster, Platform, EngineConfig) is Myspoti's native playback engine
   (`base/engine`), ported with its notices; the silent player there is new code following the idea of
   Myspoti's SilentAudioRenderer.
+- Revera / Myspoti's `CdnItem` informed the phone player's range reads and fallback between audio
+  links for extension playback.
 - Playlist suggestions (Spotify's playlist extender, and the radio of a few songs for YouTube Music)
   follow Myspoti / Orpheon's "Recommended songs" (`SpotifyLibrary.recommended`, `YtmAccountApi.recommended`).
 
@@ -93,5 +95,9 @@ It is built on, and contains code from:
 BitChord's README credits the lyrics providers and other projects it relies on;
 those credits apply here too.
 
-METH is not affiliated with, endorsed by, or connected to Spotify, YouTube, Google,
-Genius or Discord.
+Native audio components have their own source and license notices. See the
+[native dependencies](native/third_party/README.md) and
+[DST decoder notice](app/src/main/cpp/dsd/dst/NOTICE.md).
+
+METH is an independent app. Its upstream services and trademarks belong to
+their respective owners.

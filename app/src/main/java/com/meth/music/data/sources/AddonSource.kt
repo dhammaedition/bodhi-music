@@ -87,7 +87,7 @@ class AddonSource(
      * which the request was about to read for its settings anyway.
      *
      * METH sends no phone verification to any addon. One that demands
-     * BitChord's verification refuses with a clear message from the client.
+     * METH's verification refuses with a clear message from the client.
      */
     private suspend fun admitted(what: String): Boolean {
         if (shutOut(what)) return false
@@ -468,7 +468,7 @@ class AddonSource(
     }
 
     private companion object {
-        const val TAG = "BitChord"
+        const val TAG = "METH"
 
         /** What a gated addon's health says, for the editor's Test line. The sources list draws its own. */
         const val NEEDS_LOSSLESS_OUTPUT =

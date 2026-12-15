@@ -56,7 +56,7 @@ sealed interface DetectedFormat {
 internal fun cleartextAddonRefusal(url: String, cleartextAllowed: Boolean): String? {
     val parsed = url.toHttpUrlOrNull() ?: return null
     if (!cleartextAllowed && parsed.scheme == "http") {
-        return "BitChord requires an HTTPS addon address; plain HTTP is blocked by this build's network policy"
+        return "METH requires an HTTPS addon address; plain HTTP is blocked by this build's network policy"
     }
     return null
 }
@@ -65,7 +65,7 @@ private const val MAX_INDEX_BYTES = 4L * 1024 * 1024
 
 object SourceFormats {
 
-    private const val TAG = "BitChord"
+    private const val TAG = "METH"
 
     private val json = Json {
         isLenient = true
@@ -230,7 +230,7 @@ object SourceFormats {
     private suspend fun fetch(url: String): Result<String> = runCatching {
         val request = Request.Builder().url(url)
             .header("Accept", "application/json")
-            .header("User-Agent", "BitChord/v${com.meth.music.BuildConfig.VERSION_NAME}")
+            .header("User-Agent", "METH/v${com.meth.music.BuildConfig.VERSION_NAME}")
             .build()
         Http.transportClient.newCall(request).execute().use { response ->
             if (!response.isSuccessful) {

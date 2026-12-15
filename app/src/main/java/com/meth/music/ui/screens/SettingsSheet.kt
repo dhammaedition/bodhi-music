@@ -3,7 +3,6 @@ package com.meth.music.ui.screens
 import androidx.compose.ui.draw.shadow
 import androidx.compose.foundation.border
 import com.meth.music.ui.icons.SfIcons
-import com.meth.music.wear.WatchInstaller
 import android.content.Context
 import androidx.annotation.StringRes
 import android.content.Intent
@@ -213,7 +212,6 @@ fun SettingsScreen(
     /** Kilex: Content Preferences → Customise Home (the rows, their order, the hidden ones). */
     onCustomiseHome: () -> Unit = {},
     onListenTogether: () -> Unit,
-    onWearOs: () -> Unit,
     onSpotifyCanvasAuth: () -> Unit,
     onAppLanguage: () -> Unit,
     onEditSignatureApi: () -> Unit,
@@ -460,7 +458,6 @@ fun SettingsScreen(
     )
     val searching = section == null && searchQuery.isNotBlank()
     fun shows(category: SettingsCategory) = section == category || searching
-    val watchAvailable = remember { WatchInstaller.available(context) }
 
     // What is left after a keystroke is a different list, and the offset the
     // last one was scrolled to means nothing in it.
@@ -710,7 +707,7 @@ fun SettingsScreen(
             footer = stringResource(R.string.bit_perfect_bypassed_footer).takeIf { bitPerfectReady },
         ) {
             // The system panel is not listed here as well. A device with a
-            // Dolby or Dirac panel has something BitChord cannot reproduce and
+            // Dolby or Dirac panel has something METH cannot reproduce and
             // keeps its row — but one level in, at the foot of the equaliser
             // screen, rather than as a second equaliser entry alongside ours.
             val equalizerTitle = stringResource(R.string.equalizer)
@@ -786,7 +783,7 @@ fun SettingsScreen(
             //
             // Greyed rather than hidden where the device can't decode E-AC-3.
             // A missing row reads as a feature the app doesn't have; a disabled
-            // one with a reason under it is the difference between "BitChord
+            // one with a reason under it is the difference between "METH
             // has no Atmos" and "this phone has no Dolby decoder", and only the
             // second is true. The stored preference is left untouched either
             // way — see [AppSettings.dolbyAtmos].
@@ -1826,11 +1823,6 @@ fun SettingsScreen(
                     subtitle = stringResource(R.string.meth_set_scrobbling_sub),
                     onClick = onAccountScrobbling,
                 )
-            }
-            if (watchAvailable) {
-                row(stringResource(R.string.wear_os_section), "watch", "wear os", "galaxy watch", "pixel watch", "install") {
-                    WearOsSettingsRow(onClick = onWearOs)
-                }
             }
         }
 

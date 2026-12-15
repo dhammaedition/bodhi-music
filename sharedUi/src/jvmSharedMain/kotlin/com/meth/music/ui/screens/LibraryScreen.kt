@@ -69,7 +69,7 @@ import com.meth.music.data.model.ShelfItem
 import com.meth.music.data.model.UiState
 import com.meth.music.data.settings.LibrarySort
 import com.meth.music.ui.AppUi
-import com.meth.music.ui.icons.BitChordIcons
+import com.meth.music.ui.icons.MethIcons
 import com.meth.music.ui.components.LIBRARY_GRID_SPACING
 import com.meth.music.ui.components.MessageState
 import com.meth.music.ui.components.PAGE_GUTTER
@@ -80,7 +80,7 @@ import com.meth.music.ui.components.librarySkeleton
 
 /**
  * The signed-in library: the saved collections — Kilex Music draws them as one list with
- * chips, sort and a grid switch (see KilexLibrary.kt); BitChord drew them as shelves of cards.
+ * chips, sort and a grid switch (see KilexLibrary.kt); METH drew them as shelves of cards.
  *
  * Deliberately only the collections. This page used to end with two runs of
  * track rows — "Liked Music" and "Songs" — which are two overlapping answers
@@ -826,7 +826,7 @@ fun LibraryGridPage(
             if (onNewPlaylist != null) {
                 item(key = "leading") {
                     NewShelfCard(
-                        icon = BitChordIcons.Plus,
+                        icon = MethIcons.Plus,
                         label = stringResource(Res.string.new_playlist),
                         subtitle = stringResource(Res.string.saved_to_youtube_music),
                         onClick = onNewPlaylist,

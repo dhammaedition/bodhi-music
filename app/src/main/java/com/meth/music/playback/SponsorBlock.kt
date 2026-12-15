@@ -96,7 +96,7 @@ class SponsorBlock(private val scope: CoroutineScope, private val player: () -> 
     }
 
     private companion object {
-        const val TAG = "BitChord"
+        const val TAG = "METH"
         const val TICK_MS = 500L
         val VIDEO_ID = Regex("[A-Za-z0-9_-]{11}")
         const val CATEGORIES = """["sponsor","selfpromo","interaction","intro","outro","music_offtopic"]"""

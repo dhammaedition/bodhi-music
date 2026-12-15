@@ -20,7 +20,7 @@ import com.meth.music.data.settings.UpNextSource
  *
  * Every answer is a plain, instant decision: no network, no disk, no locks. It is safe to call
  * from a composable or the player thread as often as needed. Fetching data stays in each
- * service's own code (BitChord's `YtMusicRepository`, an installed extension); the hub only says
+ * service's own code (METH's `YtMusicRepository`, an installed extension); the hub only says
  * which of them to call and where a write lands.
  *
  * @param settings the listener's Sources settings, read at each call (they can change).

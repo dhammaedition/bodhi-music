@@ -15,14 +15,12 @@ dependencyResolutionManagement {
     }
 }
 
-rootProject.name = "BitChord"
+rootProject.name = "METH"
 include(":shared")
 include(":sharedUi")
 
-// The Android module only when there is an SDK to build it against. A machine
-// set up for the desktop alone has none, and including it there fails at
-// configuration time — before the desktop module it has nothing to do with can
-// build at all.
+// Configure the phone app and extension when the Android SDK is available.
+// The shared JVM libraries can still be checked without it.
 // Read as a Properties file, not line by line: Android Studio writes the path
 // escaped (`C\:\Users\...` on Windows), and only Properties undoes that.
 val androidSdk: String? = file("local.properties")
@@ -35,10 +33,8 @@ val androidSdk: String? = file("local.properties")
 
 if (androidSdk != null && file(androidSdk).isDirectory) {
     include(":app")
-    include(":tv")
-    include(":wearos")
-    // Kilex Music's Spotify extension: a separate app; Kilex Music runs whole without it.
+    // Package the optional Myspoti extension separately from the phone app.
     include(":extension-spotify")
 } else {
-    logger.lifecycle("No Android SDK found — building the desktop targets only.")
+    logger.lifecycle("No Android SDK found. Only the shared JVM targets are configured.")
 }

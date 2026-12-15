@@ -22,7 +22,7 @@ class UpdateAssetSelectionTest {
 
     @Test
     fun `the device ABI split wins over the universal APK`() {
-        val asset = AppUpdateChecker.selectUpdateApk(release, listOf("arm64-v8a", "armeabi-v7a"), "BitChord-")
+        val asset = AppUpdateChecker.selectUpdateApk(release, listOf("arm64-v8a", "armeabi-v7a"), "METH-")
         assertEquals("BitChord-v1.9.1_arm64-v8a.apk", asset?.name)
         assertEquals("https://x/arm64", asset?.url)
         assertEquals("b".repeat(64), asset?.sha256)
@@ -31,13 +31,13 @@ class UpdateAssetSelectionTest {
 
     @Test
     fun `the universal APK is the fallback when no ABI matches`() {
-        val asset = AppUpdateChecker.selectUpdateApk(release, listOf("x86_64"), "BitChord-")
+        val asset = AppUpdateChecker.selectUpdateApk(release, listOf("x86_64"), "METH-")
         assertEquals("BitChord-v1.9.1.apk", asset?.name)
     }
 
     @Test
     fun `the TV APK is never selected by the phone prefix`() {
-        val asset = AppUpdateChecker.selectUpdateApk(release, listOf("arm64-v8a"), "BitChord-")
+        val asset = AppUpdateChecker.selectUpdateApk(release, listOf("arm64-v8a"), "METH-")
         assertEquals("BitChord-v1.9.1_arm64-v8a.apk", asset?.name)
         assertNull(AppUpdateChecker.selectUpdateApk(release, emptyList(), "NoSuchPrefix-"))
     }

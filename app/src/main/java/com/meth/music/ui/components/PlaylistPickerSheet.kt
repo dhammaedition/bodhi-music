@@ -78,7 +78,7 @@ import com.meth.music.data.model.Song
 import com.meth.music.data.model.UserPlaylist
 import com.meth.music.data.model.artworkAt
 import com.meth.music.ui.components.thumbnailBorder
-import com.meth.music.ui.icons.BitChordIcons
+import com.meth.music.ui.icons.MethIcons
 import java.util.Locale
 import kotlinx.coroutines.launch
 
@@ -235,7 +235,7 @@ fun PlaylistPickerSheet(
         // New playlist first, where the eye lands, never under a long list.
         MethGroup {
             MethRow(
-                icon = BitChordIcons.Plus,
+                icon = MethIcons.Plus,
                 label = stringResource(R.string.new_playlist),
                 onClick = { creating = true },
             )
@@ -510,7 +510,7 @@ private fun NewPlaylistForm(
             )
         }
     }
-    MethPill(stringResource(R.string.meth_create), onClick = submit, enabled = name.isNotBlank(), icon = BitChordIcons.Plus)
+    MethPill(stringResource(R.string.meth_create), onClick = submit, enabled = name.isNotBlank(), icon = MethIcons.Plus)
 }
 
 /**

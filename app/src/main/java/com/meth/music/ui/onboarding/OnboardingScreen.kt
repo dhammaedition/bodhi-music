@@ -108,7 +108,7 @@ import com.meth.music.data.stats.Backup
 import com.meth.music.extension.ExtensionHost
 import com.meth.music.ui.components.SourceMark
 import com.meth.music.ui.components.languageDisplayNameRes
-import com.meth.music.ui.icons.BitChordIcons
+import com.meth.music.ui.icons.MethIcons
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import java.util.Calendar
@@ -1089,7 +1089,7 @@ private fun DonePage(name: String, signedIn: Boolean, onHome: () -> Unit) {
                             ),
                         )
                     }
-                    add(Triple({ c -> Icon(BitChordIcons.LyricsQuote, null, tint = c, modifier = Modifier.size(22.dp)) }, stringResource(R.string.meth_welcome_done_lyrics), true))
+                    add(Triple({ c -> Icon(MethIcons.LyricsQuote, null, tint = c, modifier = Modifier.size(22.dp)) }, stringResource(R.string.meth_welcome_done_lyrics), true))
                 }
                 rows.forEachIndexed { index, (icon, label, done) ->
                     val color = if (done) Color.White else Color.White.copy(alpha = 0.38f)

@@ -32,7 +32,7 @@ import org.junit.Test
  * The addon protocol, end to end, against a real HTTP server.
  *
  * Everything here is about the seam between somebody else's server and this
- * app: what BitChord puts on the wire, and what it does with what comes back.
+ * app: what METH puts on the wire, and what it does with what comes back.
  * That is not a seam a hand-rolled fake can test honestly — a fake client
  * would encode the same assumptions the code under test makes, and the bugs
  * worth catching here all live in the gap between an assumption and an actual
@@ -212,9 +212,9 @@ class AddonSourceTest {
         assertEquals(1, source().search("S", 10, false, null).size)
     }
 
-    /** METH has no phone check: an addon that demands BitChord's says so plainly. */
+    /** METH has no phone check: an addon that demands METH's says so plainly. */
     @Test
-    fun `an addon that demands BitChord verification says it only works in BitChord`() = runBlocking {
+    fun `an addon that demands METH verification says it only works in METH`() = runBlocking {
         route("/manifest.json", manifest())
         route("/search", MockResponse().setResponseCode(401).setHeader("WWW-Authenticate", "BitChord error=\"missing\""))
         val failure = AddonClient(config().baseUrl, null).search("S", AddonClient.TIER_HIGH).exceptionOrNull()

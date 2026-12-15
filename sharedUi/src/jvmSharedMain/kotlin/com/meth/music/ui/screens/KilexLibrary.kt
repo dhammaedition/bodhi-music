@@ -81,7 +81,7 @@ import com.meth.music.ui.components.contextClick
 import com.meth.music.ui.components.label
 import com.meth.music.ui.components.longPressMenuClickable
 import com.meth.music.ui.components.thumbnailBorder
-import com.meth.music.ui.icons.BitChordIcons
+import com.meth.music.ui.icons.MethIcons
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
 
@@ -92,7 +92,7 @@ import org.jetbrains.compose.resources.stringResource
  * behind it: finding a playlist meant guessing its row, opening that row's page and coming
  * back. Now every saved thing — playlists from every account, albums, artists, downloads —
  * is one list down the page, narrowed with the chips over it, sorted with one tap and shown
- * as rows or as a grid. The chips, the rows and the cards are BitChord's own shapes and
+ * as rows or as a grid. The chips, the rows and the cards are METH's own shapes and
  * colours; only the arrangement is new.
  */
 
@@ -324,7 +324,7 @@ internal fun LibraryToolbar(
                     .padding(horizontal = 8.dp, vertical = 8.dp),
             ) {
                 Icon(
-                    BitChordIcons.ListView,
+                    MethIcons.ListView,
                     contentDescription = null,
                     tint = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.size(16.dp),
@@ -353,7 +353,7 @@ internal fun LibraryToolbar(
                             )
                         },
                         trailingIcon = if (option == sort) {
-                            { Icon(BitChordIcons.Check, contentDescription = null, modifier = Modifier.size(18.dp)) }
+                            { Icon(MethIcons.Check, contentDescription = null, modifier = Modifier.size(18.dp)) }
                         } else {
                             null
                         },
@@ -392,7 +392,7 @@ internal fun LibraryToolbar(
                 .clickable { onGrid(!grid) },
         ) {
             Icon(
-                imageVector = if (grid) BitChordIcons.ListView else BitChordIcons.GridView,
+                imageVector = if (grid) MethIcons.ListView else MethIcons.GridView,
                 contentDescription = if (grid) showList else showGrid,
                 tint = MaterialTheme.colorScheme.onBackground,
                 modifier = Modifier.size(20.dp),
@@ -470,7 +470,7 @@ internal fun LibraryEntryRow(
                 }
                 if (pinned) {
                     Icon(
-                        BitChordIcons.Pin,
+                        MethIcons.Pin,
                         contentDescription = null,
                         tint = MaterialTheme.colorScheme.primary,
                         modifier = Modifier.size(12.dp),
@@ -856,7 +856,7 @@ private fun Artwork(url: String?, shape: Shape, modifier: Modifier) {
     ) {
         if (url == null) {
             Icon(
-                BitChordIcons.MusicNote,
+                MethIcons.MusicNote,
                 contentDescription = null,
                 tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f),
                 modifier = Modifier.size(22.dp),

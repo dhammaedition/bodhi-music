@@ -35,7 +35,7 @@ data class SourceSettings(
     val searchStart: SearchStart = SearchStart.YOUTUBE_MUSIC,
     /** Kilex: whether Explore and Radio open on the extension's side. */
     val browseOnExtension: Boolean = false,
-    /** BitChord's YouTube player first by default; the extension only when YouTube can't. */
+    /** METH's YouTube player first by default; the extension only when YouTube can't. */
     val playFrom: PlayFrom = PlayFrom.YOUTUBE,
     /**
      * METH: a Spotify song plays Spotify's own audio (true), or is matched to its YouTube Music

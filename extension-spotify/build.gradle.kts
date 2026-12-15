@@ -14,11 +14,11 @@ import java.util.zip.ZipOutputStream
  * The file is a zip: `extension.json` (what it is), its compiled code (`classes*.dex`) and
  * `signature` — the app loads it only when that signature is ours (see the root build file).
  *
- * Only the extension's own code goes in: everything it uses from Kilex Music (BitChord's
+ * Only the extension's own code goes in: everything it uses from Kilex Music (METH's
  * Spotify reader, the contract, Kotlin's libraries) is the app's own copy at run time, so
  * it is compileOnly here.
  *
- * GPL-3.0, like Kilex Music, BitChord and Myspoti, whose code it is built from (see
+ * GPL-3.0, like Kilex Music, METH and Myspoti, whose code it is built from (see
  * THIRD_PARTY_NOTICES.md). Whoever distributes the .kxt must make this source available.
  */
 plugins {
@@ -29,7 +29,7 @@ plugins {
 
 val extensionId = "app.kilex.extension.spotify"
 val extensionName = "Spotify"
-val extensionVersion = "0.0.4"
+val extensionVersion = rootProject.extra["methVersionName"] as String
 val extensionEntry = "app.kilex.extension.spotify.SpotifyExtension"
 val extensionApiVersion = 1
 
@@ -43,6 +43,10 @@ android {
         targetSdk = 36
         versionCode = 1
         versionName = extensionVersion
+    }
+
+    buildFeatures {
+        buildConfig = true
     }
 
     compileOptions {

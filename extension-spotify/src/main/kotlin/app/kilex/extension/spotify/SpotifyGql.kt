@@ -25,12 +25,12 @@ import okhttp3.RequestBody.Companion.toRequestBody
 import java.io.IOException
 
 /**
- * Kilex Music: Spotify's GraphQL API, sent straight from the phone with the token BitChord
+ * Kilex Music: Spotify's GraphQL API, sent straight from the phone with the token METH
  * already gets from the pasted sp_dc cookie ([SpotifyLibrary.auth]).
  *
  * This is what lets Myspoti's Spotify readers (search, artist and album pages, Home,
- * recently played) run inside BitChord without Myspoti's hidden Web Player page: no page to
- * load, no WebView kept alive, every query a plain HTTPS call on BitChord's one OkHttp
+ * recently played) run inside METH without Myspoti's hidden Web Player page: no page to
+ * load, no WebView kept alive, every query a plain HTTPS call on METH's one OkHttp
  * client, answered in parallel.
  */
 object SpotifyGql : Gql {

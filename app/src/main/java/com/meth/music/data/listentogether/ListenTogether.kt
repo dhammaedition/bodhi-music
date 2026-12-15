@@ -5,7 +5,7 @@ import android.os.SystemClock
 import android.content.SharedPreferences
 import android.net.ConnectivityManager
 import android.net.Network
-import com.meth.music.BitChordApplication
+import com.meth.music.MethApplication
 import com.meth.music.BuildConfig
 import com.meth.music.data.DebugLog as Log
 import com.meth.music.data.settings.AppSettings
@@ -196,7 +196,7 @@ object ListenTogether {
          * it — the host is never locked out of their own party, and a device
          * that is not in one is not in this feature's business at all. The
          * server enforces the same rule, so this is what the app shows rather
-         * than what makes it true; see `backend/party.MayControl`.
+         * than what makes it true; the party server enforces this.
          *
          * Host is reassigned when a host leaves, so this can go false under a
          * listener mid-party. Everything reading it has to follow.
@@ -1499,7 +1499,7 @@ object ListenTogether {
         nickname: String = nickname(),
         serverBase: String = activePartyServerBase ?: resolveHttpBase(effectiveIdleServerBase()),
     ): Identity? {
-        val store = BitChordApplication.authStore
+        val store = MethApplication.authStore
         if (!store.isSignedIn) return null
         val account = store.activeSession ?: return null
         val profile = account.profiles.firstOrNull { it.profileId == account.activeProfileId }

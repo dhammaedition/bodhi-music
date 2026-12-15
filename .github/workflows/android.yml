@@ -1,56 +1,106 @@
-name: Android Release APK
+name: Build Android APKs
 
-# METH: started by hand only (Actions tab -> Run workflow). It ran on every push and used up
-# the free minutes; METH is built and tested on the owner's computer instead.
 on:
   workflow_dispatch:
+    inputs:
+      version_name:
+        description: Version name such as 0.0.5. Leave blank for the source version.
+        type: string
+        required: false
+      version_code:
+        description: Android version code. Leave blank for the source version code.
+        type: string
+        required: false
+
+permissions:
+  contents: read
 
 jobs:
-  build-prod-release:
+  build-android:
     runs-on: ubuntu-latest
+    defaults:
+      run:
+        shell: bash
 
     steps:
-    - name: Checkout Repository
-      uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
 
-    - name: Set up JDK 17
-      uses: actions/setup-java@v4
-      with:
-        java-version: '17'
-        distribution: 'temurin'
-        cache: gradle
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+          cache: gradle
 
-    - name: Setup Secrets (Keystore & local.properties)
-      run: |
-        echo "LASTFM_API_KEY=${{ secrets.LASTFM_API_KEY }}" > local.properties
-        echo "LASTFM_SECRET=${{ secrets.LASTFM_SECRET }}" >> local.properties
-        echo "LISTEN_TOGETHER_SERVER=${{ secrets.LISTEN_TOGETHER_SERVER }}" >> local.properties
+      - name: Install Android SDK components
+        run: sdkmanager "platforms;android-36" "platforms;android-37.0" "cmake;3.22.1" "ndk;27.0.12077973"
 
-        echo "${{ secrets.KEYSTORE_BASE64 }}" | base64 -d > bitchord-release.jks
-        {
-          echo "storeFile=bitchord-release.jks"
-          echo "storePassword=${{ secrets.KEYSTORE_PASSWORD }}"
-          echo "keyAlias=${{ secrets.KEY_ALIAS }}"
-          echo "keyPassword=${{ secrets.KEY_PASSWORD }}"
-        } > keystore.properties
+      - name: Build APKs and Spotify extension
+        env:
+          METH_VERSION_NAME: ${{ inputs.version_name }}
+          METH_VERSION_CODE: ${{ inputs.version_code }}
+          METH_RELEASE_KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+          METH_RELEASE_KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          METH_RELEASE_KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          METH_RELEASE_KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+          DEBUG_KEYSTORE_BASE64: ${{ secrets.DEBUG_KEYSTORE_BASE64 }}
+          EXTENSION_SIGNING_KEY_BASE64: ${{ secrets.EXTENSION_SIGNING_KEY_BASE64 }}
+          LASTFM_API_KEY: ${{ secrets.LASTFM_API_KEY }}
+          LASTFM_SECRET: ${{ secrets.LASTFM_SECRET }}
+          LISTEN_TOGETHER_SERVER: ${{ secrets.LISTEN_TOGETHER_SERVER }}
+        run: |
+          umask 077
+          if [[ -n "$METH_RELEASE_KEYSTORE_BASE64" ]]; then
+            if [[ -z "$METH_RELEASE_KEYSTORE_PASSWORD" || -z "$METH_RELEASE_KEY_ALIAS" || -z "$METH_RELEASE_KEY_PASSWORD" ]]; then
+              echo "::error::Set KEYSTORE_PASSWORD, KEY_ALIAS, and KEY_PASSWORD with KEYSTORE_BASE64."
+              exit 1
+            fi
+            export METH_RELEASE_KEYSTORE_PATH="$RUNNER_TEMP/meth-release.jks"
+            printf '%s' "$METH_RELEASE_KEYSTORE_BASE64" | base64 --decode > "$METH_RELEASE_KEYSTORE_PATH"
+          fi
 
-    - name: Grant execute permission for gradlew
-      run: chmod +x gradlew
+          if [[ -n "$DEBUG_KEYSTORE_BASE64" ]]; then
+            mkdir -p "$HOME/.android"
+            printf '%s' "$DEBUG_KEYSTORE_BASE64" | base64 --decode > "$HOME/.android/debug.keystore"
+          fi
 
-    - name: Build Signed Prod Release APK
-      run: ./gradlew assembleProdRelease
+          if [[ -n "$EXTENSION_SIGNING_KEY_BASE64" ]]; then
+            printf '%s' "$EXTENSION_SIGNING_KEY_BASE64" | base64 --decode > extension-signing.key
+          fi
 
-    - name: Upload APK Artifact
-      uses: actions/upload-artifact@v4
-      with:
-        name: bitchord-prod-release-signed
-        path: app/build/outputs/apk/prod/release/*.apk
+          build_options=()
+          if [[ -n "$METH_VERSION_NAME" ]]; then
+            build_options+=("-PmethVersionName=$METH_VERSION_NAME")
+          fi
+          if [[ -n "$METH_VERSION_CODE" ]]; then
+            build_options+=("-PmethVersionCode=$METH_VERSION_CODE")
+          fi
 
-    # Built by the same assembleProdRelease, with the same key. The watch app
-    # only pairs with a phone app signed by the same key, so a prod watch APK
-    # for these phone builds can only come from here, never a local build.
-    - name: Upload Wear OS APK Artifact
-      uses: actions/upload-artifact@v4
-      with:
-        name: bitchord-wear-prod-release-signed
-        path: wearos/build/outputs/apk/prod/release/*.apk
+          ./gradlew --no-daemon "${build_options[@]}" \
+            :app:assembleProdDebug :app:assembleProdRelease :extension-spotify:packageExtension
+
+      - name: Verify release extension compatibility
+        run: python3 scripts/check_extension_release.py prod
+
+      - name: Upload debug APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: METH-Android-arm64-debug
+          path: app/build/outputs/apk/prod/debug/app-prod-debug.apk
+          if-no-files-found: error
+
+      - name: Upload release APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: METH-Android-arm64-release
+          path: app/build/outputs/apk/prod/release/app-prod-release*.apk
+          if-no-files-found: error
+
+      - name: Upload Spotify extension
+        uses: actions/upload-artifact@v4
+        with:
+          name: METH-Myspoti-extension
+          path: extension-spotify/build/outputs/extension/spotify.kxt
+          if-no-files-found: error

@@ -8,7 +8,7 @@ import kotlinx.serialization.Serializable
  * The app has slots — rows on Home, items in the Library, a page of songs, one song — and an
  * extension fills the ones it wants. Nothing in the app names a service: everything it shows
  * from an extension arrives through these shapes, labelled with the name the extension gives.
- * With no extension installed the slots stay empty and the app is exactly BitChord.
+ * With no extension installed the slots stay empty and the app is exactly METH.
  *
  * The app finds the songs' YouTube Music versions itself (see the host's matcher); an
  * extension only says what the songs are.
