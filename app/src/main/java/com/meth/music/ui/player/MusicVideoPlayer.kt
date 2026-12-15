@@ -351,6 +351,7 @@ object MusicVideoEngine {
             return
         }
         if (song.videoId == loadedId) {
+            sync()
             startSync()
             return
         }
