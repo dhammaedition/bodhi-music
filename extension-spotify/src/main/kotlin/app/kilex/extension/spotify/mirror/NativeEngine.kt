@@ -149,6 +149,7 @@ class NativeEngine(
     private val timeline = Timeline(env)
     private val lock = Mutex()
     private val playerInputs = Channel<PlayerEvent>(Channel.UNLIMITED)
+    private val positionQueued = java.util.concurrent.atomic.AtomicBoolean(false)
 
     var deviceId: String = ""
         private set
@@ -190,9 +191,18 @@ class NativeEngine(
         val ws = sockets.connect("wss://$dealer/?access_token=${tokens.accessToken().value}", dealerHeaders())
         socket = ws
         connectionId = awaitConnectionId(ws)
-        player.setListener { playerInputs.trySend(it) }
+        player.setListener { event ->
+            // Keep state transitions in order. While a report is in flight, one queued
+            // position is enough; replaying every stale tick can keep the network busy.
+            if (event !is PlayerEvent.Position || positionQueued.compareAndSet(false, true)) {
+                if (playerInputs.trySend(event).isFailure && event is PlayerEvent.Position) {
+                    positionQueued.set(false)
+                }
+            }
+        }
         jobs += scope.launch {
             for (event in playerInputs) {
+                if (event is PlayerEvent.Position) positionQueued.set(false)
                 try {
                     handlePlayerEvent(event)
                 } catch (failure: Exception) {
@@ -718,7 +728,13 @@ class NativeEngine(
 
     private suspend fun flushTimeline() {
         val msg = timeline.drain() ?: return
-        melody(listOf(Bodies.melodyMessage("media_playback_event_v2", msg)), config.harmonyVersion)
+        try {
+            melody(listOf(Bodies.melodyMessage("media_playback_event_v2", msg)), config.harmonyVersion)
+        } catch (failure: IOException) {
+            // Timeline reports are best-effort. A socket timeout must not interrupt
+            // the track state transition that caused the report to be flushed.
+            emit(EngineEvent.Failure("timeline: ${failure.message}"))
+        }
     }
 
     internal val currentMachineId get() = machine?.id

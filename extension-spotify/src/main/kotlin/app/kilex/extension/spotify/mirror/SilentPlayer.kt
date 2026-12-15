@@ -167,6 +167,10 @@ internal class SilentPlayer(private val http: Http, private val scope: Coroutine
     /** The song's clock at play speed: a position every 500 ms while playing, Ended at its end. */
     private suspend fun tick(media: PlayableMedia, each: suspend (Long) -> Unit) {
         while (true) {
+            if (!synchronized(this) { playing }) {
+                wake.receive()
+                continue
+            }
             val pos = position()
             if (pos >= media.durationMs) {
                 setClock(media.durationMs, false)
