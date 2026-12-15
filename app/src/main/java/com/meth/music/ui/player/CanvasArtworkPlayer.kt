@@ -442,8 +442,8 @@ internal fun AndroidCanvasArtworkPlayer(
         reportRendered(rendered)
     }
     val reportFrame by rememberUpdatedState(onFrameCaptured)
-    LaunchedEffect(rendered, frameCapturePx) {
-        if (!rendered) return@LaunchedEffect
+    LaunchedEffect(rendered, frameCapturePx, foreground) {
+        if (!rendered || !foreground) return@LaunchedEffect
         // Let the surface actually paint the frame that just triggered this
         // before reading it back — grabbing it the instant the callback fires
         // can still catch the previous, empty buffer.
@@ -462,11 +462,11 @@ internal fun AndroidCanvasArtworkPlayer(
     // while the clip holds still, whose next frame would be this one again.
     LaunchedEffect(
         rendered, refreshFrameEveryMs, frameCapturePx, clipAspect, contentMode, alignPortraitTop,
-        isPlaying, pausedForTransition,
+        isPlaying, pausedForTransition, foreground,
     ) {
         val interval = refreshFrameEveryMs ?: return@LaunchedEffect
         if (frameCapturePx <= 0) return@LaunchedEffect
-        if (!rendered || !isPlaying || pausedForTransition) return@LaunchedEffect
+        if (!rendered || !foreground || !isPlaying || pausedForTransition) return@LaunchedEffect
         while (isActive) {
             delay(interval)
             val view = textureView ?: continue
@@ -702,7 +702,13 @@ private fun TextureView.captureAt(
         val right = (frame.width - left).coerceAtLeast(left + 1)
         val bottom = if (alignPortraitTop) contentHeight.toInt().coerceIn(1, frame.height) else
             (frame.height - top).coerceAtLeast(top + 1)
-        Bitmap.createBitmap(frame, left, top, right - left, bottom - top)
+        try {
+            Bitmap.createBitmap(frame, left, top, right - left, bottom - top)
+                .also { if (it !== frame) frame.recycle() }
+        } catch (_: OutOfMemoryError) {
+            frame.recycle()
+            null
+        }
     }.getOrNull()
 }
 
@@ -737,11 +743,15 @@ private suspend fun TextureView.copyStill(
         },
     )
     val stillScale = minOf(scale, 720f / maxOf(videoWidth, videoHeight))
-    val bitmap = Bitmap.createBitmap(
-        (videoWidth * stillScale).roundToInt().coerceAtLeast(1),
-        (videoHeight * stillScale).roundToInt().coerceAtLeast(1),
-        Bitmap.Config.ARGB_8888,
-    )
+    val bitmap = try {
+        Bitmap.createBitmap(
+            (videoWidth * stillScale).roundToInt().coerceAtLeast(1),
+            (videoHeight * stillScale).roundToInt().coerceAtLeast(1),
+            Bitmap.Config.ARGB_8888,
+        )
+    } catch (_: OutOfMemoryError) {
+        return null
+    }
     val result = suspendCancellableCoroutine<Int> { continuation ->
         val surface = Surface(texture)
         try {

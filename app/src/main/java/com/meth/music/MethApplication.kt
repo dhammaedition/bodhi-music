@@ -324,7 +324,8 @@ class MethApplication : Application(), SingletonImageLoader.Factory, Configurati
             }
             .memoryCache {
                 MemoryCache.Builder()
-                    .maxSizePercent(context, 0.20)
+                    // Leave heap for audio, transition previews, and video decoding.
+                    .maxSizePercent(context, 0.12)
                     .build()
             }
             .diskCache {

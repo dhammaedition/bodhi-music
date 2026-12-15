@@ -241,8 +241,7 @@ object MusicVideoEngine {
                     return
                 }
             }
-            // Above 1080p YouTube serves VP9 and AV1, which not every phone
-            // decodes: one more try on the H.264 ladder before giving up.
+            // If the selected high-quality rendition fails, retry at the automatic cap.
             if (loadedCap > AUTO_HEIGHT && stepDown.add(id)) {
                 load(id)
                 return
