@@ -35,7 +35,17 @@ jobs:
           cache: gradle
 
       - name: Install Android SDK components
-        run: sdkmanager "platforms;android-36" "platforms;android-37.0" "cmake;3.22.1" "ndk;27.0.12077973"
+        run: |
+          sdkmanager "platforms;android-36" "platforms;android-37.0" "cmake;3.22.1" "ndk;27.0.12077973"
+
+          # This AGP release identifies the base platform by its integer API level.
+          legacy_platform="$ANDROID_HOME/platforms/android-37"
+          if [[ ! -f "$legacy_platform/android.jar" ]]; then
+            mkdir -p "$legacy_platform"
+            cp -a "$ANDROID_HOME/platforms/android-37.0/." "$legacy_platform/"
+            sed -i 's/^AndroidVersion.ApiLevel=37\.0$/AndroidVersion.ApiLevel=37/' "$legacy_platform/source.properties"
+            rm -f "$legacy_platform/package.xml"
+          fi
 
       - name: Build APKs and Spotify extension
         env:

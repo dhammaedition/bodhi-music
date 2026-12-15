@@ -21,7 +21,7 @@ For the optional Myspoti integration, download the matching `.kxt` file from the
 
 Open **Actions → Build Android APKs → Run workflow**. The run produces an ARM64 debug APK, an ARM64 release APK, and a matching Myspoti `.kxt` extension. Leave the build inputs blank to use the source defaults. [Android build workflow](.github/workflows/android.yml)
 
-For a local build, install the Android SDK, NDK, and CMake. Set `ANDROID_HOME` or open the repository in Android Studio. The workflow lists the Java and SDK requirements.
+For a local build, set `ANDROID_HOME` or open the repository in Android Studio. Use the Java and Android SDK setup from the [Android workflow](.github/workflows/android.yml).
 
 ```sh
 ./gradlew :app:assembleProdDebug :app:assembleProdRelease
