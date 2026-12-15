@@ -1,6 +1,6 @@
 <img src="assets/meth/meth-logo.svg" width="96" alt="METH logo">
 
-# METH
+# METH (Music experience that hooks)
 
 METH is an open-source Android music player for YouTube Music and the audio on your device. Search, playlists, downloads, and the queue live in one place. The core player works on its own, and you can add the Myspoti extension or configure additional playback sources as needed.
 
