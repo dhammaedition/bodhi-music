@@ -986,6 +986,7 @@ class PlaybackService : MediaLibraryService() {
             if (player === activePlayer && events.containsAny(
                     Player.EVENT_MEDIA_ITEM_TRANSITION, Player.EVENT_IS_PLAYING_CHANGED,
                     Player.EVENT_POSITION_DISCONTINUITY, Player.EVENT_PLAYBACK_PARAMETERS_CHANGED,
+                    Player.EVENT_PLAY_WHEN_READY_CHANGED,
                 )
             ) com.meth.music.extension.ListenMirror.onPlayer(this@PlaybackService, activePlayer)
             if (player === activePlayer) {
@@ -1140,12 +1141,9 @@ class PlaybackService : MediaLibraryService() {
             // entry, resubmitted it to ListenBrainz and closed out its
             // play count mid-play — all of which happened, and all of which
             // are invisible until someone reads their listening history.
-            if (reason == Player.MEDIA_ITEM_TRANSITION_REASON_PLAYLIST_CHANGED &&
-                mediaItem?.mediaId != null &&
-                mediaItem.mediaId == swappingMediaId
-            ) {
+            if (mediaItem?.mediaId != null && mediaItem.mediaId == swappingMediaId) {
                 swappingMediaId = null
-                return
+                if (reason == Player.MEDIA_ITEM_TRANSITION_REASON_PLAYLIST_CHANGED) return
             }
 
             // A receiver, if it is the speaker, is put on whatever became
@@ -5581,13 +5579,11 @@ class PlaybackService : MediaLibraryService() {
             // back with an answer about a song nobody is listening to, and
             // until it does it holds the slot the current track needs.
             //
-            // Unless it is proving a stream it already found, which
-            // [cancelStaleUpgradeJob] leaves alone — the fields below are then
-            // handed to this track while that one runs on unreferenced, which
-            // is all it needs: it carries its own media id and ends itself by
-            // shelving what it proved.
+            // An audition in progress can still shelve its result. Keep its
+            // job in the slot until it finishes, then consider the new track.
             if (upgradeFor == mediaId) return
             cancelStaleUpgradeJob()
+            if (upgradeJob?.isActive == true) return
         }
         upgradeFor = mediaId
         if (alreadyPending) {
@@ -5659,6 +5655,16 @@ class PlaybackService : MediaLibraryService() {
                 // that moves on cancels this job, and a cancelled swap has to
                 // put the badge out as surely as a completed one.
                 NerdStats.onLosslessRaceEnd(mediaId)
+            }
+        }.also { job ->
+            job.invokeOnCompletion {
+                scope.launch {
+                    if (upgradeJob !== job) return@launch
+                    val current = this@PlaybackService.player ?: return@launch
+                    if (current.isPlaying && current.currentMediaItem?.mediaId != mediaId) {
+                        lookForBetterCopy(current)
+                    }
+                }
             }
         }
     }
@@ -11393,7 +11399,7 @@ class PlaybackService : MediaLibraryService() {
          * only bounds the genuinely stuck case, and can afford to be long
          * enough for a large file over a phone connection.
          */
-        const val UPGRADE_PROVE_MS = 10_000L
+        const val UPGRADE_PROVE_MS = 30_000L
         const val UPGRADE_PROVE_STEP_MS = 200L
 
         /**

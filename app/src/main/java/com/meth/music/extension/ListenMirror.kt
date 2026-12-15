@@ -17,8 +17,8 @@ import kotlinx.coroutines.launch
 /**
  * METH: tells the extension that sends listens (Spotify) what plays now, so the listen reaches
  * the service's history. The playback service calls [onPlayer] on every song change, play, pause,
- * seek and speed change of the player heard. Nothing is sent while "Send listens" is off, on
- * mobile data with "Wi-Fi only", or away from 1x speed (which reads as paused).
+ * seek and speed change of the player heard. Sending follows the listener's settings and
+ * uses the actual play state at every speed.
  *
  * The app only says what plays; the extension does the rest in its own time (rule 2 and 3).
  */
@@ -61,7 +61,12 @@ object ListenMirror {
         val item = player.currentMediaItem
         current.value = item?.mediaId
         val song = item?.toSong()
-        if (item?.mediaId != raw?.key) lastListed = null
+        // An initial buffer is not a pause request. Keep the mirror quiet
+        // until playback starts or the listener explicitly pauses it.
+        if (song != null && player.playWhenReady && player.playbackState == Player.STATE_BUFFERING &&
+            player.currentPosition <= 3_000L
+        ) return
+        if (song?.videoId != raw?.key) lastListed = null
         raw = song?.let {
             ListenState(
                 key = it.videoId,
@@ -73,7 +78,7 @@ object ListenMirror {
                 artist = it.artist,
                 durationMs = player.duration.takeIf { d -> d > 0 } ?: 0L,
                 positionMs = player.currentPosition.coerceAtLeast(0),
-                playing = player.isPlaying && player.playbackParameters.speed == 1f,
+                playing = player.isPlaying,
                 atMs = System.currentTimeMillis(),
             )
         }
