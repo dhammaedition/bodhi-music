@@ -93,11 +93,6 @@ It is built on, and contains code from:
   Genius (https://genius.com) and are credited "From Genius" where shown, with a link to
   Genius. Switch them off in the song's story.
 
-## Mixkit (welcome screen video)
-- The video behind the welcome screens (`app/src/main/res/raw/meth_welcome_bg.mp4`) is cut from
-  six free clips from Mixkit (https://mixkit.co, clips 51741, 463, 4440, 51134, 51742, 51117),
-  used under the Mixkit Free License. The clips themselves are not offered on their own.
-
 BitChord's README credits the lyrics providers and other projects it relies on;
 those credits apply here too.
 

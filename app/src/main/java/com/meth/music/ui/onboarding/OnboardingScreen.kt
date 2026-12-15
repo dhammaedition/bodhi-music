@@ -4,7 +4,6 @@ import android.net.Uri
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.annotation.RawRes
 import androidx.appcompat.app.AppCompatDelegate
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.core.Animatable
@@ -41,7 +40,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.systemBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
@@ -57,14 +55,12 @@ import androidx.compose.material.icons.rounded.Extension
 import androidx.compose.material.icons.rounded.KeyboardArrowDown
 import androidx.compose.material.icons.rounded.Language
 import androidx.compose.material.icons.rounded.VerifiedUser
-import androidx.compose.material.icons.rounded.Wifi
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -72,21 +68,14 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.runtime.withFrameMillis
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.clipToBounds
-import androidx.compose.ui.draw.drawBehind
-import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.ui.layout.boundsInRoot
-import androidx.compose.ui.layout.layout
-import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalView
@@ -96,7 +85,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -108,43 +96,19 @@ import com.meth.music.data.stats.Backup
 import com.meth.music.extension.ExtensionHost
 import com.meth.music.ui.components.SourceMark
 import com.meth.music.ui.components.languageDisplayNameRes
-import com.meth.music.ui.icons.MethIcons
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import java.util.Calendar
 import java.util.Locale
 
-/*
- * METH welcome (docs/design/meth-onboarding-mock.html): the logo draws itself and beats, then
- * three pages of what the app does (real clips in a phone frame), your name, YouTube Music, an
- * extension, and "All set". Six short clips loop behind it all. Shown once (onboardingComplete).
- * Always dark: white type on video.
- */
-
 private const val PAGE_START = 0
-private const val PAGE_ALL = 1
-private const val PAGE_SING = 2
-private const val PAGE_KNOW = 3
 private const val PAGE_NAME = 4
 private const val PAGE_MUSIC = 5
 private const val PAGE_EXTENSION = 6
-private const val PAGE_DONE = 7
-
-/** As long as the mock allows: the greeting pill has room for twenty letters. */
 private const val NAME_LIMIT = 20
 
 private val Sub = Color.White.copy(alpha = 0.64f)
 private val Green = Color(0xFF34C759)
-
-/** How the video sits behind a page (the mock's data-bg). */
-private enum class Backdrop { OFF, CLEAR, BLUR, DIM }
-
-private fun backdropOf(page: Int, landed: Boolean) = when (page) {
-    PAGE_START -> if (landed) Backdrop.CLEAR else Backdrop.OFF
-    PAGE_MUSIC -> Backdrop.CLEAR
-    PAGE_DONE -> Backdrop.DIM
-    else -> Backdrop.BLUR
-}
 
 @Composable
 fun OnboardingScreen(
@@ -159,8 +123,8 @@ fun OnboardingScreen(
     onPickLanguage: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    var page by rememberSaveable { mutableIntStateOf(PAGE_START) }
-    var landed by rememberSaveable { mutableStateOf(false) }
+    var savedPage by rememberSaveable { mutableIntStateOf(PAGE_START) }
+    val page = if (savedPage in 1..3) PAGE_NAME else savedPage.coerceIn(PAGE_START, PAGE_EXTENSION)
     var name by rememberSaveable {
         mutableStateOf(ListenTogether.nickname().ifBlank { accountName.orEmpty() }.take(NAME_LIMIT))
     }
@@ -174,45 +138,46 @@ fun OnboardingScreen(
         lastMove = now
         focusManager.clearFocus()
         if (page == PAGE_NAME && target > page && name.isNotBlank()) ListenTogether.setNickname(name.trim())
-        page = target.coerceIn(PAGE_START, PAGE_DONE)
+        savedPage = target
     }
     fun next() {
         view.welcomeTick()
-        go(page + 1)
+        when (page) {
+            PAGE_START -> go(PAGE_NAME)
+            PAGE_EXTENSION -> AppSettings.setOnboardingComplete()
+            else -> go(page + 1)
+        }
     }
 
-    BackHandler(enabled = page > PAGE_START) { go(page - 1) }
-
-    val backdrop = backdropOf(page, landed)
-    // The videos start just before they are first seen (the logo's beat), not with the first
-    // frame: the logo has the phone to itself while it draws.
-    var videosOn by rememberSaveable { mutableStateOf(landed) }
-    LaunchedEffect(Unit) {
-        delay(VIDEO_START_MS)
-        videosOn = true
+    BackHandler(enabled = page > PAGE_START) {
+        go(if (page == PAGE_NAME) PAGE_START else page - 1)
     }
 
     Box(
         modifier
             .fillMaxSize()
-            .background(Color.Black)
+            .background(
+                Brush.verticalGradient(listOf(Color(0xFF253849), Color(0xFF16152A), Color(0xFF07080D))),
+            )
             // Swallows the touches the pages don't take, and a tap on the backdrop puts the
             // keyboard away.
             .pointerInput(Unit) { detectTapGestures { focusManager.clearFocus() } },
     ) {
-        val background = if (videosOn) WelcomeBackdrop(backdrop) else null
-        Grain(Modifier.fillMaxSize())
+        val reduceMotion by AppSettings.reduceAnimation.collectAsStateWithLifecycle()
+        if (page == PAGE_START && !reduceMotion) {
+            val video = rememberWelcomeVideo(R.raw.meth_welcome_bg)
+            VideoCover(video, aspect = 9f / 16f, modifier = Modifier.fillMaxSize())
+            Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.28f)))
+        }
 
         AnimatedContent(
             targetState = page,
-            transitionSpec = { fadeIn(tween(550, easing = WelcomeSmooth)) togetherWith fadeOut(tween(550, easing = WelcomeSmooth)) },
+            transitionSpec = { fadeIn(tween(if (reduceMotion) 0 else 220, easing = WelcomeSmooth)) togetherWith fadeOut(tween(if (reduceMotion) 0 else 220, easing = WelcomeSmooth)) },
             label = "welcomePage",
             modifier = Modifier.fillMaxSize(),
         ) { shown ->
             when (shown) {
                 PAGE_START -> StartPage(
-                    landed = landed,
-                    onLanded = { landed = true },
                     onStart = ::next,
                     onPickLanguage = {
                         view.welcomeTick()
@@ -220,142 +185,12 @@ fun OnboardingScreen(
                     },
                     onRestored = AppSettings::setOnboardingComplete,
                 )
-                PAGE_ALL -> ShowPage(R.string.meth_welcome_all_title, R.string.meth_welcome_all_body, R.raw.meth_welcome_home, 392f / 816f, ::next)
-                PAGE_SING -> ShowPage(R.string.meth_welcome_sing_title, R.string.meth_welcome_sing_body, R.raw.meth_welcome_lyrics, 392f / 850f, ::next)
-                PAGE_KNOW -> ShowPage(R.string.meth_welcome_know_title, R.string.meth_welcome_know_body, R.raw.meth_welcome_story, 392f / 850f, ::next)
                 PAGE_NAME -> NamePage(name, { name = it.take(NAME_LIMIT) }, ::next)
                 PAGE_MUSIC -> MusicPage(signedIn, onSignIn, ::next)
-                PAGE_EXTENSION -> ExtensionPage(onExtensionSignIn, ::next)
-                else -> DonePage(name.trim(), signedIn, onHome = AppSettings::setOnboardingComplete)
+                else -> ExtensionPage(onExtensionSignIn, ::next)
             }
         }
 
-        TopBars(page, landed, background)
-        if (page in PAGE_ALL..PAGE_EXTENSION) {
-            Text(
-                stringResource(R.string.meth_welcome_skip),
-                fontSize = 15.sp,
-                fontWeight = FontWeight.SemiBold,
-                color = Color.White.copy(alpha = 0.75f),
-                modifier = Modifier
-                    .align(Alignment.TopEnd)
-                    .statusBarsPadding()
-                    .padding(top = 8.dp, end = 16.dp)
-                    .clip(CircleShape)
-                    .clickable {
-                        view.welcomeTick()
-                        go(if (page < PAGE_NAME) PAGE_NAME else page + 1)
-                    }
-                    .padding(horizontal = 6.dp, vertical = 8.dp),
-            )
-        }
-    }
-}
-
-/**
- * The video behind every page: clear, blurred, dimmed or not yet there, each change over 0.9 s.
- * The blur is a second, tiny copy of the same loop, blurred when it was made, faded in over the
- * sharp one: no blurring while the app runs, so it is light on any phone (and old ones too).
- * Returns the sharp player (the first page's bars follow it).
- */
-@Composable
-private fun WelcomeBackdrop(backdrop: Backdrop): androidx.media3.exoplayer.ExoPlayer {
-    val sharp = rememberLoopingVideo(R.raw.meth_welcome_bg)
-    val soft = rememberLoopingVideo(R.raw.meth_welcome_bg_soft)
-    // Both loops are 19.2 s and start together; this keeps the soft one on the sharp one's frame.
-    LaunchedEffect(sharp, soft) {
-        while (true) {
-            delay(2_000)
-            if (kotlin.math.abs(sharp.currentPosition - soft.currentPosition) > 120) soft.seekTo(sharp.currentPosition)
-        }
-    }
-    val shown by animateFloatAsState(if (backdrop == Backdrop.OFF) 0f else 1f, tween(900), label = "bgShown")
-    val blur by animateFloatAsState(if (backdrop == Backdrop.BLUR) 1f else 0f, tween(900, easing = WelcomeSmooth), label = "bgBlur")
-    val dark by animateFloatAsState(
-        when (backdrop) {
-            Backdrop.OFF, Backdrop.CLEAR -> 0.2f
-            Backdrop.DIM -> 0.62f
-            Backdrop.BLUR -> 0.6f
-        },
-        tween(900),
-        label = "bgDark",
-    )
-    Box(
-        Modifier
-            .fillMaxSize()
-            .graphicsLayer {
-                alpha = shown
-                val scale = 1f + 0.18f * blur
-                scaleX = scale
-                scaleY = scale
-            },
-    ) {
-        VideoCover(sharp, aspect = 9f / 16f, modifier = Modifier.fillMaxSize().graphicsLayer { alpha = if (blur >= 0.999f) 0f else 1f })
-        VideoCover(soft, aspect = 9f / 16f, modifier = Modifier.fillMaxSize().graphicsLayer { alpha = blur })
-        Box(Modifier.fillMaxSize().drawBehind { drawRect(Color.Black.copy(alpha = dark)) })
-    }
-    return sharp
-}
-
-/** When the background videos start: a little before the logo's beat brings them in. */
-private const val VIDEO_START_MS = 1_200L
-
-/**
- * The thin bars on top. First page: one per background clip, filling as each clip plays. Then one
- * per step (pages 2 to 7). Hidden on "All set".
- */
-@Composable
-private fun BoxScope.TopBars(page: Int, landed: Boolean, player: androidx.media3.exoplayer.ExoPlayer?) {
-    val visible = (page == PAGE_START && landed) || page in PAGE_ALL..PAGE_EXTENSION
-    val alpha by animateFloatAsState(if (visible) 1f else 0f, tween(600), label = "barsAlpha")
-    var clip by remember { mutableIntStateOf(0) }
-    var clipFill by remember { mutableFloatStateOf(0f) }
-    // Read each frame but only drawn with (not composed), so the moving bar costs a redraw of
-    // one thin line, nothing more.
-    if (page == PAGE_START && player != null) {
-        LaunchedEffect(player) {
-            while (true) {
-                withFrameMillis {
-                    val position = player.currentPosition.coerceAtLeast(0L)
-                    clip = ((position / WELCOME_CLIP_MILLIS) % WELCOME_CLIP_COUNT).toInt()
-                    clipFill = (position % WELCOME_CLIP_MILLIS) / WELCOME_CLIP_MILLIS.toFloat()
-                }
-            }
-        }
-    }
-    Row(
-        Modifier
-            .align(Alignment.TopCenter)
-            .statusBarsPadding()
-            .padding(start = 22.dp, end = 22.dp, top = 2.dp)
-            .fillMaxWidth()
-            .graphicsLayer { this.alpha = alpha },
-        horizontalArrangement = Arrangement.spacedBy(4.dp),
-    ) {
-        repeat(WELCOME_CLIP_COUNT) { index ->
-            val target = if (page == PAGE_START) {
-                when {
-                    index < clip -> 1f
-                    index == clip -> -1f
-                    else -> 0f
-                }
-            } else {
-                if (index <= page - 1) 1f else 0f
-            }
-            val animated = animateFloatAsState(target.coerceAtLeast(0f), tween(500, easing = WelcomeSmooth), label = "bar$index")
-            val playing = target < 0f
-            Box(
-                Modifier
-                    .weight(1f)
-                    .height(2.5.dp)
-                    .clip(RoundedCornerShape(2.dp))
-                    .background(Color.White.copy(alpha = 0.25f))
-                    .drawBehind {
-                        val filled = if (playing) clipFill else animated.value
-                        drawRect(Color.White, size = size.copy(width = size.width * filled))
-                    },
-            )
-        }
     }
 }
 
@@ -380,8 +215,8 @@ private fun WelcomeColumn(
 private fun riseValue(step: Int, start: Long): Float {
     val progress = remember { Animatable(0f) }
     LaunchedEffect(Unit) {
-        delay(start + step * 80L)
-        progress.animateTo(1f, tween(700, easing = WelcomeSmooth))
+        delay(start + step * 35L)
+        progress.animateTo(1f, tween(300, easing = WelcomeSmooth))
     }
     return progress.value
 }
@@ -501,8 +336,6 @@ private fun BoxScope.FootFade(fraction: Float) {
 
 @Composable
 private fun StartPage(
-    landed: Boolean,
-    onLanded: () -> Unit,
     onStart: () -> Unit,
     onPickLanguage: () -> Unit,
     onRestored: () -> Unit,
@@ -526,9 +359,6 @@ private fun StartPage(
             restoring = false
         }
     }
-    // The buttons come up with the beat; a page shown again (back from step 2) has them at once.
-    var footUp by remember { mutableStateOf(landed) }
-    val footProgress by animateFloatAsState(if (footUp) 1f else 0f, tween(700, easing = WelcomeSmooth), label = "landFoot")
     val language = AppCompatDelegate.getApplicationLocales().get(0)?.toLanguageTag() ?: Locale.getDefault().toLanguageTag()
 
     Box(Modifier.fillMaxSize()) {
@@ -542,26 +372,11 @@ private fun StartPage(
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
-                DrawnLogo(
-                    logoWidth = 150.dp,
-                    logoHeight = 128.dp,
-                    ringSize = 170.dp,
-                    beatAt = 1_950,
-                    onBeat = {
-                        footUp = true
-                        if (!landed) {
-                            onLanded()
-                        }
-                    },
-                )
+                LogoMark(Modifier.size(154.dp))
             }
             Column(
                 Modifier
-                    .widthIn(max = 520.dp)
-                    .graphicsLayer {
-                        alpha = footProgress
-                        translationY = 24.dp.toPx() * (1f - footProgress)
-                    },
+                    .widthIn(max = 520.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.spacedBy(10.dp),
             ) {
@@ -571,7 +386,7 @@ private fun StartPage(
                         .clip(CircleShape)
                         .background(Color.Black.copy(alpha = 0.35f))
                         .border(1.dp, Color.White.copy(alpha = 0.2f), CircleShape)
-                        .clickable(enabled = footUp, onClick = onPickLanguage)
+                        .clickable(onClick = onPickLanguage)
                         .padding(horizontal = 15.dp, vertical = 9.dp),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(7.dp),
@@ -580,14 +395,13 @@ private fun StartPage(
                     Text(stringResource(languageDisplayNameRes(language)), fontSize = 14.sp, fontWeight = FontWeight.SemiBold, color = Color.White)
                     Icon(Icons.Rounded.KeyboardArrowDown, null, tint = Color.White, modifier = Modifier.size(14.dp))
                 }
-                WhiteButton(onClick = { if (footUp) onStart() }) { ButtonText(stringResource(R.string.meth_welcome_get_started)) }
+                WhiteButton(onClick = onStart) { ButtonText(stringResource(R.string.meth_welcome_get_started)) }
                 if (restoring) {
                     Box(Modifier.padding(14.dp)) {
                         CircularProgressIndicator(color = Color.White, strokeWidth = 2.dp, modifier = Modifier.size(18.dp))
                     }
                 } else {
                     QuietButton(stringResource(R.string.meth_welcome_backup), onClick = {
-                        if (!footUp) return@QuietButton
                         view.welcomeTick()
                         restoreError = null
                         picker.launch(arrayOf("application/json", "*/*"))
@@ -600,102 +414,6 @@ private fun StartPage(
         }
     }
 }
-
-// ---- 2 to 4. What it does ----
-
-@Composable
-private fun ShowPage(title: Int, body: Int, @RawRes clip: Int, clipAspect: Float, onNext: () -> Unit) {
-    WelcomeColumn {
-        Heading(stringResource(title), Modifier.risen(0))
-        Lede(stringResource(body), Modifier.risen(1))
-        Box(
-            Modifier
-                .weight(1f)
-                .fillMaxWidth()
-                .padding(top = 22.dp),
-        ) {
-            // The phone runs on under the button: its foot is cut and fades to black.
-            Box(
-                Modifier
-                    .fillMaxSize()
-                    .padding(start = 4.dp, end = 4.dp, bottom = 27.dp)
-                    .risen(2)
-                    .clipToBounds(),
-            ) {
-                PhoneFrame(clip, clipAspect)
-                Box(
-                    Modifier
-                        .align(Alignment.BottomCenter)
-                        .fillMaxWidth()
-                        .height(120.dp)
-                        .background(Brush.verticalGradient(listOf(Color.Transparent, Color.Black.copy(alpha = 0.8f)))),
-                )
-            }
-            WhiteButton(onClick = onNext, modifier = Modifier.align(Alignment.BottomCenter)) {
-                ButtonText(stringResource(R.string.meth_welcome_next))
-            }
-        }
-    }
-}
-
-/** A phone (9 : 19.5) as wide as the page, taller than the room, playing [clip] under a status bar. */
-@Composable
-private fun PhoneFrame(@RawRes clip: Int, clipAspect: Float) {
-    val player = rememberLoopingVideo(clip)
-    Box(
-        Modifier
-            .layout { measurable, constraints ->
-                val width = constraints.maxWidth
-                val height = (width * 19.5f / 9f).toInt()
-                val placeable = measurable.measure(Constraints.fixed(width, height))
-                layout(width, constraints.maxHeight) { placeable.place(0, 0) }
-            }
-            .clip(RoundedCornerShape(40.dp))
-            .background(Color(0xFF1C1C1E))
-            .border(1.5.dp, Color.White.copy(alpha = 0.16f), RoundedCornerShape(40.dp))
-            .padding(7.dp)
-            .clip(RoundedCornerShape(33.dp))
-            .background(Color.Black),
-    ) {
-        VideoCover(
-            player,
-            aspect = clipAspect,
-            top = true,
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(top = 30.dp),
-        )
-        Box(Modifier.fillMaxWidth().height(30.dp).background(Color.Black)) {
-            Text(
-                "9:41",
-                fontSize = 12.sp,
-                fontWeight = FontWeight.SemiBold,
-                color = Color.White,
-                modifier = Modifier.align(Alignment.CenterStart).padding(start = 26.dp),
-            )
-            Box(
-                Modifier
-                    .align(Alignment.TopCenter)
-                    .padding(top = 7.dp)
-                    .size(width = 74.dp, height = 20.dp)
-                    .clip(RoundedCornerShape(12.dp))
-                    .background(Color.Black)
-                    .border(1.dp, Color.White.copy(alpha = 0.06f), RoundedCornerShape(12.dp)),
-            )
-            Row(
-                Modifier.align(Alignment.CenterEnd).padding(end = 22.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(4.dp),
-            ) {
-                Icon(Icons.Rounded.Wifi, null, tint = Color.White, modifier = Modifier.size(12.dp))
-                Text("30%", fontSize = 11.sp, fontWeight = FontWeight.SemiBold, color = Color.White)
-                FrameBattery()
-            }
-        }
-    }
-}
-
-// ---- 5. Name ----
 
 @Composable
 private fun NamePage(name: String, onNameChange: (String) -> Unit, onNext: () -> Unit) {
@@ -1025,113 +743,5 @@ private fun HopDots(syncing: Boolean, linked: Boolean) {
                     ),
             )
         }
-    }
-}
-
-// ---- 8. All set ----
-
-@Composable
-private fun DonePage(name: String, signedIn: Boolean, onHome: () -> Unit) {
-    val view = LocalView.current
-    val extensions by ExtensionHost.extensions.collectAsStateWithLifecycle()
-    val extension = extensions.firstOrNull()
-    var burst by remember { mutableIntStateOf(0) }
-    var buttonTop by remember { mutableStateOf(Offset.Zero) }
-    var buttonWidth by remember { mutableFloatStateOf(0f) }
-    LaunchedEffect(Unit) {
-        delay(1_400)
-        view.welcomeTick(success = true)
-    }
-    LaunchedEffect(burst) {
-        if (burst > 0) {
-            delay(900)
-            onHome()
-        }
-    }
-    Box(Modifier.fillMaxSize()) {
-        WelcomeColumn(Modifier) {
-            DrawnLogo(
-                logoWidth = 96.dp,
-                logoHeight = 82.dp,
-                ringSize = 120.dp,
-                beatAt = 1_700,
-                modifier = Modifier
-                    .padding(top = 6.dp)
-                    .fillMaxWidth()
-                    .height(150.dp),
-            )
-            Heading(
-                if (name.isEmpty()) stringResource(R.string.meth_welcome_done_plain) else stringResource(R.string.meth_welcome_done, name),
-                Modifier
-                    .fillMaxWidth()
-                    .padding(top = 8.dp)
-                    .risen(2),
-                align = TextAlign.Center,
-            )
-            Column(
-                Modifier
-                    .padding(top = 22.dp)
-                    .fillMaxWidth()
-                    .clip(RoundedCornerShape(22.dp))
-                    .background(Color.White.copy(alpha = 0.08f))
-                    .border(1.dp, Color.White.copy(alpha = 0.1f), RoundedCornerShape(22.dp))
-                    .padding(horizontal = 16.dp, vertical = 6.dp),
-            ) {
-                // Only what really happened: grey where a step was left for later.
-                val rows = buildList<Triple<@Composable (Color) -> Unit, String, Boolean>> {
-                    add(Triple({ c -> SourceMark(Provider.YOUTUBE_MUSIC, size = 22.dp, mono = c) }, stringResource(R.string.meth_welcome_done_youtube), signedIn))
-                    if (extension != null) {
-                        add(
-                            Triple(
-                                { c -> SourceMark(Provider.EXTENSION, sourceName = extension.name, size = 22.dp, mono = c) },
-                                stringResource(R.string.meth_welcome_done_ext, extension.name),
-                                extension.connected,
-                            ),
-                        )
-                    }
-                    add(Triple({ c -> Icon(MethIcons.LyricsQuote, null, tint = c, modifier = Modifier.size(22.dp)) }, stringResource(R.string.meth_welcome_done_lyrics), true))
-                }
-                rows.forEachIndexed { index, (icon, label, done) ->
-                    val color = if (done) Color.White else Color.White.copy(alpha = 0.38f)
-                    Row(
-                        Modifier
-                            .fillMaxWidth()
-                            .risen(0, start = 1_400L + index * 150L)
-                            .padding(vertical = 13.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(14.dp),
-                    ) {
-                        Box(Modifier.size(24.dp), contentAlignment = Alignment.Center) { icon(color) }
-                        Text(label, fontSize = 16.sp, color = color, modifier = Modifier.weight(1f))
-                        Icon(
-                            if (done) Icons.Rounded.CheckCircle else Icons.Outlined.CheckCircle,
-                            null,
-                            tint = if (done) Color.White else Color.White.copy(alpha = 0.3f),
-                            modifier = Modifier.size(21.dp),
-                        )
-                    }
-                    if (index < rows.lastIndex) {
-                        Box(Modifier.fillMaxWidth().height(1.dp).background(Color.White.copy(alpha = 0.08f)))
-                    }
-                }
-            }
-            Spacer(Modifier.weight(1f).height(8.dp))
-            WhiteButton(
-                modifier = Modifier.onGloballyPositioned {
-                    val bounds = it.boundsInRoot()
-                    buttonTop = Offset(bounds.center.x, bounds.top)
-                    buttonWidth = bounds.width
-                },
-                onClick = {
-                    if (burst > 0) return@WhiteButton
-                    view.welcomeTick(success = true)
-                    burst++
-                },
-            ) {
-                Icon(Icons.Rounded.CheckCircle, null, tint = Green, modifier = Modifier.size(20.dp))
-                ButtonText(stringResource(R.string.meth_welcome_home))
-            }
-        }
-        Confetti(burst, buttonTop, buttonWidth, Modifier.fillMaxSize())
     }
 }

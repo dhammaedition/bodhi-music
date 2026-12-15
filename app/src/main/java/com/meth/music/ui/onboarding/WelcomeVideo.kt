@@ -28,19 +28,17 @@ import androidx.media3.exoplayer.ExoPlayer
 import kotlin.math.roundToInt
 
 /**
- * METH welcome: a silent clip from the app's own files, looping. Its own small player, never the
+ * A silent, one-shot welcome clip. Its own small player, never the
  * music player: no sound, no audio focus, nothing in the notification. Paused while the app is in
  * the background, released when the welcome goes.
  */
 @Composable
-internal fun rememberLoopingVideo(@RawRes clip: Int): ExoPlayer {
+internal fun rememberWelcomeVideo(@RawRes clip: Int): ExoPlayer {
     val context = LocalContext.current
     val player = remember(clip) {
         ExoPlayer.Builder(context).build().apply {
             setMediaItem(MediaItem.fromUri(Uri.parse("android.resource://${context.packageName}/$clip")))
-            repeatMode = Player.REPEAT_MODE_ONE
             volume = 0f
-            playWhenReady = true
             prepare()
         }
     }
@@ -49,7 +47,7 @@ internal fun rememberLoopingVideo(@RawRes clip: Int): ExoPlayer {
         val watcher = LifecycleEventObserver { _, event ->
             when (event) {
                 Lifecycle.Event.ON_PAUSE -> player.pause()
-                Lifecycle.Event.ON_RESUME -> player.play()
+                Lifecycle.Event.ON_RESUME -> if (player.playbackState != Player.STATE_ENDED) player.play()
                 else -> Unit
             }
         }
@@ -64,7 +62,7 @@ internal fun rememberLoopingVideo(@RawRes clip: Int): ExoPlayer {
 
 /**
  * Draws [player] so it covers the whole box (like CSS `object-fit: cover`), cut at the sides or the
- * foot. [top] keeps the top of the clip in view (screen recordings), otherwise the middle.
+ * foot, keeping the middle of the clip in view.
  * Hidden until the first frame is drawn, then faded in, so there is never a black flash.
  */
 @Composable
@@ -72,7 +70,6 @@ internal fun VideoCover(
     player: ExoPlayer,
     aspect: Float,
     modifier: Modifier = Modifier,
-    top: Boolean = false,
 ) {
     var shown by remember(player) { mutableStateOf(false) }
     DisposableEffect(player) {
@@ -95,13 +92,13 @@ internal fun VideoCover(
             },
             onRelease = { player.clearVideoTextureView(it) },
             modifier = Modifier
-                .cover(aspect, top)
+                .cover(aspect)
                 .graphicsLayer { this.alpha = alpha },
         )
     }
 }
 
-private fun Modifier.cover(aspect: Float, top: Boolean) = layout { measurable, constraints ->
+private fun Modifier.cover(aspect: Float) = layout { measurable, constraints ->
     val width = constraints.maxWidth
     val height = constraints.maxHeight
     var videoWidth = width
@@ -112,10 +109,6 @@ private fun Modifier.cover(aspect: Float, top: Boolean) = layout { measurable, c
     }
     val placeable = measurable.measure(Constraints.fixed(videoWidth, videoHeight))
     layout(width, height) {
-        placeable.place((width - videoWidth) / 2, if (top) 0 else (height - videoHeight) / 2)
+        placeable.place((width - videoWidth) / 2, (height - videoHeight) / 2)
     }
 }
-
-/** The background loop: six clips, each on screen for this long, cross-faded into one file. */
-internal const val WELCOME_CLIP_MILLIS = 3_200L
-internal const val WELCOME_CLIP_COUNT = 6
