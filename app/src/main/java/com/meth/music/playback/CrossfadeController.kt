@@ -39,10 +39,12 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
 import kotlin.math.PI
 import kotlin.math.abs
 import kotlin.math.ceil
@@ -755,7 +757,46 @@ class CrossfadeController(
         }
     }
 
+    /** Wakes the ticker early from a long idle step. */
+    private val tickWake = Channel<Unit>(Channel.CONFLATED)
+
+    /**
+     * How long the idle ticker sleeps. Four times a second is only needed when
+     * something can start soon: an ease, the Automix plan, or a fade or hold
+     * near the end of the track. Paused, or playing far from the end with
+     * Automix off, it ticks rarely and the listener's own events wake it, so a
+     * phone playing music isn't woken four times a second for nothing.
+     */
+    private fun idleStepMs(): Long {
+        if (easing != null || AppSettings.mixViewOpen.value) return IDLE_STEP_MS
+        val player = active()
+        if (!player.isPlaying) return PAUSED_IDLE_STEP_MS
+        if (AppSettings.automixNow()) return IDLE_STEP_MS
+        val duration = player.duration
+        if (duration == C.TIME_UNSET || duration <= 0L) return IDLE_STEP_MS
+        val speed = player.playbackParameters.speed.coerceAtLeast(1f)
+        val soonest = maxOf(
+            configuredFadeMs().coerceAtLeast(0L) + ARM_LEAD_MS,
+            maxReadAheadMs(player) + HOLD_AHEAD_MS,
+        ) + (SLOW_STEP_MS * speed).roundToLong() + SLOW_MARGIN_MS
+        return if (duration - player.currentPosition > soonest) SLOW_STEP_MS else IDLE_STEP_MS
+    }
+
     private val listener = object : Player.Listener {
+        override fun onEvents(player: Player, events: Player.Events) {
+            if (events.containsAny(
+                    Player.EVENT_IS_PLAYING_CHANGED,
+                    Player.EVENT_POSITION_DISCONTINUITY,
+                    Player.EVENT_MEDIA_ITEM_TRANSITION,
+                    Player.EVENT_TIMELINE_CHANGED,
+                    Player.EVENT_PLAYBACK_PARAMETERS_CHANGED,
+                    Player.EVENT_REPEAT_MODE_CHANGED,
+                )
+            ) {
+                tickWake.trySend(Unit)
+            }
+        }
+
         override fun onPositionDiscontinuity(
             oldPosition: Player.PositionInfo,
             newPosition: Player.PositionInfo,
@@ -855,17 +896,18 @@ class CrossfadeController(
         tickerJob = scope.launch {
             while (isActive) {
                 tick()
-                delay(
-                    when (phase) {
-                        Phase.IDLE -> IDLE_STEP_MS
-                        Phase.ARMING -> ARM_STEP_MS
-                        Phase.FADING -> FADE_STEP_MS
-                        Phase.SLEEP_FADE -> FADE_STEP_MS
-                        Phase.BAILING -> BAIL_STEP_MS
-                        Phase.LOOP_ARMING -> ARM_STEP_MS
-                        Phase.LOOP_RUNNING -> LOOP_STEP_MS
-                    },
-                )
+                val step = when (phase) {
+                    Phase.IDLE -> idleStepMs()
+                    Phase.ARMING -> ARM_STEP_MS
+                    Phase.FADING -> FADE_STEP_MS
+                    Phase.SLEEP_FADE -> FADE_STEP_MS
+                    Phase.BAILING -> BAIL_STEP_MS
+                    Phase.LOOP_ARMING -> ARM_STEP_MS
+                    Phase.LOOP_RUNNING -> LOOP_STEP_MS
+                }
+                // A long idle step is cut short by any play, pause, seek or track
+                // change (see [listener]), so slowing it costs no responsiveness.
+                if (step > IDLE_STEP_MS) withTimeoutOrNull(step) { tickWake.receive() } else delay(step)
             }
         }
     }
@@ -4485,6 +4527,15 @@ class CrossfadeController(
         const val TEMPO_TOLERANCE = 0.005f
 
         const val IDLE_STEP_MS = 250L
+
+        /** Idle tick while playing far from the end with Automix off. */
+        const val SLOW_STEP_MS = 1_000L
+
+        /** Extra room before the slow tick gives way to the normal one. */
+        const val SLOW_MARGIN_MS = 5_000L
+
+        /** Idle tick while paused; play, seek and track changes wake it at once. */
+        const val PAUSED_IDLE_STEP_MS = 2_000L
 
         /**
          * Arming only waits on a buffer now — nothing is being converged — so
