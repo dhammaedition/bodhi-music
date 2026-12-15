@@ -958,14 +958,23 @@ internal fun StoryArrow(glow: Boolean) {
             modifier = Modifier.size(24.dp),
         )
         if (glow) {
-            val pulse = rememberInfiniteTransition(label = "story-glow")
-            val alpha by pulse.animateFloat(
-                initialValue = 0.35f,
-                targetValue = 1f,
-                animationSpec = infiniteRepeatable(tween(1400), RepeatMode.Reverse),
-                label = "story-glow-alpha",
+            // A breath in and out every 2.8s, stepped at the decorative pace:
+            // as an infinite transition this 6dp light had the whole player,
+            // its blurred backdrop and glass, redrawn on every vsync.
+            val breath = com.meth.music.ui.components.rememberDecorativeLoop(STORY_GLOW_PERIOD_MS)
+            Box(
+                Modifier
+                    .size(6.dp)
+                    .graphicsLayer {
+                        val wave = 0.5f - 0.5f * kotlin.math.cos(2f * kotlin.math.PI.toFloat() * breath.value)
+                        alpha = 0.35f + 0.65f * wave
+                    }
+                    .clip(CircleShape)
+                    .background(GeniusYellow),
             )
-            Box(Modifier.size(6.dp).graphicsLayer { this.alpha = alpha }.clip(CircleShape).background(GeniusYellow))
         }
     }
 }
+
+/** One full breath of the story light, in and out. */
+private const val STORY_GLOW_PERIOD_MS = 2_800

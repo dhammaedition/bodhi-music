@@ -28,7 +28,7 @@ import androidx.media3.exoplayer.ExoPlayer
 import kotlin.math.roundToInt
 
 /**
- * A silent, one-shot welcome clip. Its own small player, never the
+ * A silent welcome clip, looping. Its own small player, never the
  * music player: no sound, no audio focus, nothing in the notification. Paused while the app is in
  * the background, released when the welcome goes.
  */
@@ -38,6 +38,7 @@ internal fun rememberWelcomeVideo(@RawRes clip: Int): ExoPlayer {
     val player = remember(clip) {
         ExoPlayer.Builder(context).build().apply {
             setMediaItem(MediaItem.fromUri(Uri.parse("android.resource://${context.packageName}/$clip")))
+            repeatMode = Player.REPEAT_MODE_ONE
             volume = 0f
             prepare()
         }

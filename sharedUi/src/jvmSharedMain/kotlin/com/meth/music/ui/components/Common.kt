@@ -83,6 +83,7 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.State
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -719,6 +720,34 @@ fun Modifier.hangIntoGutter(outset: Dp): Modifier = layout { measurable, constra
  * that only decorates needs more than thirty.
  */
 const val MOTION_FRAME_GAP_MS = 25L
+
+/**
+ * A 0→1 loop of [periodMs] for decoration, stepped at [MOTION_FRAME_GAP_MS]
+ * and held where it is while [running] is off. Read it only while drawing.
+ *
+ * Its frames fall on a grid every loop of its kind shares, so two of them on
+ * one screen wake together and land on the same frame rather than each asking
+ * for its own — an infinite transition asks for every vsync, and on a screen
+ * under glass each of those frames re-runs the glass.
+ */
+@Composable
+fun rememberDecorativeLoop(periodMs: Int, running: Boolean = true): State<Float> {
+    val phase = remember { mutableFloatStateOf(0f) }
+    LaunchedEffect(periodMs, running) {
+        if (!running) return@LaunchedEffect
+        val period = periodMs * 1_000_000f
+        var last = Long.MIN_VALUE
+        while (true) {
+            val nowMs = System.nanoTime() / 1_000_000L
+            delay(MOTION_FRAME_GAP_MS - nowMs % MOTION_FRAME_GAP_MS)
+            withFrameNanos { now ->
+                if (last != Long.MIN_VALUE) phase.floatValue = (phase.floatValue + (now - last) / period) % 1f
+                last = now
+            }
+        }
+    }
+    return phase
+}
 
 /**
  * Whether the playing bars may move. Off while the row they sit in isn't

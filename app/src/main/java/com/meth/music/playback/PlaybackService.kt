@@ -2,7 +2,11 @@ package com.meth.music.playback
 
 import android.app.PendingIntent
 import android.content.Context
+import android.content.IntentFilter
+import android.content.BroadcastReceiver
 import android.content.Intent
+import androidx.core.content.ContextCompat
+import android.os.PowerManager
 import android.media.AudioDeviceCallback
 import android.media.AudioDeviceInfo
 import android.media.AudioFormat
@@ -172,6 +176,7 @@ import kotlinx.coroutines.async
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.collect
 import kotlinx.coroutines.flow.combine
@@ -971,6 +976,81 @@ class PlaybackService : MediaLibraryService() {
     private var lyricsTickerJob: Job? = null
 
     /**
+     * Bumped on every play, pause and seek, so a loop with nothing to do while
+     * paused can sleep until one of those instead of waking on a timer.
+     */
+    private val playStateEpoch = MutableStateFlow(0L)
+
+    /**
+     * Sleeps while nothing plays: until the next play, pause or seek, or
+     * [maxMs] at most (a backstop for a change no listener reported).
+     * Returns at once when the player is playing.
+     */
+    private var idleShutdownJob: Job? = null
+
+    /**
+     * Stops the service once it has sat paused for [IDLE_SHUTDOWN_MS] with the
+     * app in the background, the way most music players do: a paused service
+     * left running keeps its loops, sockets and memory alive for nothing.
+     * Measured in real time, so deep sleep counts. Not while casting or in a
+     * Listen Together party, where the pause belongs to someone else. The
+     * queue is saved first and comes back like after a swipe-away.
+     */
+    private fun scheduleIdleShutdown() {
+        if (idleShutdownJob?.isActive == true) return
+        val pausedAt = SystemClock.elapsedRealtime()
+        idleShutdownJob = scope.launch {
+            while (isActive) {
+                sleepWhilePaused(PAUSED_LOOP_MAX_MS)
+                if (player?.isPlaying == true) return@launch
+                if (SystemClock.elapsedRealtime() - pausedAt < IDLE_SHUTDOWN_MS) continue
+                val appVisible = androidx.lifecycle.ProcessLifecycleOwner.get().lifecycle.currentState
+                    .isAtLeast(androidx.lifecycle.Lifecycle.State.STARTED)
+                if (appVisible || castPlayback.active || ListenTogether.state.value.inParty) continue
+                TrackLog.d("METH", "idle shutdown: paused ${IDLE_SHUTDOWN_MS / 60_000} min in the background")
+                player?.let { savePlaybackState(it) }
+                crossfade?.cancelAutoMixVisual()
+                eachPlayer { it.stop() }
+                stopSelf()
+                return@launch
+            }
+        }
+    }
+
+    private fun cancelIdleShutdown() {
+        idleShutdownJob?.cancel()
+        idleShutdownJob = null
+    }
+
+    private suspend fun sleepWhilePaused(maxMs: Long) {
+        val seen = playStateEpoch.value
+        if (player?.isPlaying == true) return
+        withTimeoutOrNull(maxMs) { playStateEpoch.first { it != seen } }
+    }
+
+    /**
+     * Whether the screen is on. The lyric line in the notification is only
+     * seen with the screen on, and each change rebuilds the notification and
+     * the lock-screen and Bluetooth metadata, so the ticker stops with the screen.
+     */
+    @Volatile private var screenInteractive = true
+
+    private val screenReceiver = object : BroadcastReceiver() {
+        override fun onReceive(context: Context, intent: Intent) {
+            when (intent.action) {
+                Intent.ACTION_SCREEN_ON -> {
+                    screenInteractive = true
+                    if (player?.isPlaying == true) startLyricsTicker()
+                }
+                Intent.ACTION_SCREEN_OFF -> {
+                    screenInteractive = false
+                    stopLyricsTicker()
+                }
+            }
+        }
+    }
+
+    /**
      * Everything the service books against the player it is currently on.
      *
      * A field rather than an anonymous object registered once, because the
@@ -997,6 +1077,8 @@ class PlaybackService : MediaLibraryService() {
         }
 
         override fun onIsPlayingChanged(isPlaying: Boolean) {
+            playStateEpoch.value++
+            if (isPlaying) cancelIdleShutdown() else scheduleIdleShutdown()
             // The player this fired on, which is by definition the one the
             // session is currently pointed at.
             val exoPlayer = player ?: return
@@ -1088,6 +1170,7 @@ class PlaybackService : MediaLibraryService() {
          * on the audio, which is what the media notification shows too.
          */
         override fun onPlayWhenReadyChanged(playWhenReady: Boolean, reason: Int) {
+            playStateEpoch.value++
             // The audio controller may use an end-of-item hold to hand off late.
             if (!playWhenReady && reason != Player.PLAY_WHEN_READY_CHANGE_REASON_END_OF_MEDIA_ITEM) {
                 crossfade?.cancelAutoMixVisual()
@@ -1116,6 +1199,7 @@ class PlaybackService : MediaLibraryService() {
             newPosition: Player.PositionInfo,
             reason: Int,
         ) {
+            playStateEpoch.value++
             val exoPlayer = player ?: return
             if (reason == Player.DISCONTINUITY_REASON_SEEK) {
                 invalidateQueueUndo()
@@ -1452,6 +1536,17 @@ class PlaybackService : MediaLibraryService() {
 
     override fun onCreate() {
         super.onCreate()
+
+        screenInteractive = getSystemService(PowerManager::class.java)?.isInteractive ?: true
+        ContextCompat.registerReceiver(
+            this,
+            screenReceiver,
+            IntentFilter().apply {
+                addAction(Intent.ACTION_SCREEN_ON)
+                addAction(Intent.ACTION_SCREEN_OFF)
+            },
+            ContextCompat.RECEIVER_NOT_EXPORTED,
+        )
 
         if (com.meth.music.data.innertube.Innertube.cookie == null) {
             com.meth.music.data.innertube.Innertube.cookie = com.meth.music.auth.AuthStore(this).cookie
@@ -4134,7 +4229,7 @@ class PlaybackService : MediaLibraryService() {
                 } else {
                     delay(AUTOPLAY_WATCHDOG_MS)
                     // Paused: wait for play rather than asking on behalf of nobody.
-                    while (isActive && player?.playWhenReady == false) delay(AUTOPLAY_WATCHDOG_MS)
+                    while (isActive && player?.playWhenReady == false) sleepWhilePaused(PAUSED_LOOP_MAX_MS)
                     // This song's radio came back with nothing new: seed from an earlier one.
                     seedBack = if (at - (seedBack + 1) >= 0) seedBack + 1 else 0
                 }
@@ -7924,9 +8019,9 @@ class PlaybackService : MediaLibraryService() {
         scope.launch {
             while (isActive) {
                 driveDirectWindow()
-                // METH battery: twice a second only while music plays; paused, look rarely,
-                // so a paused player in the background does not keep waking the phone.
-                delay(if (player?.isPlaying == true) DIRECT_WINDOW_STEP_MS else DIRECT_WINDOW_IDLE_MS)
+                // METH battery: twice a second only while music plays; paused, it sleeps
+                // until play or a seek, so a paused player does not keep waking the phone.
+                if (player?.isPlaying == true) delay(DIRECT_WINDOW_STEP_MS) else sleepWhilePaused(PAUSED_LOOP_MAX_MS)
             }
         }
     }
@@ -8062,7 +8157,14 @@ class PlaybackService : MediaLibraryService() {
                     remoteSampling = false
                     ListeningRecorder.onStopped()
                 }
-                delay(PROGRESS_SAMPLE_MS)
+                // Nothing to sample while paused on the phone with no speaker:
+                // sleep until play instead of waking every few seconds. A speaker
+                // starting is not a play event, hence the shorter backstop.
+                if (player?.isPlaying != true && !speakers.active) {
+                    sleepWhilePaused(PROGRESS_PAUSED_MAX_MS)
+                } else {
+                    delay(PROGRESS_SAMPLE_MS)
+                }
             }
         }
     }
@@ -9323,6 +9425,7 @@ class PlaybackService : MediaLibraryService() {
 
 
     override fun onDestroy() {
+        runCatching { unregisterReceiver(screenReceiver) }
         com.meth.music.extension.ListenMirror.stop()
         crossfade?.cancelAutoMixVisual()
         invalidateQueueUndo()
@@ -9473,6 +9576,7 @@ class PlaybackService : MediaLibraryService() {
 
     private fun startLyricsTicker() {
         if (lyricsTickerJob?.isActive == true) return
+        if (!screenInteractive) return
         lyricsTickerJob = scope.launch(Dispatchers.Main) {
             while (isActive) {
                 updateLyricSubtitle()
@@ -9492,7 +9596,7 @@ class PlaybackService : MediaLibraryService() {
         val currentSong = exoPlayer.currentMediaItem?.toSong() ?: return
         val lines = serviceLyrics
         val pos = crossfade?.loopPositionMs() ?: exoPlayer.currentPosition
-        val subtitleText = if (lines != null && lines.isNotEmpty() && AppSettings.syncedLyrics.value) {
+        val subtitleText = if (screenInteractive && lines != null && lines.isNotEmpty() && AppSettings.syncedLyrics.value) {
             val idx = lines.indexOfLast { it.timeMs <= pos }
             val currentLine = lines.getOrNull(idx)
             if (currentLine != null && !currentLine.isGap && currentLine.text.isNotBlank()) {
@@ -11236,7 +11340,15 @@ class PlaybackService : MediaLibraryService() {
 
         /** How often [driveDirectWindow] checks whether the next track's window has opened. */
         const val DIRECT_WINDOW_STEP_MS = 500L
-        const val DIRECT_WINDOW_IDLE_MS = 3_000L
+
+        /** How long the service stays up paused with the app in the background. */
+        const val IDLE_SHUTDOWN_MS = 15 * 60_000L
+
+        /** Longest a paused loop sleeps without a play, pause or seek to wake it. */
+        const val PAUSED_LOOP_MAX_MS = 60_000L
+
+        /** The progress sampler's paused backstop, short so a speaker starting is soon counted. */
+        const val PROGRESS_PAUSED_MAX_MS = 15_000L
 
         /**
          * How long the playhead has to run on its own after a seek before the

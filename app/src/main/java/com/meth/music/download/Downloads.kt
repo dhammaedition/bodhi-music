@@ -19,8 +19,10 @@ import com.meth.music.data.sources.StreamFormat
 import com.meth.music.data.sources.TrackMatcher
 import com.meth.music.playback.AudioCache
 import androidx.work.BackoffPolicy
+import androidx.work.Constraints
 import androidx.work.ExistingPeriodicWorkPolicy
 import androidx.work.ExistingWorkPolicy
+import androidx.work.NetworkType
 import androidx.work.OneTimeWorkRequestBuilder
 import androidx.work.OutOfQuotaPolicy
 import androidx.work.PeriodicWorkRequestBuilder
@@ -254,6 +256,11 @@ object Downloads {
         }
     }
 
+    /** Drops the 15-minute safety net. Called by the worker when it finds nothing to recover. */
+    internal fun cancelPeriodicRecovery(context: Context) {
+        runCatching { WorkManager.getInstance(context).cancelUniqueWork(RECOVERY_PERIODIC_WORK) }
+    }
+
     private fun scheduleRecovery(context: Context) {
         runCatching {
             val work = WorkManager.getInstance(context)
@@ -273,10 +280,17 @@ object Downloads {
                     .setBackoffCriteria(BackoffPolicy.LINEAR, 10, TimeUnit.SECONDS)
                     .build(),
             )
+            // The 15-minute safety net. It only exists while jobs are queued (see
+            // [persistPendingLocked]) and only runs with a network, since a
+            // download cannot progress offline and each run starts the whole app.
             work.enqueueUniquePeriodicWork(
                 RECOVERY_PERIODIC_WORK,
-                ExistingPeriodicWorkPolicy.KEEP,
-                PeriodicWorkRequestBuilder<DownloadRecoveryWorker>(15, TimeUnit.MINUTES).build(),
+                ExistingPeriodicWorkPolicy.UPDATE,
+                PeriodicWorkRequestBuilder<DownloadRecoveryWorker>(15, TimeUnit.MINUTES)
+                    .setConstraints(
+                        Constraints.Builder().setRequiredNetworkType(NetworkType.CONNECTED).build(),
+                    )
+                    .build(),
             )
         }.onFailure { Log.w(TAG, "could not schedule download recovery: ${it.message}") }
     }

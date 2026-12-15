@@ -106,24 +106,14 @@ object AppUpdateChecker {
     }
 
     /**
-     * One release carries the phone app and the TV app, each as a universal
-     * APK plus per-ABI splits:
-     *
-     *     BitChord-v1.8.apk     BitChord-v1.8_arm64-v8a.apk     ...
-     *     BitChordTV-v1.8.apk   BitChordTV-v1.8_arm64-v8a.apk   ...
-     *
-     * so this app's APKs are the ones named with its own
-     * [BuildConfig.UPDATE_APK_PREFIX] — "METH-" never matches a TV file,
-     * since the prefix ends at the hyphen. The universal build (no `_ABI`
-     * suffix) is taken first, as it installs anywhere; failing that, the split
-     * for this device's ABI. A release with neither leaves
-     * [UpdateInfo.apkUrl] null and the UI falls back to opening the releases
-     * page.
-     */
-    /**
-     * Pick this device's APK: its own ABI split first, then the universal file.
+     * Picks this device's APK from a release: the split for its own ABI first,
+     * then the universal file (no `_ABI` suffix). Only assets named with this
+     * app's [BuildConfig.UPDATE_APK_PREFIX] (or its "M.E.T.H-" spelling) count,
+     * and the prefix ends at the hyphen, so a "METHTV-" file never matches.
      * Every asset's published digest and size travel with it so the download
-     * can be verified before the installer sees it.
+     * can be verified before the installer sees it. A release with neither
+     * leaves [UpdateInfo.apkUrl] null and the UI falls back to opening the
+     * releases page.
      */
     internal fun selectUpdateApk(
         release: JsonObject,

@@ -32,6 +32,9 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.State
+import androidx.compose.runtime.Stable
+import androidx.compose.runtime.derivedStateOf
+import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateMapOf
@@ -657,31 +660,45 @@ private fun String?.whenArtworkReady(): String? = if (LocalArtworkImages.current
 private const val STATION_PERIOD_MS = 9_000
 
 /**
- * A 0→1 loop of [periodMs], held wherever it is while [LocalArtworkMotion] is
- * off or [LocalArtworkScrolling] says a scroll is on, and carried on from
- * there after: a loop that went back to its first frame at every scroll would
- * jump. Read it only inside a draw lambda: then a frame of the loop costs a
- * redraw of that one canvas and never a recomposition.
+ * The time every looping cover on a page is drawn at, advanced by one loop for
+ * the whole page.
+ *
+ * Each cover used to wait for its own frames, [MOTION_FRAME_GAP_MS] apart. Out
+ * of step with one another, eight covers asked for eight different frames in
+ * each gap, and the page was drawn on almost every vsync — 120 frames a second
+ * on a 120Hz phone with nothing on it really moving, and every one of them
+ * re-running the glass bars' blur. Read from one clock, the covers move on the
+ * same frames, and the page is drawn once a gap whatever the number of covers.
+ */
+@Stable
+class ArtworkClock internal constructor() {
+    internal val elapsedNanos = mutableLongStateOf(0L)
+    internal var users by mutableIntStateOf(0)
+}
+
+/** The page's [ArtworkClock], or null where each loop keeps its own. */
+val LocalArtworkClock = staticCompositionLocalOf<ArtworkClock?> { null }
+
+/**
+ * A clock for one page's loops, running while [running] is on and a loop is
+ * reading it, and held where it is the rest of the time.
  */
 @Composable
-private fun loopPhase(periodMs: Int): State<Float> {
-    val phase = remember { mutableFloatStateOf(0f) }
-    val running = LocalArtworkMotion.current
-    val scrolling = LocalArtworkScrolling.current
-    LaunchedEffect(running, periodMs, scrolling) {
-        if (!running) return@LaunchedEffect
+fun rememberArtworkClock(running: Boolean): ArtworkClock {
+    val clock = remember { ArtworkClock() }
+    RunArtworkClock(clock, running)
+    return clock
+}
+
+@Composable
+private fun RunArtworkClock(clock: ArtworkClock, running: Boolean) {
+    val inUse by remember(clock) { derivedStateOf { clock.users > 0 } }
+    LaunchedEffect(clock, running, inUse) {
+        if (!running || !inUse) return@LaunchedEffect
         var last = Long.MIN_VALUE
         while (true) {
-            if (scrolling()) {
-                // No frames asked for until it's over, so nothing is redrawn;
-                // the time spent waiting isn't counted toward the loop.
-                snapshotFlow { scrolling() }.first { !it }
-                last = Long.MIN_VALUE
-            }
             withFrameNanos { now ->
-                if (last != Long.MIN_VALUE) {
-                    phase.floatValue = (phase.floatValue + (now - last) / (periodMs * 1_000_000f)) % 1f
-                }
+                if (last != Long.MIN_VALUE) clock.elapsedNanos.longValue += now - last
                 last = now
             }
             // A nine-second breath doesn't need every vsync, and each frame of
@@ -689,7 +706,45 @@ private fun loopPhase(periodMs: Int): State<Float> {
             delay(MOTION_FRAME_GAP_MS)
         }
     }
-    return phase
+}
+
+/**
+ * A 0→1 loop of [periodMs], held wherever it is while [LocalArtworkMotion] is
+ * off or [LocalArtworkScrolling] says a scroll is on, and carried on from
+ * there after: a loop that went back to its first frame at every scroll would
+ * jump. Read it only inside a draw lambda: then a frame of the loop costs a
+ * redraw of that one canvas and never a recomposition.
+ *
+ * Timed by the page's [ArtworkClock] where there is one, so all of a page's
+ * loops ask for the same frames; elsewhere by a clock of its own.
+ */
+@Composable
+private fun loopPhase(periodMs: Int): State<Float> {
+    val clock = LocalArtworkClock.current ?: rememberArtworkClock(LocalArtworkMotion.current)
+    DisposableEffect(clock) {
+        clock.users++
+        onDispose { clock.users-- }
+    }
+    // Time spent held for a scroll isn't counted toward the loop.
+    val heldAt = remember { mutableStateOf<Long?>(null) }
+    val skipped = remember { mutableLongStateOf(0L) }
+    val scrolling = LocalArtworkScrolling.current
+    LaunchedEffect(clock, scrolling) {
+        while (true) {
+            snapshotFlow { scrolling() }.first { it }
+            heldAt.value = clock.elapsedNanos.longValue
+            snapshotFlow { scrolling() }.first { !it }
+            skipped.longValue += clock.elapsedNanos.longValue - (heldAt.value ?: clock.elapsedNanos.longValue)
+            heldAt.value = null
+        }
+    }
+    return remember(clock, periodMs) {
+        derivedStateOf {
+            val at = (heldAt.value ?: clock.elapsedNanos.longValue) - skipped.longValue
+            val period = periodMs * 1_000_000L
+            (at.mod(period)).toFloat() / period
+        }
+    }
 }
 
 /**

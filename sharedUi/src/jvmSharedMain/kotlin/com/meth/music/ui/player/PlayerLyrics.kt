@@ -1749,15 +1749,27 @@ private fun Modifier.lyricParticles(
  * as it took to find out that it did.
  */
 @Composable
-private fun LyricsSkeleton(modifier: Modifier = Modifier) {
-    val sweep = rememberInfiniteTransition(label = "lyricsSkeleton").animateFloat(
-        initialValue = 0f,
-        targetValue = 1f,
-        animationSpec = infiniteRepeatable(
-            tween(SKELETON_PERIOD_MS, easing = LinearEasing),
-        ),
-        label = "sweep",
-    )
+private fun LyricsSkeleton(
+    modifier: Modifier = Modifier,
+    /**
+     * Whether the band sweeps. Off for a panel composed ahead of being shown:
+     * there it would ask for a frame on every vsync for something nobody sees,
+     * and a restored, unplayed track keeps its lookup out until it plays.
+     */
+    running: Boolean = true,
+) {
+    val sweep: State<Float> = if (running) {
+        rememberInfiniteTransition(label = "lyricsSkeleton").animateFloat(
+            initialValue = 0f,
+            targetValue = 1f,
+            animationSpec = infiniteRepeatable(
+                tween(SKELETON_PERIOD_MS, easing = LinearEasing),
+            ),
+            label = "sweep",
+        )
+    } else {
+        remember { mutableFloatStateOf(0f) }
+    }
     BoxWithConstraints(
         // No gutter of its own: the list this stands in for bleeds out to the
         // panel's full width and puts the gutter back as content padding, so
@@ -2121,7 +2133,7 @@ internal fun LyricsPanel(
         // "None" is a finding, and it is only worth reporting once the lookup
         // has actually come back with it.
         if (looking) {
-            LyricsSkeleton(empty)
+            LyricsSkeleton(empty, running = active)
         } else {
             Box(empty, contentAlignment = Alignment.Center) {
                 Text(

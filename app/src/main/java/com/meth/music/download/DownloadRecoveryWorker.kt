@@ -30,7 +30,13 @@ class DownloadRecoveryWorker(
 ) : CoroutineWorker(context, params) {
 
     override suspend fun doWork(): Result {
-        if (!Downloads.hasPersistedJobs()) return Result.success()
+        if (!Downloads.hasPersistedJobs()) {
+            // Nothing queued: drop the periodic safety net too, so an install whose
+            // queue emptied without passing through the cancel (an older version,
+            // a killed process) stops waking the app every 15 minutes.
+            Downloads.cancelPeriodicRecovery(applicationContext)
+            return Result.success()
+        }
         // This process is already draining (or just asked to): nothing to
         // recover, and no second foreground notification for an ordinary tap.
         if (Downloads.serviceDrainingHere()) return Result.success()

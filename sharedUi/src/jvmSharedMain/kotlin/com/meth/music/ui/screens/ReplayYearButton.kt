@@ -94,14 +94,25 @@ fun ReplayYearButton(badge: ReplayYearBadge, height: Dp, modifier: Modifier = Mo
     val rollOut = remember { Animatable(0f) }
     val inEnd = glyphs.length * GLYPH_STAGGER + GLYPH_MS + PLAY_MS
     val outEnd = glyphs.length * OUT_STAGGER + OUT_MS
-    LaunchedEffect(reduceMotion, glyphs) {
-        rollOut.snapTo(0f)
+    // Held while Home isn't being looked at (Now Playing over it, the app in
+    // the background): a roll every few seconds under the player was a burst
+    // of full-rate frames of a page nobody could see.
+    val motion = LocalArtworkMotion.current
+    LaunchedEffect(reduceMotion, glyphs, motion) {
         if (reduceMotion) {
+            rollOut.snapTo(0f)
             rollIn.snapTo(inEnd)
             return@LaunchedEffect
         }
-        rollIn.snapTo(0f)
-        rollIn.animateTo(inEnd, tween(inEnd.toInt(), easing = LinearEasing))
+        if (!motion) return@LaunchedEffect
+        // Carry on from wherever it was held: a roll cut off on its way out
+        // starts again from the top, one cut off on its way in lands.
+        if (rollOut.value > 0f) {
+            rollIn.snapTo(0f)
+            rollOut.snapTo(0f)
+        }
+        val left = inEnd - rollIn.value
+        if (left > 0f) rollIn.animateTo(inEnd, tween(left.toInt(), easing = LinearEasing))
         while (true) {
             delay(LOOP_PAUSE_MS)
             rollOut.animateTo(outEnd, tween(outEnd.toInt(), easing = LinearEasing))
