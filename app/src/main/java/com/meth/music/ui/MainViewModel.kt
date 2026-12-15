@@ -281,6 +281,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
      */
     fun selectMood(mood: HomeMood?) {
         moodJob?.cancel()
+        dropHomePage()
         moodContinuation = null
         moodSeenTitles.clear()
         if (mood == null || mood == _selectedMood.value) {
@@ -425,6 +426,37 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     private val homeSeenTitles = mutableSetOf<String>()
 
     private val _homeLoadingMore = MutableStateFlow(false)
+
+    /** The next page of Home, or of the chosen mood, being fetched. One at a time. */
+    private var homePageJob: Job? = null
+
+    /**
+     * Drops a page still loading for a feed that is being replaced (a reload, a
+     * refresh, another mood), so it can neither append to the new feed nor leave
+     * the "more coming" state on after its feed is gone.
+     */
+    private fun dropHomePage() {
+        homePageJob?.cancel()
+        homePageJob = null
+        _homeLoadingMore.value = false
+    }
+
+    /** Fetches one page with [load]; the loading state always settles, whoever wins. */
+    private fun loadHomePage(load: suspend () -> Unit) {
+        if (homePageJob?.isActive == true) return
+        _homeLoadingMore.value = true
+        homePageJob = viewModelScope.launch {
+            val self = coroutineContext[Job]
+            try {
+                load()
+            } finally {
+                if (homePageJob === self) {
+                    homePageJob = null
+                    _homeLoadingMore.value = false
+                }
+            }
+        }
+    }
 
     /**
      * Requests still filling out the first Play page. The core feed and each
@@ -3399,7 +3431,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         _home.value = if (keep != null) UiState.Success(keep) else UiState.Loading
         homeContinuation = null
         homeSeenTitles.clear()
-        _homeLoadingMore.value = false
+        dropHomePage()
         if (keep == null) {
             selectMood(null)
             quickPicksJob?.cancel()
@@ -3783,6 +3815,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
 
     /** Refreshes the core feed without blanking the current Play page first. */
     private suspend fun refreshHome(identity: String?) = coroutineScope {
+        dropHomePage()
         val providers = Hub.get().homeProviders()
         loadExtensionHome(providers, keepShown = true)
         if (ExtensionHost.serving(ExtensionFeature.MOODS).isNotEmpty()) loadExtensionMoods()
@@ -3820,23 +3853,19 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     fun loadMoreHome() {
         _selectedMood.value?.let { mood -> loadMoreMoodHome(mood); return }
         val token = homeContinuation ?: return
-        if (_homeLoadingMore.value) return
         val identity = listenerKey()
-        _homeLoadingMore.value = true
-        viewModelScope.launch {
+        loadHomePage {
             YtMusicRepository.moreHome(token).onSuccess { feed ->
-                if (identity == listenerKey()) {
-                    val existing = (_home.value as? UiState.Success)?.data ?: emptyList()
-                    val added = feed.shelves.withoutRepeatsOf(existing)
-                        .filter { homeSeenTitles.add(it.title.lowercase(Locale.ROOT)) }
-                    // A page with nothing new signals the feed has looped back on
-                    // itself rather than run dry with a token still attached —
-                    // treat it the same as exhausted so scrolling can't spin here.
-                    homeContinuation = feed.continuation.takeIf { added.isNotEmpty() }
-                    if (added.isNotEmpty()) _home.value = UiState.Success(existing + added)
-                }
+                if (identity != listenerKey() || homeContinuation != token) return@onSuccess
+                val existing = (_home.value as? UiState.Success)?.data ?: emptyList()
+                val added = feed.shelves.withoutRepeatsOf(existing)
+                    .filter { homeSeenTitles.add(it.title.lowercase(Locale.ROOT)) }
+                // A page with nothing new signals the feed has looped back on
+                // itself rather than run dry with a token still attached —
+                // treat it the same as exhausted so scrolling can't spin here.
+                homeContinuation = feed.continuation.takeIf { added.isNotEmpty() }
+                if (added.isNotEmpty()) _home.value = UiState.Success(existing + added)
             }
-            if (identity == listenerKey()) _homeLoadingMore.value = false
         }
     }
 
@@ -3925,18 +3954,15 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     /** Kilex: the next page of a mood's Home, the way [loadMoreHome] pages the main one. */
     private fun loadMoreMoodHome(mood: HomeMood) {
         val token = moodContinuation ?: return
-        if (_homeLoadingMore.value) return
-        _homeLoadingMore.value = true
-        viewModelScope.launch {
+        loadHomePage {
             YtMusicRepository.moreHome(token).onSuccess { feed ->
-                if (_selectedMood.value != mood) return@onSuccess
+                if (_selectedMood.value != mood || moodContinuation != token) return@onSuccess
                 val existing = (_moodHome.value as? UiState.Success)?.data.orEmpty()
                 val added = feed.shelves.withoutRepeatsOf(existing)
                     .filter { moodSeenTitles.add(it.title.lowercase(Locale.ROOT)) }
                 moodContinuation = feed.continuation.takeIf { added.isNotEmpty() }
                 if (added.isNotEmpty()) _moodHome.value = UiState.Success(existing + added)
             }
-            _homeLoadingMore.value = false
         }
     }
 
