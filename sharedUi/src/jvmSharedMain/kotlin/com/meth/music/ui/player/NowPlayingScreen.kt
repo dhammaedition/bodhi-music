@@ -4283,6 +4283,7 @@ fun NowPlayingScreen(
                                             ),
                                             color = Color.White,
                                             enabled = scrolling,
+                                            crawlAgain = isPlaying,
                                             // Before the title, in the artist line's
                                             // colour.
                                             leading = if (song.isExplicit == true) {
@@ -4316,6 +4317,7 @@ fun NowPlayingScreen(
                                             ),
                                             color = artistColor,
                                             enabled = scrolling,
+                                            crawlAgain = isPlaying,
                                             // A title that's also scrolling gets to go first —
                                             // starting together reads as clutter, so the artist
                                             // waits a beat before it joins in.

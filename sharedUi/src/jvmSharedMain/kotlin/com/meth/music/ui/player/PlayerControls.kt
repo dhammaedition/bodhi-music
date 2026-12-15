@@ -89,6 +89,9 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.snapshotFlow
+import kotlinx.coroutines.flow.first
 import androidx.compose.runtime.setValue
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
@@ -1935,6 +1938,10 @@ internal const val MARQUEE_ARTIST_STAGGER_MS = 3_000L
  *
  * With [enabled] false the line holds still at its start — no copies, no
  * animation, nothing left running off screen — and only fades at its end.
+ *
+ * With [crawlAgain] false (the song paused) the line finishes the pass it is
+ * on and rests at its start until it is true again, rather than crawling on
+ * at full frame rate over a player nobody is listening to.
  */
 @Composable
 internal fun MarqueeText(
@@ -1943,6 +1950,7 @@ internal fun MarqueeText(
     color: Color,
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
+    crawlAgain: Boolean = true,
     startDelayMillis: Long = 0L,
     leading: (@Composable () -> Unit)? = null,
     trailing: (@Composable () -> Unit)? = null,
@@ -1973,6 +1981,7 @@ internal fun MarqueeText(
             }
 
             val offsetX = remember { Animatable(0f) }
+            val again = rememberUpdatedState(crawlAgain)
             LaunchedEffect(text, travelPx, startDelayMillis) {
                 offsetX.snapTo(0f)
                 if (travelPx <= 0) return@LaunchedEffect
@@ -1980,6 +1989,7 @@ internal fun MarqueeText(
                 val scrollMs = (travelPx / pxPerMs).roundToInt().coerceAtLeast(400)
                 delay(startDelayMillis)
                 while (true) {
+                    snapshotFlow { again.value }.first { it }
                     offsetX.animateTo(-travelPx.toFloat(), tween(scrollMs, easing = LinearEasing))
                     // Invisible: the trailing copy has arrived at the leading
                     // one's starting mark, so the line is already back where
@@ -2087,6 +2097,8 @@ internal fun ArtistCreditsMarquee(
     onOpenArtist: (browseId: String?, name: String) -> Unit,
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
+    /** See [MarqueeText]'s `crawlAgain`. */
+    crawlAgain: Boolean = true,
     startDelayMillis: Long = 0L,
 ) {
     val density = LocalDensity.current
@@ -2111,6 +2123,7 @@ internal fun ArtistCreditsMarquee(
             }
 
             val offsetX = remember { Animatable(0f) }
+            val again = rememberUpdatedState(crawlAgain)
             LaunchedEffect(text, travelPx, startDelayMillis) {
                 offsetX.snapTo(0f)
                 if (travelPx <= 0) return@LaunchedEffect
@@ -2118,6 +2131,7 @@ internal fun ArtistCreditsMarquee(
                 val scrollMs = (travelPx / pxPerMs).roundToInt().coerceAtLeast(400)
                 delay(startDelayMillis)
                 while (true) {
+                    snapshotFlow { again.value }.first { it }
                     offsetX.animateTo(-travelPx.toFloat(), tween(scrollMs, easing = LinearEasing))
                     // Invisible, for the reason the single-line version's is: the
                     // trailing copy has arrived where the leading one started.

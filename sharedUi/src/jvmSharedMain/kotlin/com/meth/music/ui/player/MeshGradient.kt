@@ -1,7 +1,14 @@
 package com.meth.music.ui.player
 
 import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.animation.Animatable
 import androidx.compose.animation.animateColorAsState
+import androidx.compose.runtime.MonotonicFrameClock
+import androidx.compose.runtime.State
+import com.meth.music.ui.components.MOTION_FRAME_GAP_MS
+import kotlinx.coroutines.CoroutineScope
+import kotlin.coroutines.EmptyCoroutineContext
+import kotlin.coroutines.coroutineContext
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.AnimationSpec
 import androidx.compose.animation.core.FastOutSlowInEasing
@@ -151,11 +158,12 @@ internal fun MeshGradientBackground(
     // Each colour slot crossfades independently when the track (palette) changes,
     // unless "reduce animation" is on, in which case colours snap straight to target.
     val colorSpec: AnimationSpec<Color> = if (directStill || reduceAnimation || !animated) snap() else tween(colorFadeMillis)
+    // A continuous mesh is decoration that never rests, so its fades and its
+    // drift step at the decorative pace rather than on every vsync — see
+    // [SteppedFrameClock].
     val (animatedColors, baseColor) = key(snapKey) {
-        val slots = tuned.mapIndexed { index, color ->
-            animateColorAsState(color, colorSpec, label = "meshColor$index")
-        }
-        slots to animateColorAsState(held?.base ?: tuned.first().dimmed(), colorSpec, label = "meshBase")
+        val slots = tuned.map { color -> animateMeshColor(color, colorSpec, stepped = continuous) }
+        slots to animateMeshColor(held?.base ?: tuned.first().dimmed(), colorSpec, stepped = continuous)
     }
     val target = remember(mix) {
         mix?.prepared?.palette?.tunedSlots()?.let { LegacyAmbientColors(it, it.first().dimmed()) }
@@ -165,7 +173,7 @@ internal fun MeshGradientBackground(
     // invalidates only the drawing, leaving composition out of the loop.
     val phase = remember { Animatable(0f) }
     LaunchedEffect(trackKey, reduceAnimation, continuous, animated, paused, mix, settled) {
-        when {
+        withSteppedFrames(continuous) { when {
             !animated || reduceAnimation -> phase.snapTo(0f)
             paused || mix != null || settled -> Unit
             // A full turn at a time, restarted rather than looped with an
@@ -182,7 +190,7 @@ internal fun MeshGradientBackground(
                 targetValue = phase.value + DRIFT_RADIANS,
                 animationSpec = tween(driftMillis, easing = FastOutSlowInEasing),
             )
-        }
+        } }
     }
 
     // Scale up slightly so the blur's clamped edges never show, then blur the
@@ -207,9 +215,11 @@ internal fun MeshGradientBackground(
                 scaleX = 1.3f
                 scaleY = 1.3f
             }
-            .then(if (held == null || mix == null) Modifier.background(
-                if (directStill) tuned.first().dimmed() else baseColor.value,
-            ) else Modifier.drawBehind {
+            // Read while drawing, so a fade of the base colour redraws the
+            // mesh without recomposing it on every frame of the fade.
+            .then(if (held == null || mix == null) Modifier.drawBehind {
+                drawRect(if (directStill) tuned.first().dimmed() else baseColor.value)
+            } else Modifier.drawBehind {
                 drawRect(ambientColor(held.base, target?.base, mix.ease()))
             })
             .blur(blurRadius),
@@ -491,4 +501,41 @@ private fun Color.dimmed(): Color {
     ColorUtils.colorToHSL(toArgb(), hsl)
     hsl[2] = 0.12f
     return Color(ColorUtils.HSLToColor(hsl))
+}
+
+/**
+ * A frame clock that hands out a frame at most every [MOTION_FRAME_GAP_MS],
+ * on a grid shared by every clock of its kind, from [parent]'s frames.
+ *
+ * An animation run under it keeps its timing — each step is computed from the
+ * frame's own time — and only takes fewer steps. On the grid, the mesh's drift
+ * and each of its colour fades wake together and land on the same frame,
+ * instead of each asking for its own: a blurred layer is the costliest thing a
+ * page redraws, and the glass bars sample it again on every one of those frames.
+ */
+private class SteppedFrameClock(private val parent: MonotonicFrameClock) : MonotonicFrameClock {
+    override suspend fun <R> withFrameNanos(onFrame: (frameTimeNanos: Long) -> R): R {
+        val nowMs = System.nanoTime() / 1_000_000L
+        delay(MOTION_FRAME_GAP_MS - nowMs % MOTION_FRAME_GAP_MS)
+        return parent.withFrameNanos(onFrame)
+    }
+}
+
+/** Runs [block] with its animations stepped by a [SteppedFrameClock] when [stepped] is on. */
+private suspend fun <R> withSteppedFrames(stepped: Boolean, block: suspend CoroutineScope.() -> R): R {
+    val parent = coroutineContext[MonotonicFrameClock]
+    return withContext(if (stepped && parent != null) SteppedFrameClock(parent) else EmptyCoroutineContext, block)
+}
+
+/**
+ * [animateColorAsState] for a mesh slot, with its fade stepped at the
+ * decorative pace when [stepped] is on. Read the result while drawing.
+ */
+@Composable
+private fun animateMeshColor(target: Color, spec: AnimationSpec<Color>, stepped: Boolean): State<Color> {
+    val color = remember { Animatable(target) }
+    LaunchedEffect(target, spec, stepped) {
+        withSteppedFrames(stepped) { color.animateTo(target, spec) }
+    }
+    return color.asState()
 }

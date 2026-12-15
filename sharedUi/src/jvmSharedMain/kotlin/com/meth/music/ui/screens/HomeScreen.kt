@@ -202,9 +202,12 @@ fun HomeScreen(
     }
     // Top Picks' pictures and motion wait for the feed — see LocalArtworkImages.
     val feedReady = state !is UiState.Loading
+    // One clock for every looping cover on the page — see ArtworkClock.
+    val artworkClock = rememberArtworkClock(running = artworkMotion && feedReady)
     CompositionLocalProvider(
         LocalArtworkMotion provides (artworkMotion && feedReady),
         LocalArtworkImages provides feedReady,
+        LocalArtworkClock provides artworkClock,
     ) {
     // The loops also hold still while the feed is being scrolled — see
     // LocalArtworkScrolling for why that is asked rather than provided.
