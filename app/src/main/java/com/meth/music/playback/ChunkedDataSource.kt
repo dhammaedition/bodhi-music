@@ -242,6 +242,7 @@ class ChunkedDataSource(
     }
 
     override fun read(buffer: ByteArray, offset: Int, length: Int): Int {
+        if (length == 0) return 0
         if (passthrough) return upstream.read(buffer, offset, length)
         if (bytesRemaining == 0L) return C.RESULT_END_OF_INPUT
 
@@ -264,7 +265,7 @@ class ChunkedDataSource(
             }
             chunkRemaining = 0L
         }
-        return C.RESULT_END_OF_INPUT
+        throw java.io.EOFException("Stream ended early at byte $position with $bytesRemaining bytes remaining")
     }
 
     /** METH: a read of a ranged file; a cut or stalled range opens again from where it broke. */
