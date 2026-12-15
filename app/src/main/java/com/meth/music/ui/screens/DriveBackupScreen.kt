@@ -22,6 +22,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
@@ -223,8 +224,8 @@ fun DriveBackupScreen(
         }
 
         Column(Modifier.padding(start = 20.dp, end = 20.dp, top = 16.dp)) {
-            PrimaryButton(
-                text = stringResource(R.string.drive_sync_now),
+            Button(
+                modifier = Modifier.fillMaxWidth(),
                 enabled = ready && !running,
                 onClick = {
                     DriveBackup.clearResult()
@@ -234,7 +235,9 @@ fun DriveBackupScreen(
                         DriveBackup.syncNow(context)
                     }
                 },
-            )
+            ) {
+                Text(stringResource(R.string.drive_sync_now))
+            }
         }
 
         // ---- Account --------------------------------------------------------
