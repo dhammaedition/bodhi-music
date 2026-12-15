@@ -65,13 +65,13 @@ internal object OkHttpEngineSockets : WebSockets {
 internal object SpotifyTokenSource : TokenSource {
     override suspend fun accessToken(forceRefresh: Boolean): AccessToken {
         if (forceRefresh) SpotifyToken.invalidate()
-        val token = SpotifyToken.accessToken() ?: throw EngineException.Protocol("no Spotify web token (signed in?)")
+        val token = SpotifyToken.accessToken() ?: throw EngineException.Unauthorized()
         return AccessToken(token, SpotifyToken.accessTokenExpiresAtMs(), SpotifyToken.clientId().orEmpty())
     }
 
     override suspend fun clientToken(): ClientToken = withContext(Dispatchers.IO) {
         if (SpotifyToken.clientId() == null) SpotifyToken.accessToken()
-        val token = SpotifyToken.clientToken() ?: throw EngineException.Protocol("no Spotify client token")
+        val token = SpotifyToken.clientToken() ?: throw EngineException.Unauthorized()
         ClientToken(token, SpotifyToken.webSession()?.third.orEmpty())
     }
 }

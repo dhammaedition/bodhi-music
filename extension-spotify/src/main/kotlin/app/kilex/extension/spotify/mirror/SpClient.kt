@@ -23,8 +23,9 @@ enum class HeaderProfile {
 
 /** Errors the engine surfaces to its caller instead of hiding them. */
 sealed class EngineException(message: String) : Exception(message) {
-    /** Still 401 after one token refresh: the session is gone (sign in again). */
-    class Unauthorized(val url: String) : EngineException("401 after token refresh: $url")
+    /** A missing session or a 401 after one token refresh requires sign-in. */
+    class Unauthorized(val url: String? = null) :
+        EngineException(url?.let { "401 after token refresh: $it" } ?: "No usable Spotify session")
     /** Still 429 after [EngineConfig.maxRateLimitRetries] waits. */
     class RateLimited(val url: String, val retryAfterMs: Long) : EngineException("429: $url")
     class HttpStatus(val url: String, val status: Int, val body: String) : EngineException("HTTP $status: $url")

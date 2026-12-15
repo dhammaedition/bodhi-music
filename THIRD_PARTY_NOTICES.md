@@ -73,6 +73,12 @@ It is built on, and contains code from:
 - License: GNU General Public License v3.0
 - Studied for ideas (Sing, Monochrome server list). No code copied.
 
+## cies2exist's METH maintenance notes
+- https://codeberg.org/cies2exist/meth
+- License: GNU General Public License v3.0
+- The notes informed fixes for playback upgrades, listen tracking, relinked tracks, and extension
+  error handling, implemented in the original Kotlin source.
+
 ## Services and data
 - Monochrome (monochrome.st): lossless streams.
 - SponsorBlock (https://sponsor.ajay.app, Ajay Ramachandran and contributors; data CC BY-NC-SA 4.0):

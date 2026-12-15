@@ -3,6 +3,7 @@
 // Ported into METH's Spotify extension (GPL-3.0) for the listen mirror; see THIRD_PARTY_NOTICES.md.
 package app.kilex.extension.spotify.mirror
 
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.channels.Channel
@@ -18,6 +19,7 @@ import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.put
+import java.io.IOException
 
 /** What the engine tells its caller (UI, media session, logs). */
 sealed class EngineEvent {
@@ -189,7 +191,19 @@ class NativeEngine(
         socket = ws
         connectionId = awaitConnectionId(ws)
         player.setListener { playerInputs.trySend(it) }
-        jobs += scope.launch { for (e in playerInputs) handlePlayerEvent(e) }
+        jobs += scope.launch {
+            for (event in playerInputs) {
+                try {
+                    handlePlayerEvent(event)
+                } catch (failure: Exception) {
+                    when (failure) {
+                        is IOException, is EngineException.HttpStatus, is EngineException.RateLimited ->
+                            emit(EngineEvent.Failure("player event: ${failure.message}"))
+                        else -> throw failure
+                    }
+                }
+            }
+        }
         jobs += scope.launch { readDealer(ws) }
         jobs += scope.launch { while (true) { delay(30_000); runCatching { ws.send("""{"type":"ping"}""") } } }
 
@@ -230,8 +244,14 @@ class NativeEngine(
             )
             sp.send("DELETE", "$spclient/connect-state/v1/devices/hobs_${deviceId.take(35)}", HeaderProfile.PLAYER)
         }
+        disconnect()
+    }
+
+    /** Stop local engine traffic without making more requests after a failed session. */
+    internal fun disconnect() {
         jobs.forEach { it.cancel() }
         socket?.close()
+        socket = null
     }
 
     private fun dealerHeaders() = mapOf(
@@ -253,7 +273,12 @@ class NativeEngine(
     private suspend fun readDealer(ws: WebSocketConnection) {
         while (true) {
             val text = ws.receive() ?: break
-            runCatching { handleDealerFrame(text) }.onFailure { emit(EngineEvent.Failure("dealer: ${it.message}")) }
+            try {
+                handleDealerFrame(text)
+            } catch (failure: Exception) {
+                if (failure is CancellationException || failure is EngineException.Unauthorized) throw failure
+                emit(EngineEvent.Failure("dealer: ${failure.message}"))
+            }
         }
         emit(EngineEvent.Disconnected)
     }
@@ -292,6 +317,9 @@ class NativeEngine(
         return resolver.resolve(track, formatFilter, lowest = false)
     }
 
+    /** A regional relink can load a different URI for the same requested track. */
+    internal suspend fun playableTrackUri(uri: String): String = resolver.lookup(uri)?.metadata?.uri ?: uri
+
     /** METH: the licence channel the engine's own loads use, for METH's player (Spotify-only songs). */
     fun licenceChannel(): LicenceChannel = licences.channel()
 
@@ -300,12 +328,13 @@ class NativeEngine(
      * reported to the server: [uri] (any song with null) in [now] since then, its load's report
      * answered. True when it was; a seek after it then lands on that song.
      */
-    suspend fun awaitLoaded(uri: String?, sinceMs: Long, timeoutMs: Long): Boolean {
-        withTimeoutOrNull(timeoutMs) { now.first { it != null && (uri == null || it.uri == uri) && it.atMs >= sinceMs } } ?: return false
-        // The load publishes [now] before its report, under the lock: the report is over once the lock is free.
-        lock.withLock {}
-        return true
-    }
+    suspend fun awaitLoaded(uri: String?, sinceMs: Long, timeoutMs: Long, alternateUri: String? = null): Boolean =
+        withTimeoutOrNull(timeoutMs) {
+            now.first { it != null && (uri == null || it.uri == uri || it.uri == alternateUri) && it.atMs >= sinceMs }
+            // The load publishes its state before sending the report under this lock.
+            lock.withLock {}
+            true
+        } ?: false
 
     /** The Web Player's previous button: back to 0 past ~3 s, else the previous track (connect capture 2026-10-26). */
     suspend fun previous() {

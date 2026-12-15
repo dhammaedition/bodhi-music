@@ -123,7 +123,10 @@ class MirrorModeTest {
         val since = rig.engine.clockMs()
         launch { rig.engine.handleDealerFrame(rig.replaceState(3, paused = false, seekTo = 0)) }
         var loaded = false
-        val seek = launch { loaded = rig.engine.awaitLoaded(rig.trackUriOf(3), since, 6_000); if (loaded) rig.engine.seekTo(12_000) }
+        val seek = launch {
+            loaded = rig.engine.awaitLoaded("spotify:track:original", since, 6_000, alternateUri = rig.trackUriOf(3))
+            if (loaded) rig.engine.seekTo(12_000)
+        }
         runCurrent()
         assertEquals(rig.trackUriOf(3), rig.engine.now.value!!.uri)
         assertTrue(rig.http.requests.none { it.method == "POST" && "/player/command/" in it.url }, "no seek before the report is answered")
