@@ -30,6 +30,7 @@ import androidx.media3.common.VideoSize
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.datasource.HttpDataSource
 import androidx.media3.datasource.okhttp.OkHttpDataSource
+import androidx.media3.exoplayer.DefaultLoadControl
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.exoplayer.source.ProgressiveMediaSource
 import com.metrolist.innertubex.extraction.StreamResolveException
@@ -86,7 +87,7 @@ object MusicVideoEngine {
     private const val SEEK_COOLDOWN_MS = 1_500L
 
     /** How long the picture outlives its last surface: a rotation, a sheet reopened. */
-    private const val RELEASE_GRACE_MS = 4_000L
+    private const val RELEASE_GRACE_MS = 1_000L
 
     /** Bounded ranges, for the same reason as the audio — see [ChunkedDataSource]. */
     private const val CHUNK_BYTES = 1L * 1024 * 1024
@@ -188,6 +189,7 @@ object MusicVideoEngine {
         override fun onIsPlayingChanged(isPlaying: Boolean) {
             _playing.value = isPlaying
             sync()
+            if (isPlaying && surfaces.isNotEmpty()) startSync() else stopSync()
         }
         override fun onPlaybackParametersChanged(playbackParameters: PlaybackParameters) = sync()
         override fun onPositionDiscontinuity(
@@ -293,16 +295,28 @@ object MusicVideoEngine {
                 exo.setVideoTextureView(next)
                 repaint()
             } else {
+                exo.pause()
+                stopSync()
                 exo.clearVideoTextureView(view)
                 releaseJob = scope.launch {
                     delay(RELEASE_GRACE_MS)
-                    if (surfaces.isEmpty()) unload()
+                    if (surfaces.isEmpty()) {
+                        unload()
+                        player?.release()
+                        player = null
+                    }
                 }
             }
         }
     }
 
     private fun ensurePlayer(context: Context): ExoPlayer = player ?: ExoPlayer.Builder(context)
+        .setLoadControl(
+            DefaultLoadControl.Builder()
+                .setBufferDurationsMs(3_000, 10_000, 500, 1_500)
+                .setTargetBufferBytes(6 * 1024 * 1024)
+                .build(),
+        )
         .build()
         .apply {
             volume = 0f
@@ -441,7 +455,7 @@ object MusicVideoEngine {
             loadedProfile = stream.profileId
             val start = controller?.currentPosition?.coerceAtLeast(0L) ?: 0L
             exo.setMediaSource(source, start + seekLeadMs)
-            exo.playWhenReady = controller?.isPlaying == true
+            exo.playWhenReady = surfaces.isNotEmpty() && controller?.isPlaying == true
             exo.prepare()
             lastSeekAt = System.currentTimeMillis()
             seekStartedAt = lastSeekAt
@@ -461,8 +475,7 @@ object MusicVideoEngine {
     private fun unload() {
         loadJob?.cancel()
         loadJob = null
-        syncJob?.cancel()
-        syncJob = null
+        stopSync()
         loadedId = null
         loadedProfile = null
         _shownVideoId.value = null
@@ -475,8 +488,13 @@ object MusicVideoEngine {
         while (streams.size > 8) streams.remove(streams.keys.first())
     }
 
+    private fun stopSync() {
+        syncJob?.cancel()
+        syncJob = null
+    }
+
     private fun startSync() {
-        if (syncJob?.isActive == true) return
+        if (syncJob?.isActive == true || controller?.isPlaying != true || surfaces.isEmpty()) return
         syncJob = scope.launch {
             while (isActive) {
                 sync()
@@ -487,6 +505,7 @@ object MusicVideoEngine {
 
     /** Holds the picture to the audio: same play state, same rate, the same moment. */
     private fun sync() {
+        if (surfaces.isEmpty()) return
         val audio = controller ?: return
         val exo = player ?: return
         if (loadedId == null || exo.playbackState == Player.STATE_IDLE || exo.playbackState == Player.STATE_ENDED) return
@@ -528,7 +547,7 @@ object MusicVideoEngine {
     private const val MIN_VIDEO_ASPECT = 1.2f
 
     /** Where Auto opens, as on the web player: the top of YouTube's H.264 ladder. */
-    private const val AUTO_HEIGHT = 1080
+    private const val AUTO_HEIGHT = 720
     private const val METERED_HEIGHT = 480
     private const val KEY_QUALITY = "quality"
 

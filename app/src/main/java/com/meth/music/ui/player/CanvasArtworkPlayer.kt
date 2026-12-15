@@ -57,6 +57,7 @@ import androidx.media3.common.Player
 import androidx.media3.common.VideoSize
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.datasource.okhttp.OkHttpDataSource
+import androidx.media3.exoplayer.DefaultLoadControl
 import androidx.media3.exoplayer.ExoPlayer
 import com.meth.music.ui.graphics.FADE_CURVE_STOPS
 import com.meth.music.ui.graphics.smootherStep
@@ -379,8 +380,8 @@ internal fun AndroidCanvasArtworkPlayer(
     // regardless of playback state, so coming back from background always has
     // a surface ready and `onRenderedFirstFrame()` fires naturally.
     val foreground = rememberIsForeground()
-    LaunchedEffect(foreground, pausedForTransition) {
-        val play = foreground && !pausedForTransition
+    LaunchedEffect(foreground, isPlaying, pausedForTransition) {
+        val play = foreground && isPlaying && !pausedForTransition
         val afterTransition = gate.heldForTransition
         gate.heldForTransition = pausedForTransition
         // Held a moment longer on the way out of a transition, if asked: the
@@ -735,9 +736,10 @@ private suspend fun TextureView.copyStill(
             maxOf(width.toFloat() / videoWidth, height.toFloat() / videoHeight)
         },
     )
+    val stillScale = minOf(scale, 720f / maxOf(videoWidth, videoHeight))
     val bitmap = Bitmap.createBitmap(
-        (videoWidth * scale).roundToInt().coerceAtLeast(1),
-        (videoHeight * scale).roundToInt().coerceAtLeast(1),
+        (videoWidth * stillScale).roundToInt().coerceAtLeast(1),
+        (videoHeight * stillScale).roundToInt().coerceAtLeast(1),
         Bitmap.Config.ARGB_8888,
     )
     val result = suspendCancellableCoroutine<Int> { continuation ->
@@ -761,7 +763,7 @@ private suspend fun TextureView.copyStill(
     if (result == PixelCopy.SUCCESS) return bitmap
     Log.w(TAG, "still copy failed ($result), reading the view instead")
     bitmap.recycle()
-    val fallback = captureAt(maxOf(width, height), clipAspect, contentMode, alignPortraitTop) ?: return null
+    val fallback = captureAt(minOf(720, maxOf(width, height)), clipAspect, contentMode, alignPortraitTop) ?: return null
     // getBitmap can return an unchanged, transparent bitmap on copy failure.
     if (fallback.getPixel(fallback.width / 2, fallback.height / 2) ushr 24 == 0) {
         fallback.recycle()
@@ -1100,6 +1102,12 @@ internal fun mimeTypeOf(url: String): String? {
 /** Shared by the displayed clip and the AutoMix standby; silent and no audio focus. */
 internal fun newCanvasDecoder(context: Context): ExoPlayer {
     val player = ExoPlayer.Builder(context)
+        .setLoadControl(
+            DefaultLoadControl.Builder()
+                .setBufferDurationsMs(1_500, 6_000, 250, 750)
+                .setTargetBufferBytes(3 * 1024 * 1024)
+                .build(),
+        )
         .setMediaSourceFactory(
             DefaultMediaSourceFactory(CanvasCache.dataSourceFactory(OkHttpDataSource.Factory(Http.client))),
         )
@@ -1109,7 +1117,8 @@ internal fun newCanvasDecoder(context: Context): ExoPlayer {
         player.repeatMode = Player.REPEAT_MODE_ONE
         player.trackSelectionParameters = player.trackSelectionParameters.buildUpon()
             .setTrackTypeDisabled(C.TRACK_TYPE_AUDIO, true)
-            .apply { CanvasPlaybackLimits.maxFrameRate?.let(::setMaxVideoFrameRate) }
+            .setMaxVideoFrameRate(30)
+            .setMaxVideoSize(1280, 1280)
             .build()
         return player
     } catch (e: Exception) {
@@ -1173,14 +1182,4 @@ private fun AndroidCanvasVideoContents(spec: CanvasVideoSpec, modifier: Modifier
         onResumed = spec.onResumed,
         nowPlaying = spec.nowPlaying,
     )
-}
-
-/**
- * A ceiling on the frame rate canvas videos are decoded at, or null for none.
- * Left unset on the phone; the Android TV app sets it, where a looping 60 fps
- * clip behind the player costs GPU the television does not have to spare.
- */
-object CanvasPlaybackLimits {
-    @Volatile
-    var maxFrameRate: Int? = null
 }

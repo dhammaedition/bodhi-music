@@ -530,7 +530,8 @@ class MainActivity : AppCompatActivity() {
             preferredRefreshRate = if (enabled) supportedRefreshRate.toFloat() else 0f
         }
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.VANILLA_ICE_CREAM) {
-            window.setFrameRatePowerSavingsBalanced(!enabled)
+            // Keep Android’s normal display-rate selection without the balanced frame-rate cap.
+            window.setFrameRatePowerSavingsBalanced(false)
             composeView.requestedFrameRate = if (enabled) {
                 supportedRefreshRate.toFloat()
             } else {
