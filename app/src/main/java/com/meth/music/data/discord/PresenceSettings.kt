@@ -114,16 +114,6 @@ data class PresenceSettings(
 
 /** The words a listener can drop into any line or button. */
 object PresenceText {
-    /** The placeholder and what it becomes, in the order the page lists them. */
-    val Placeholders = listOf(
-        "{name}" to "Song name",
-        "{artist}" to "Artist",
-        "{album}" to "Album",
-        "{app}" to "METH",
-        "{quality}" to "Lossless, Hi-Res… (empty for ordinary streams)",
-        "{status}" to "Playing or Paused",
-    )
-
     fun fill(template: String, song: Song, appName: String, quality: String?, playing: Boolean): String = template
         .replace("{name}", song.title)
         .replace("{song_name}", song.title)

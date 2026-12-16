@@ -422,27 +422,6 @@ object SourceResolver {
     /** METH: how far a hand-picked source's copy may differ in length on the second look. */
     private const val PICKED_DRIFT_SEC = 12
 
-    /**
-     * METH: the best match for [target] on source [configId], found but not opened: only the
-     * search, so a service that plays a song when it is opened (Spotify) plays nothing yet.
-     * The same rules as [streamFrom]: same length, shared artist.
-     */
-    suspend fun findOn(configId: String, target: TrackMatcher.Target): Song? {
-        if (target.title.isBlank() || target.isVideo) return null
-        val found = SourceRegistry.activeForPlayback().firstOrNull { it.configId == configId } ?: return null
-        val source = (found as? ExtensionSource)?.picked() ?: found
-        for (query in TrackMatcher.queries(target)) {
-            val candidates = attempt(source) {
-                source.search(query, limit = MATCH_CANDIDATES, waitForAll = false, request = requestForNow(), target = target)
-            } ?: return null
-            var matches = TrackMatcher.ranked(candidates, target)
-            if (target.artist.isNotBlank()) matches = matches.filter { TrackMatcher.sharesArtist(target.artist, it.artist) }
-            if (target.durationSec != null) matches = matches.filter { TrackMatcher.withinSeconds(it, target, upgradeSlackSec()) }
-            matches.firstOrNull()?.let { return it }
-        }
-        return null
-    }
-
     suspend fun directStream(
         target: TrackMatcher.Target,
         lengthOf: (suspend () -> Int?)? = null,

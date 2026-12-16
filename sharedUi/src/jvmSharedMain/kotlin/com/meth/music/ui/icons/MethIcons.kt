@@ -465,8 +465,6 @@ object MethIcons {
      */
     val Heart: ImageVector by lazy { heart("bc_heart", filled = false) }
 
-    val HeartFilled: ImageVector by lazy { heart("bc_heart_filled", filled = true) }
-
     private fun heart(name: String, filled: Boolean): ImageVector =
         ImageVector.Builder(
             name = name,

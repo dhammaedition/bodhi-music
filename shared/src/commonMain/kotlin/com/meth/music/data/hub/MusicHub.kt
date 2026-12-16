@@ -76,10 +76,6 @@ class MusicHub(
      */
     fun likeTargets(song: Song): List<Provider> = accountTargets(song, Capability.LIKE)
 
-    /** Where following an artist goes: the same rule as a like. */
-    fun followTargets(artistOn: Set<Provider>): List<Provider> =
-        targets(Capability.FOLLOW_ARTIST) { it in artistOn }
-
     /**
      * "Not interested": the song is always hidden in the app (the local block list); the
      * service that suggested it is told too, when that service can learn from it.

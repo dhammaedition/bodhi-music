@@ -46,8 +46,6 @@ object GeniusMeaning {
         },
     )
 
-    /** Already looked up: the meaning, or null for "Genius has none". Not looked up: false. */
-    fun isKnown(title: String, artist: String): Boolean = recent.containsKey(key(title, artist))
     fun cached(title: String, artist: String): Meaning? = recent[key(title, artist)]
 
     /** null: no song on Genius matches, or it says nothing about it. Throws when Genius can't be reached. */
