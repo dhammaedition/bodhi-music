@@ -2,7 +2,7 @@
 
 This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
 
-METH is an ARM64 Android music player (YouTube Music, local files, configurable playback sources) plus an optional, separately packaged Spotify extension (`spotify.kxt`). Read `AGENTS.md` too; its rules apply here.
+METH is an ARM (arm64-v8a and armeabi-v7a) Android music player (YouTube Music, local files, configurable playback sources) plus an optional, separately packaged Spotify extension (`spotify.kxt`). Read `AGENTS.md` too; its rules apply here.
 
 ## Commands
 
@@ -20,7 +20,7 @@ Use `gradlew.bat` on Windows. JDK 17.
 ./gradlew :app:testProdDebugUnitTest
 ./gradlew :extension-spotify:test
 
-# APKs (output: app/build/outputs/apk/<flavor>/<buildType>/)
+# APKs, one per ABI plus a universal one (output: app/build/outputs/apk/<flavor>/<buildType>/)
 ./gradlew :app:assembleProdDebug :app:assembleProdRelease
 ./gradlew installDevDebug          # dev flavor installs beside prod (com.meth.music.dev)
 ./gradlew installDevBenchmark      # release-like R8 build, debug-signed, own package

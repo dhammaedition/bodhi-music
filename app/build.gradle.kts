@@ -83,9 +83,6 @@ android {
         // 26 keeps reach wide; real-time blur (RenderEffect) kicks in on API 31+,
         // Haze falls back to a translucent scrim below that.
         minSdk = 26
-        ndk {
-            abiFilters += "arm64-v8a"
-        }
         targetSdk = 36
         versionCode = rootProject.extra["methVersionCode"] as Int
         versionName = rootProject.extra["methVersionName"] as String
@@ -112,6 +109,17 @@ android {
             "EXTENSION_PUBLIC_KEY",
             "\"" + Base64.getEncoder().encodeToString(extensionKey.public.encoded) + "\"",
         )
+    }
+
+    // One APK per phone ABI, plus a universal one with both. The updater picks
+    // the APK ending in the device's ABI and falls back to the universal file.
+    splits {
+        abi {
+            isEnable = true
+            reset()
+            include("arm64-v8a", "armeabi-v7a")
+            isUniversalApk = true
+        }
     }
 
     externalNativeBuild {
@@ -207,6 +215,11 @@ android {
         targetCompatibility = JavaVersion.VERSION_17
     }
     packaging {
+        // Only phone ABIs: the universal APK would otherwise carry the emulator
+        // libraries some dependencies ship.
+        jniLibs {
+            excludes += setOf("lib/x86/**", "lib/x86_64/**")
+        }
         resources {
             // SMBJ's BouncyCastle and jspecify both ship this descriptor.
             excludes += "META-INF/versions/9/OSGI-INF/MANIFEST.MF"
