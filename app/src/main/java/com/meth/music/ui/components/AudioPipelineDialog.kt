@@ -78,31 +78,15 @@ import kotlin.math.max
 import kotlin.math.min
 
 /**
- * Whether decoded samples are reaching the output unaltered, and what is
- * altering them when they aren't.
+ * Whether decoded samples reach the output unaltered, and what alters them if not. Names the first
+ * cause in the signal chain:
+ *  1. a running DSP stage;
+ *  2. an output encoding that cannot carry the source ([outputExact], the sink's verdict, see
+ *     `PrecisionAudioSink.publishOutputExactness`).
  *
- * Worth stating outright rather than leaving to be inferred from the rows
- * above it, because it is the one claim in this dialog a listener might act
- * on, and because the app otherwise breaks bit-exactness whenever the
- * equaliser or spatial audio is switched on without saying so anywhere.
- *
- * There are two independent ways to lose it, and the ordering names the
- * *first* one in the signal chain, which is also the first thing someone
- * would change to get it back:
- *
- * 1. A DSP stage is running. Every one of these is a filter or a gain, and
- *    none of them can run and leave the output bit-exact.
- * 2. The output encoding cannot carry the source — a 24-bit stream on a route
- *    that will not open a float track, or 32-bit integer PCM, which no
- *    AudioTrack route can carry. [outputExact] is the sink's own verdict on
- *    that; see `PrecisionAudioSink.publishOutputExactness`.
- *
- * Exactness here stops at the app and at integer sample values: Android's
- * mixer may still resample what leaves it, and a lossy decoder that happens to
- * emit integer PCM (no encoder priming) is not detected. The exclusive output
- * ([bitPerfect], set under Settings → Bit-perfect output) is the one path where
- * the samples reach the DAC unchanged, and every DSP stage is bypassed there.
- * The verdict below therefore says "integer-exact", not "source lossless".
+ * Exactness stops at the app and at integer sample values: Android's mixer may still resample. Only
+ * the exclusive output ([bitPerfect]) reaches the DAC unchanged. So the verdict says
+ * "integer-exact", not "source lossless".
  */
 internal fun directStatusText(
     bitPerfectDriver: String?,

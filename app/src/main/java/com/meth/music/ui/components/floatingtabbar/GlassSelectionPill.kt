@@ -55,28 +55,12 @@ import kotlin.math.sign
 internal val PILL_GROW_HEIGHT = 9.dp
 
 /**
- * The selection pill's physics, owned by the tab bar and handed to whichever
- * pill is drawing it.
+ * The selection pill's physics, owned by the tab bar and handed to whichever pill draws it.
  *
- * A tap lifts the pill at once — it inflates past the bar on two
- * under-damped springs, one per axis, so it overshoots its raised size and
- * rebounds — and it stays up for the whole journey. The travel is its own
- * spring. Only once the pill has landed ([HANDOVER_START] of the way there) is
- * the lift released, so it deflates where it stands, dipping a little under
- * its resting size and coming back. A drag is the same lift held open by a
- * finger.
- *
- * Along the way the pill's drawn position is sampled every frame and
- * differentiated twice: it stretches wide and flat as it launches, squashes
- * narrow and tall as it brakes, and is undeformed at constant speed. A travel
- * keeps one sense of that deformation for the whole trip, keyed to where it is
- * going; a finger keeps the raw force.
- *
- * The glass is a third, much faster spring, so the pill reads as glass almost
- * as soon as it is touched, and sheds it ([glassPresence]) from the landing
- * while the size is still settling. Once nothing is left to see, [isFlat]
- * flips and the plain pill takes over — two identical pictures, so there is
- * nothing to cross-fade.
+ * A tap lifts the pill on two under-damped springs (one per axis), a third spring moves it, and the
+ * lift is released once it has nearly landed ([HANDOVER_START]). A drag is the same lift held open.
+ * The sampled acceleration stretches it on launch and squashes it on braking. A faster spring drives
+ * the glass ([glassPresence]); when nothing is left to see, [isFlat] swaps in the plain pill.
  *
  * Positions are in tab steps: `0` is the first tab, `1` the second.
  */

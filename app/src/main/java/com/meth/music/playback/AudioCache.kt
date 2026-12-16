@@ -314,30 +314,14 @@ object AudioCache {
     }
 
     /**
-     * Throws away everything held for the track [uri] plays, so the next open
-     * fetches it again from the top.
+     * Throws away everything held for the track [uri] plays (the `#alt` and `#hifi` siblings too), for a
+     * half-written or mixed entry that cannot be read.
      *
-     * For when what is on disk is the problem rather than the network: a
-     * half-written entry, or one filled from two different files and now
-     * unreadable at the seam. Nothing here can tell which of those it is
-     * looking at, so every rendition of the track goes — the `#alt` and
-     * `#hifi` siblings as well as the entry named — and the cost is a
-     * re-download rather than a track that cannot be played at all.
+     * A key still locked by a reader throws, which is caught. Runs on the caller's thread so the bytes
+     * are gone before a re-open; call it off the main thread.
      *
-     * A key still locked by a live reader can't be removed; that throw is
-     * caught rather than prevented, because the alternative is holding a lock
-     * of our own across the player's teardown.
-     *
-     * Runs on the caller's thread rather than off in [scope], so that a caller
-     * about to re-open the track can be sure the old bytes are gone first.
-     * Call it off the main thread.
-     *
-     * @param keepComplete spare every entry that is on disk in full. For a
-     *   failure that was the network's rather than the file's — a dropped
-     *   connection, an expired URL, no connection at all. A complete entry is
-     *   never written to again, so it cannot be the half-filled seam this
-     *   exists to clear, and throwing it away for a network error is how
-     *   playing offline used to delete the very songs it was playing.
+     * @param keepComplete spare entries that are complete on disk. For network failures: a complete
+     *   entry is never written again, so it cannot be the problem, and deleting it breaks offline play.
      */
     fun discard(uri: Uri, keepComplete: Boolean = false) {
         val exact = keyFactory.buildCacheKey(DataSpec(uri))
@@ -500,31 +484,15 @@ object AudioCache {
             ?: spec.uri.toString()
 
     /**
-     * The complete copy of [videoId] the cache holds under a sibling key, when
-     * [preferred] — the key the current settings name — holds nothing at all.
+     * The complete copy of [videoId] cached under a sibling key, when [preferred] (the key the current
+     * settings name) holds nothing. The key depends on settings (`videoId`, `#alt`, `#alt-noatmos`), so
+     * changing them must not make a cached track unplayable offline.
      *
-     * Which key a track lands under depends on settings that can change after
-     * it was cached: ranking a source above YouTube, or turning Dolby Atmos
-     * off, moves it from `videoId` to `videoId#alt` or `#alt-noatmos`, and
-     * un-ranking it moves it back. Offline that made a track the Cached songs
-     * folder lists — fully on disk — fail to play at all, because the player
-     * asked for an empty entry and the network to fill it was not there.
+     * Complete copies only: they are never written again, so reading one cannot mix files.
      *
-     * Only for a copy that is complete: a complete entry is never written to
-     * again, so reading it cannot start the mixed-file seam [phoneKey] keeps
-     * renditions apart to prevent.
-     *
-     * Online it depends on the direction. With a source ranked above YouTube
-     * the preferred `#alt` key keeps its own rendition — falling back to the
-     * plain entry would hand back a YouTube Opus copy in place of the better
-     * one a source would resolve, and `#alt` against `#alt-noatmos` is the
-     * Atmos setting itself. With nothing ranked above YouTube, the plain key
-     * would only ever resolve the same YouTube stream, so a kept YouTube or
-     * JioSaavn copy under `#alt` is taken online too. Measured: East Side Flow
-     * cached under `#alt` while a source was ranked first, the source then
-     * dropped — every online play re-resolved through InnerTubeX and wrote a
-     * second, byte-identical 3.8 MB itag 251 file under the plain key, while
-     * offline plays came straight off disk.
+     * Online, with a source ranked above YouTube the preferred `#alt` key keeps its own rendition. With
+     * none above YouTube, a YouTube or JioSaavn copy under `#alt` is taken too, to avoid downloading the
+     * same stream twice.
      */
     private fun completeSibling(videoId: String, preferred: String): String? {
         if (!::cache.isInitialized) return null
@@ -1364,30 +1332,15 @@ object AudioCache {
     private var pendingQueue: List<String> = emptyList()
 
     /**
-     * Gets the queue ahead of the one playing warmed up, in play order.
+     * Warms up the queue ahead of the playing track, in play order.
      *
-     * The first id gets the full treatment: its opening onto disk first, so
-     * it can start the moment it's reached, then the rest of it, so that
-     * seeking around it is a disk read from the first second it plays. Only
-     * that one track — never the one playing, and never bytes for anything
-     * further out. Media3 locks a cache entry to a single writer and the
-     * player holds that lock for as long as it is streaming the track — a
-     * fetch aimed at the same entry is quietly served from the network and
-     * written nowhere, spending the listener's data to cache precisely
-     * nothing. Caching a track before it is reached gets the same result
-     * without the contention. And full-track bytes for tracks that may never
-     * be reached would spend real mobile data on nothing.
+     * The first id gets its opening onto disk, then the rest of the track. Never the playing track:
+     * Media3 gives a cache entry one writer, and the player holds that lock.
      *
-     * The next [QUEUE_LOOKAHEAD] ids past that one get a lighter treatment:
-     * just their stream URL resolved and held in [StreamResolver]'s own
-     * cache, not their bytes. That's the gap a fast run of skips actually
-     * falls into — the queue moving faster than a single-track read-ahead can
-     * follow it — and a resolve is cheap enough that warming several at once
-     * costs nothing worth guarding.
+     * The next [QUEUE_LOOKAHEAD] ids only get their stream URL resolved, which covers a run of skips
+     * cheaply without spending data on tracks that may never play.
      *
-     * Called freely; a call naming the same queue as the one already running
-     * is left alone, and a different one replaces it outright, since on a run
-     * of skips only wherever the listener actually lands is worth chasing.
+     * A call with the same queue is ignored; a different queue replaces the running one.
      */
     fun prefetchQueue(upcoming: List<Upcoming>) {
         val mediaIds = upcoming.map { it.mediaId }
@@ -1707,60 +1660,20 @@ object AudioCache {
     private val analysisHeadWant = ConcurrentHashMap<String, Long>()
 
     /**
-     * Pulls [uri]'s recording onto disk under the plain YouTube key, so Smart
-     * Fade has something to measure; sized by [analysisHeadSize].
+     * Pulls [uri]'s recording onto disk under the plain YouTube key so Smart Fade can measure it; sized
+     * by [analysisHeadSize].
      *
-     * ## Why the analyzer has to ask for this
+     * Nothing else writes a track's opening early enough: read-ahead bytes are off while source
+     * substitution is on (see [prefetchQueue]), and a quality upgrade only fetches from the swap point.
      *
-     * Nothing else fetches a track's opening early enough. The analyzer can only
-     * read bytes some other part of the app happened to write, at the offsets it
-     * happened to need, and neither of the two writers produces a head in time:
+     * The key is pinned to the plain videoId, not derived by [keyFactory], so these YouTube bytes can
+     * never land in an `#alt` entry another source is filling. That mix gives
+     * `No valid varint length mask found`.
      *
-     *  - Read-ahead's *byte* half is switched off outright whenever source
-     *    substitution is on — see [prefetchQueue] — so a track that has never
-     *    been played holds nothing at all until it starts playing. Measured, the
-     *    next track's analysis then lands eleven to forty seconds late, which is
-     *    after the transition it was meant to inform and sometimes after the
-     *    track has started.
-     *  - A quality upgrade fetches its rendition from the swap point onward, so
-     *    the upgraded copy's first seconds are a region nothing downloads on its
-     *    own, and the copy it replaced is discarded. A track that plays lossless
-     *    from the start is therefore permanently unmeasurable however long it
-     *    sits in the cache.
+     * It fetches once at full size, because growing a partial entry can append a different rendition. A
+     * copy that cannot be decoded is deleted ([discardBadRendition]), which re-arms this.
      *
-     * ## Why this one is safe when [prefetchQueue]'s bytes are not
-     *
-     * The hazard read-ahead was disabled over is a key that disagrees with its
-     * contents. [keyFactory] decides between `videoId` and `videoId#alt` from
-     * the *global* substitution setting rather than from what a request actually
-     * resolved to, so a fetch built from an id alone — which always resolves to
-     * YouTube, carrying none of the title and artist a substitution is matched
-     * on — wrote Opus bytes into the entry playback was filling from another
-     * source. That is what produced `No valid varint length mask found` at the
-     * seam.
-     *
-     * Here the key is pinned to the plain videoId rather than derived, so the
-     * bytes and the entry they land in are both unambiguously YouTube's, and the
-     * `#alt` and `#<rendition>` entries are untouched. The analyzer reaches this
-     * copy through [renditionsOf] and cross-checks its container duration before
-     * borrowing a beat grid across renditions, so a substituted source that
-     * turns out to be a different cut is caught there.
-     *
-     * ## Why it fetches once, at full size
-     *
-     * An earlier version started at a megabyte and grew the request on each
-     * later call, so that a track whose first attempt did not decode was not
-     * stuck forever. That cured the dead end and caused a worse fault: every
-     * round resolves the stream again, and the second round skips what is
-     * already cached and writes the *remainder of a different rendition* into the
-     * same entry. See [analysisHeadSize].
-     *
-     * The dead end it was solving is now answered from the other side. A copy
-     * that cannot be decoded is deleted rather than remembered — see
-     * [discardBadRendition] — which both frees the entry and re-arms this, so the
-     * retry is a clean pull instead of a larger read of the same bad bytes.
-     *
-     * A no-op for anything that isn't a YouTube-backed track.
+     * A no-op for anything not YouTube-backed.
      */
     /**
      * Enough of a YouTube Opus head to decode the opening window

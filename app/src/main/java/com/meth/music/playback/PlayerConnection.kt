@@ -786,32 +786,15 @@ fun Song.toMediaItem(preferDownload: Boolean = false): MediaItem {
     // METH: the listener's own edits (Edit song) win on the lock screen, Discord and everywhere.
     com.meth.music.data.edits.SongEdits.apply(this).takeIf { it != this }?.let { return it.toMediaItem(preferDownload) }
     val sourceTrack = SourceRegistry.parseTrackKey(videoId)
-    // A row from search or a playlist carries no file of its own, but the track
-    // may still be on disk from a download — see [Downloads.saved].
+    // A search or playlist row carries no file, but the track may be downloaded ([Downloads.saved]).
+    // Answered here, where the item is built, because the scheme decides the whole chain: a local URI
+    // substituted later reaches the HTTP stack and fails as a malformed URL.
     //
-    // Answered *here*, where the item is built, rather than in the player's
-    // stream resolver, because everything downstream decides what to do by the
-    // scheme the item arrives with: [AudioCache.playbackFactory] sends file and
-    // content URIs past the disk cache instead of writing a second copy of
-    // them, and DefaultDataSource picks ContentDataSource off the same scheme.
-    // A local URI substituted further down lands inside the half of the chain
-    // that only speaks HTTP, where OkHttp rejects it as a malformed URL — which
-    // is what a downloaded track played from search used to do, four times over,
-    // before giving up.
+    // Both the record and [localUri] are verified: a file can be deleted by a file manager, and
+    // [localUri] round-trips off the live queue through [MediaItem.toSong], so it can be stale.
     //
-    // Both halves are checked, not just the record: a claim about a folder this
-    // app does not own — see [Downloads] — outlives the file it names whenever
-    // one is deleted from a file manager, and trusting either unchecked sent the
-    // player a `file://` uri to a path that had simply stopped existing.
-    //
-    // [localUri] needs it just as much as the lookup does, and for a reason that
-    // is easy to miss: it is not only set from a folder read that just verified
-    // the file. It also round-trips off the player's own item through
-    // [MediaItem.toSong], so an item waiting in the live queue can carry a URI
-    // that has become stale since it was created. Checking only the lookup
-    // leaves that path unguarded.
-    // METH: "Stream best quality when online": a downloaded song streams while the phone is
-    // online, and the download plays offline (PlaybackService falls back to it if the stream fails).
+    // METH: with "Stream best quality when online", a downloaded song streams while online and the
+    // download plays offline (PlaybackService falls back to it if the stream fails).
     val offlineUri = if (!preferDownload && streamsOverDownload(videoId)) null
     else localUri?.takeUnless(Downloads::isMissingLocalFile)
         ?: Downloads.verifiedSavedUri(videoId)
@@ -947,31 +930,13 @@ private fun Song.directYouTubeUri(): String =
     "bitchord://watch?v=$videoId${matchQuery()}&$DIRECT_YOUTUBE_PARAMETER=1&q=original"
 
 /**
- * Whether there is a YouTube upload behind this song to go back *to* — the
- * question "Revert to original" only means something for.
+ * Whether there is a YouTube upload behind this song to revert to.
  *
- * Offered for any track that has one rather than only for a track a quality
- * upgrade has visibly swapped, because the swap is not the only way to end up
- * on a copy that is wrong. A source ranked above YouTube gets first refusal on
- * every track — see [SourceResolver.substituteForYouTube] — so a song can be
- * playing JioSaavn's or a module's idea of it from its very first second, with
- * nothing on screen having changed and nothing to undo. Those are precisely the
- * ones worth doubting: the match is made on title, artist and runtime, and a
- * live version, a remaster or a different mix agreeing on all three is a
- * catalogue's ordinary business. The listener is the only one who can hear that
- * it is the wrong recording, and until this was always available they had no
- * way to say so.
+ * Offered for every track that has one, not only visibly upgraded ones: a source ranked above
+ * YouTube can serve the wrong recording from the first second, and only the listener can hear it.
  *
- * The three exclusions are all "there is no such upload", not "reverting would
- * be unwise":
- *
- *  - a track queued from a module's own catalogue has no YouTube id at all,
- *    only a source-and-track key that would build a nonsense URI;
- *  - a file on the device is identified by its own `content://` or `file://`
- *    URI, for the same reason;
- *  - a music video *is* the YouTube upload, so there is nowhere for it to go.
- *    Its catalogue match is a separate control with its own way back — see
- *    `VideoAudioVersionButton`.
+ * No such upload for: a module catalogue track (no YouTube id), a device file, or a music video
+ * (it is the upload; see `VideoAudioVersionButton`).
  */
 fun Song.hasYouTubeOriginal(): Boolean =
     videoId.isNotBlank() &&

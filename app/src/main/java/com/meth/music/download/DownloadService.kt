@@ -95,32 +95,13 @@ class DownloadService : Service() {
     }
 
     /**
-     * [WORKERS] tracks at a time, each pulling from the same queue.
+     * [WORKERS] tracks at a time from one queue. The slow part of a download is finding the source
+     * (tens of seconds of module searches), not the transfer, so overlap pays. Module engines are pooled
+     * to match (`QuickJsExecutor.ENGINES_PER_MODULE`).
      *
-     * This used to be one, on the reasoning that these are ranged fetches
-     * already served at line rate and two at once would finish neither sooner.
-     * That reasoning was about the *transfer*, and the transfer turned out to
-     * be the small half. Working out where a lossless track's bytes come from
-     * — a search across every module in the index, then a stream endpoint
-     * opened against the winner, then another when that one answers with a
-     * lossy copy — is tens of seconds a track, and none of it is bandwidth. On
-     * a 300-track queue drained one at a time, that is a connection sitting
-     * idle for the great majority of the run: measured at ~19s a track against
-     * a few seconds of actual transfer.
-     *
-     * It is latency, so the answer is overlap. Four in flight means four
-     * lookups outstanding at once, and the module engines they land on are
-     * pooled to match — see `QuickJsExecutor.ENGINES_PER_MODULE`, without which
-     * this would be four workers taking turns on one interpreter and no faster
-     * than one.
-     *
-     * A worker that finds the queue empty waits [IDLE_GRACE_MS] before giving
-     * up rather than exiting on the spot. The queue is filled by a loop of
-     * [Downloads.enqueue] calls and the first of them is what starts this
-     * service, so at the moment the workers spin up there may be exactly one
-     * track in it — and workers that took "empty" for "finished" would leave a
-     * 300-track download being drained by however many happened to win that
-     * race.
+     * A worker that finds the queue empty waits [IDLE_GRACE_MS] before exiting: the service starts on
+     * the first of many [Downloads.enqueue] calls, and exiting at once would leave a large batch to
+     * whichever workers happened to still be running.
      */
     private suspend fun drainQueue() = coroutineScope {
         repeat(WORKERS) { launch { work() } }

@@ -1,43 +1,18 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
-  The 4×1 widget: a capsule with the cover in a circle at its left, and the
-  track over Like, previous, play, next and Shuffle beside it.
+  The 4x1 widget: a capsule with the cover in a circle, the title, and Like, previous, play, next
+  and Shuffle below it.
 
-  The capsule is wrap_content and centred rather than filling the cell. A
-  one-row cell is anywhere from ~60dp to over 100dp tall depending on the
-  launcher, and a capsule stretched to the taller end stops reading as one.
-  Its height is the cover plus an even 7dp all round, so the text column is
-  sized to fit inside the cover's 64dp: a 19dp title over a 38dp button row.
+  The capsule is wrap_content and centred, because one-row cell heights vary by launcher (about 60
+  to 100dp). The column fits the cover's 64dp (19dp title, 38dp buttons); the 4dp top margin centres
+  the visible ink rather than the boxes.
 
-  The title sits directly on the button row, with no gap: the glyphs are
-  padded inside their 38dp squares, so the air between the two lines comes
-  from the buttons themselves, and any margin on top made the capsule look
-  loose below the buttons and tight above the title.
-  The column's 4dp top margin evens out the ink: each glyph leaves ~11dp of
-  its button empty below it, the title's ink starts ~3dp into its line, so a
-  column centred by its boxes sat high. In a centre_vertical LinearLayout a
-  margin moves the child by its full amount, not half.
+  The body is the blurred cover, baked by MediaWidgetArt.pill (RemoteViews cannot blur);
+  widget_pill_bg shows it, with a translucent capsule until it arrives.
 
-  The body is the cover itself, blurred to colour and darkened a little, the way
-  the player's lyrics and queue stand on it. RemoteViews can't blur, so it is a
-  bitmap MediaWidgetArt.pill bakes at the capsule's exact size; widget_pill_bg
-  shows it. Until it arrives, the translucent capsule stands in.
-
-  The buttons are fixed squares spread by equal spacers, not weighted cells.
-  Weighted, each button was a fifth of the row wide — the ripple became an oval,
-  the first glyph sat well in from where the title starts and the last well in
-  from the capsule's edge. As squares the row runs flush from the title's left
-  edge to the capsule's right padding.
-  The spacers are empty FrameLayouts because a RemoteViews refuses to inflate
-  a plain View — the launcher shows "Couldn't add widget" instead.
-
-  Each glyph gets its own padding because the drawables don't share an optical
-  size: the star and shuffle fill most of their 24-unit box, the transport
-  glyphs barely half of it. Equal padding made the star look large and
-  previous/next look small; these numbers make them read as one set.
-
-  The root is transparent and not clickable, so a tap beside the capsule falls
-  through to the home screen; widget_pill is what opens the app.
+  Buttons are fixed squares with equal spacers, not weighted cells. Spacers are FrameLayouts because
+  RemoteViews cannot inflate a plain View. Glyph paddings differ on purpose so the icons look the
+  same size. The root is transparent and not clickable; widget_pill opens the app.
 -->
 <FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"

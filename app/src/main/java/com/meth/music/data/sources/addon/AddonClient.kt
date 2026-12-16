@@ -189,43 +189,19 @@ class AddonClient(rawBaseUrl: String, private val pickedQuality: String? = null)
     // ── Settings passthrough ──────────────────────────────────────────────
 
     /**
-     * The query parameters that travel with every request.
+     * The query parameters sent with every request.
      *
-     * Two layers, and the order between them is the point. The addon's own
-     * declared defaults go on first, because that is what the reference host
-     * sends when the user has changed nothing, and an addon is entitled to
-     * assume it. Then `quality` is set to what this app is actually asking for,
-     * overriding a declared default of the same key — a request for lossless
-     * that arrived carrying the manifest's `"default": "high"` is a request for
-     * lossless that comes back at 320kbps.
+     * The addon's declared defaults go on first, then `quality` is overridden with what the app is
+     * asking for. Its value comes from the addon's own declared options, since an addon that declares
+     * other names treats `LOSSLESS` as invalid. The tier name is sent as-is only when the manifest lists
+     * nothing.
      *
-     * The value sent for `quality` comes from the addon's own list rather than
-     * this app's. The tiers here are `LOSSLESS`/`HIGH`/`LOW`, and an addon
-     * declaring a `quality` select of `high|normal|low` understands none of them
-     * — sending `LOSSLESS` there is not a strong ask, it is an invalid value that
-     * lands on the addon's fallback. Only when the manifest enumerates nothing is
-     * the tier name sent as-is, which is what the reference host does
-     * unconditionally.
+     * For best quality: the listener's pick for this addon, else its first option. A pick the addon no
+     * longer lists is dropped. A lower tier (High or Standard download) is a cost ceiling the pick does
+     * not overrule, and goes to [matchTier].
      *
-     * Asking for the best it can get, the app sends the listener's pick for this
-     * addon, or the first option listed when there is none. Matching on the word
-     * `lossless` is not good enough here: an addon may use it for its CD tier and
-     * list better ones above it. A pick the addon has since stopped listing is
-     * dropped, since it would land on the addon's fallback; with no manifest in
-     * hand there is nothing to judge it against, so it goes as chosen.
-     *
-     * A lower tier is a setting saying what a file may cost — a download kept at
-     * High or Standard — and a pick does not get to overrule it, so that goes to
-     * [matchTier] instead.
-     *
-     * The manifest is read best-effort. It is normally already in hand — it was
-     * fetched to add the addon in the first place, and is shared and cached —
-     * but an addon whose manifest is briefly unreachable while its search
-     * endpoint is fine should still be searchable, one tier hint the poorer,
-     * rather than failing outright on a document nothing here strictly needs.
-     *
-     * Last comes `atmos`, which is the one parameter here that is not about
-     * quality. See [atmosHint].
+     * The manifest read is best-effort: search still works if it is unreachable. `atmos` is added last,
+     * see [atmosHint].
      */
     private suspend fun settingsFor(tier: String, stereoOnly: Boolean = false): Map<String, String> {
         val manifest = manifest().getOrNull()
@@ -266,36 +242,14 @@ class AddonClient(rawBaseUrl: String, private val pickedQuality: String? = null)
     }
 
     /**
-     * `auto` when this device and this user both want immersive audio, null
-     * otherwise — the standard `?atmos=` hint the spec defines for hosts.
+     * `auto` when the device and the user both want immersive audio, else null. Without this hint an
+     * addon serves stereo, even when it holds an Atmos mix.
      *
-     * Without it an addon holding an Atmos mix has no way to know it may serve
-     * one, so it takes its default branch and sends stereo. That is the whole
-     * of why METH never heard Atmos from an addon: not a detection bug —
-     * [AddonStream.isDolbyAtmos] reads every spelling an addon sends — but a
-     * question that was never asked.
-     *
-     * Three things about the shape of this are deliberate:
-     *
-     *  - **The value is exactly `auto`.** `1`/`true` select the spec's *strict*
-     *    mode, where a track with no immersive mix is an error rather than a
-     *    stereo answer — which would turn every ordinary track on an
-     *    Atmos-capable addon into a miss. `auto` is try-Atmos-then-stereo.
-     *  - **It is asked for, not asserted.** Both gates are the same two the
-     *    playback side enforces in
-     *    [ModuleSource.unplayable][com.meth.music.data.sources.ModuleSource.unplayable],
-     *    so an addon is only ever offered Atmos when an Atmos answer would
-     *    actually be accepted. With either gate shut the parameter is absent
-     *    entirely and the addon's own default — stereo — stands.
-     *  - **[putIfAbsent], never an override.** An addon that declared its own
-     *    `atmos` setting has said what it wants; the manifest's default wins
-     *    and this adds nothing. Addons that have never heard of the parameter
-     *    ignore it, which is the same basis on which `quality` is already sent
-     *    unconditionally.
-     *
-     * Nothing here names a particular addon. The decoder probe is cached per
-     * process and the settings read is a flow's current value, so this costs
-     * nothing on the IO thread it already runs on.
+     *  - The value must be `auto` (try Atmos, then stereo). `1`/`true` are the spec's strict mode, which
+     *    fails on every track without an immersive mix.
+     *  - Both gates match [ModuleSource.unplayable][com.meth.music.data.sources.ModuleSource.unplayable],
+     *    so Atmos is only requested when it would be accepted.
+     *  - [putIfAbsent], never an override: an addon's own `atmos` default wins.
      */
     private fun atmosHint(): String? {
         val wanted = DeviceCodecs.atmosWanted

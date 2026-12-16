@@ -1617,30 +1617,16 @@ object InnertubeParser {
     private val LIBRARY_ICONS = setOf("LIBRARY_ADD", "LIBRARY_REMOVE", "LIBRARY_SAVED")
 
     /**
-     * Whether the album or playlist a browse response describes is in the
-     * library, and the id that would change that — see [LibraryState].
+     * Whether the album or playlist a browse response describes is in the library, and the id that
+     * changes it (see [LibraryState]).
      *
-     * Both come off the page header, and both have to. A release's save control
-     * is a [toggleButtonRenderer][isSaveToggle] wearing YouTube's bookmark
-     * icons, *not* a like button: every track row on the page carries a
-     * `likeButtonRenderer` aimed at its own `videoId` and the release carries
-     * none at all, so reading a like button here answers for a track. Which is
-     * how the first cut of this came back empty on every page — thirteen like
-     * buttons on an album, every one of them a row's.
+     * Read from the page header only. A release's save control is a bookmark
+     * [toggleButtonRenderer][isSaveToggle], not a like button (those belong to track rows), and the
+     * playlist id comes from the header's play button, because it differs from the browse id. Walking
+     * the whole page would find other releases' ids in the carousels first.
      *
-     * The id is read from the header's *play* button, because it isn't the
-     * browse id the page was fetched with: an `MPREb…` album is backed by an
-     * `OLAK5uy_…` playlist, which the button names as a `watchPlaylistEndpoint`,
-     * while a playlist page names its own raw id as a `watchEndpoint`. One of
-     * the two answers for either kind of page.
-     *
-     * Scoped to the header rather than walked for, which matters more here than
-     * it looks: an album page's "more from this artist" carousel is full of
-     * *other* releases' playlist ids — a dozen of them, ahead of the header in
-     * document order — so a page-wide walk would quietly save the wrong record.
-     *
-     * Null when the header has no save button to read: a continuation, a local
-     * page, an auto-playlist, or a release YouTube marks unsaveable.
+     * Null when the header has no save button: a continuation, a local page, an auto-playlist or an
+     * unsaveable release.
      */
     fun parseLibraryState(root: JsonElement): LibraryState? {
         val buttons = collectRenderers(root, "musicResponsiveHeaderRenderer")
@@ -1677,33 +1663,13 @@ object InnertubeParser {
             o("toggledIcon").s("iconType") == "BOOKMARK"
 
     /**
-     * Whether a playlist page is one the account *made*, rather than one it
-     * merely saved — null when the response doesn't say either way.
+     * Whether a `VL…` playlist page is one the account made rather than saved, or null when the response
+     * does not say. The library feed lists both alike (see [parseUserPlaylists]).
      *
-     * The library feed can't answer this. `FEmusic_liked_playlists` lists a
-     * stranger's playlist this account saved in exactly the same shape as one
-     * this account created (see [parseUserPlaylists]), which is how Rename and
-     * Delete came to be offered on someone else's playlist. The page can
-     * answer, and does so three ways over:
-     *
-     *  - An own playlist's header comes wrapped in
-     *    `musicEditablePlaylistDetailHeaderRenderer` — YouTube's own words for
-     *    "this belongs to whoever is asking".
-     *  - Its header menu carries the Edit and Delete rows, read by icon rather
-     *    than by label for the same reason [isSaveToggle] is.
-     *  - Its header carries no save bookmark, and a saved playlist's always
-     *    does: there is nothing to save a playlist already yours *into*. So a
-     *    playlist header without one is this account's.
-     *
-     * Any one of the three is enough, because the two mistakes cost different
-     * amounts. Reading "saved" as "own" puts a Delete button on a playlist the
-     * account cannot delete; reading "own" as "saved" takes Rename and Delete
-     * off the user's own playlist, which is a feature quietly vanishing. Three
-     * readings rather than one so a layout change can only ever cause the
-     * first, which the edit endpoint would refuse anyway.
-     *
-     * Only meaningful for a `VL…` playlist page — an album has a save bookmark
-     * and no owner in this sense at all, and a continuation has no header.
+     * Any one of three signals is enough: the header is wrapped in
+     * `musicEditablePlaylistDetailHeaderRenderer`; its menu has Edit and Delete rows (read by icon); or
+     * it has no save bookmark. Erring toward "own" is deliberate: a wrong Delete button is refused by
+     * the server, a missing one removes a feature.
      */
     fun parsePlaylistOwned(root: JsonElement): Boolean? {
         if (collectRenderers(root, "musicEditablePlaylistDetailHeaderRenderer").isNotEmpty()) {

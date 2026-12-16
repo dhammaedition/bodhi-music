@@ -47,33 +47,14 @@ interface CastSink {
 /**
  * What plays on the receiver while a Cast session is up.
  *
- * The phone's player stays the owner of the *queue* — every row, reorder,
- * autoplay refill, lyric and widget keeps reading it exactly as before — and is
- * held paused while the receiver is the speaker. The receiver is the owner of
- * the *clock*: [positionMs], [isPlaying] and the rest come from it, and
- * the session player reports them in place of the paused local ones, so the
- * app, the lock screen and the notification all show what the receiver is
- * doing. Two things keep the halves in step:
+ * The phone's player keeps owning the queue and is held paused; the receiver owns the clock
+ * ([positionMs], [isPlaying]), which the session player reports instead. A track change on either
+ * side moves the other. They are told apart by comparing media ids, not by a flag, because player
+ * reports arrive late.
  *
- *  - The phone moving to another track (a skip, a tap in the queue) loads that
- *    track on the receiver.
- *  - The receiver moving to another track (it finished one, or somebody used
- *    its own remote) moves the phone's player to the same one.
- *
- * Which is which is told by comparing media ids rather than by a flag: the
- * player reports its own moves a beat after they happen, so a flag raised
- * around a seek would already be down by the time the report arrives, whereas
- * "the receiver is already on this track" stays true.
- *
- * A receiver cannot ask the service to resolve a `bitchord://` address, so the
- * stream URL is resolved here, on the phone, and the receiver is handed the
- * finished URL. It cannot send the headers a resolver may have wanted either,
- * and it cannot reach a file on this phone at all; those tracks are refused
- * with a message rather than loaded and left silent.
- *
- * The receiver's queue holds the playing track and a few after it, so that it
- * moves on by itself with no gap and with the phone asleep. Everything runs on
- * the main thread.
+ * The receiver cannot resolve `bitchord://`, send resolver headers or read phone files, so URLs are
+ * resolved here and unsupported tracks are refused with a message. Its queue holds a few tracks
+ * ahead so it keeps going with the phone asleep. Main thread only.
  */
 class CastPlayback(
     private val scope: CoroutineScope,

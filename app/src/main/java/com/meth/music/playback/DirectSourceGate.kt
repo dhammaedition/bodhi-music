@@ -23,37 +23,19 @@ import kotlinx.coroutines.withTimeoutOrNull
 import java.util.concurrent.ConcurrentHashMap
 
 /**
- * Direct Source Stream: a YouTube-queued track plays from an addon ranked
- * above YouTube from its first note, and nothing is fetched for a track until
- * it is about to play.
+ * Direct Source Stream: a YouTube-queued track plays from an addon ranked above YouTube from its
+ * first note, and nothing is fetched until it is about to play.
  *
- * Without it, a track starts on whichever of YouTube and the addons answers
- * first. That is nearly always YouTube, because read-ahead warmed its URL, and
- * then [QualityUpgrade] swaps the addon's copy in mid-song. That is two
- * resolves, two streams and a seam for every track. Read-ahead adds load on
- * top: it runs on every play, skip and seek, for tracks that may never be
- * reached.
+ * Without it a track usually starts on YouTube and [QualityUpgrade] swaps mid-song: two resolves,
+ * two streams and a seam. With it on:
+ *  1. [lookup] asks the addons and the caller waits. YouTube is the fallback only when none answered
+ *     in time, and the track is then left to [QualityUpgrade] ([startedOnYouTube]).
+ *  2. A track neither playing nor next within [WINDOW_MS] of its transition is held at the resolver
+ *     ([awaitOpen]), which covers gapless preparation and read-ahead. A skip interrupts the wait.
+ *  3. [PlaybackService] opens the window only while playing and only once the playhead has run past
+ *     the last seek, so skipping never triggers a fetch.
  *
- * With it on, three things change:
- *
- *  1. **One resolve, one stream, when an addon answers.** [lookup] asks the
- *     addons and the caller waits for the answer, which then plays to the end.
- *     YouTube is only the fallback when no addon answered in time, and then
- *     the track is left to [QualityUpgrade] exactly as it is with this off —
- *     see [startedOnYouTube].
- *  2. **Nothing is fetched early.** A track that is neither playing nor next
- *     within [WINDOW_MS] of its transition is held at the resolver — see
- *     [awaitOpen]. That covers ExoPlayer's own gapless preparation of the next
- *     item as well as read-ahead, because both open through the same resolver.
- *     A skip interrupts the loader thread, which cancels the wait.
- *  3. **The window opens on playback alone.** [PlaybackService] opens it from
- *     a tick, only while playing and only once the playhead has run on its own
- *     past the last seek. Skipping or scrubbing never triggers a fetch for the
- *     track after.
- *
- * Automix analysis is outside all of this: its `automix_opus` reads resolve
- * to YouTube before this gate is consulted, so it keeps measuring the Opus
- * copy it always has.
+ * Automix's `automix_opus` reads bypass this gate and keep measuring the YouTube Opus copy.
  */
 object DirectSourceGate {
 

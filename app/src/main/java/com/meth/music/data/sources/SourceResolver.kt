@@ -326,32 +326,15 @@ object SourceResolver {
     }
 
     /**
-     * The addon copy of a YouTube-queued track, for Direct Source Stream — or
-     * null when no addon has it.
+     * The addon copy of a YouTube-queued track, for Direct Source Stream, or null when no addon has it.
+     * Like [substituteForYouTube] without the race: only addons are asked and the caller waits.
      *
-     * [substituteForYouTube] without the race: only addons are asked, and the
-     * caller waits for them instead of starting on YouTube and swapping up.
-     * The first acceptable answer still wins (see [bestAcross]), so two addons
-     * cost the quicker one's time, not the slower one's.
+     * This path plays from the first note with no audition behind it, so it must check up front what
+     * [upgradeFor] checks: runtime within the "Track length tolerance" setting, a shared artist and a
+     * file that decodes to that runtime. Without this it played different songs and 30-second previews.
      *
-     * ### Held to the upgrade path's bar
-     *
-     * With Direct Source Stream off, an addon copy only ever reaches the
-     * listener through [upgradeFor] and the audition after it: same runtime
-     * within the "Track length tolerance" setting, a shared artist, and a file
-     * that decodes to that runtime. This path plays its answer from the first
-     * note with no audition behind it, so it has to make the same checks up
-     * front. Without them it played a different song whenever the titles
-     * agreed and nothing agreed on length ([preferred] lets the title decide
-     * alone then), and played an addon's 30-second preview in full whenever
-     * the addon handed one back under a full-length row.
-     *
-     * @param lengthOf YouTube's runtime for the track, asked only when the
-     *   queue row never carried one. Started here, *beside* the addon search
-     *   rather than ahead of it, and awaited only once a search has answered
-     *   and its rows are about to be filtered — so the search's seconds cover
-     *   the lookup's fraction of one. Null back means it could not be had, and
-     *   the match falls back to title and artist alone.
+     * @param lengthOf YouTube's runtime, asked only when the row carried none. Runs beside the addon
+     *   search and is awaited before filtering. Null means match on title and artist alone.
      */
     /**
      * METH: [target]'s copy on the one source the listener picked in "Play from". Held to the
@@ -493,29 +476,15 @@ object SourceResolver {
     }
 
     /**
-     * The copy of [target] held by a source quick enough to ask about *before*
-     * the track is played — or null when no such source is enabled, or none of
-     * them has it.
+     * The copy of [target] held by a source quick enough to ask *before* the track plays
+     * ([SourceKind.worthPrefetching]), or null.
      *
-     * This is the same substitution [substituteForYouTube] makes, moved earlier.
-     * The difference is only which sources are asked: [SourceKind.worthPrefetching]
-     * narrows it to the ones that answer in a round trip rather than in ten
-     * seconds, because this runs speculatively for a track nobody has reached
-     * yet and a slow lookup would still be going when they did.
+     * The caller must record a returned stream with
+     * [StreamChoice][com.meth.music.playback.StreamChoice] before caching a byte of it. Otherwise
+     * playback re-runs the race, may pick another source and writes a second file into the same cache
+     * entry, corrupting it.
      *
-     * ### What the caller must do with the answer
-     *
-     * Pin it. A returned stream is only useful if the *same* stream is what
-     * playback goes on to open, and the caller is expected to record it with
-     * [StreamChoice][com.meth.music.playback.StreamChoice] before caching a
-     * byte of it. Without that, playback re-runs the race, may land on a
-     * different source, and writes a second file into the cache entry the warm
-     * one already half-filled — which is the exact corruption
-     * [StreamChoice] exists to prevent, arrived at from a new direction.
-     *
-     * Returning null is not a failure and needs no handling beyond falling back
-     * to YouTube, which is what the caller would have done anyway: nothing has
-     * been pinned, so the ordinary resolve at playback time is untouched.
+     * Null needs no handling: nothing was pinned, so playback resolves as usual.
      */
     suspend fun prefetchSubstitute(target: TrackMatcher.Target): SourceStream? {
         if (target.title.isBlank() || target.isVideo) return null
@@ -532,55 +501,20 @@ object SourceResolver {
     }
 
     /**
-     * A stream that genuinely satisfies the current request, for a track that
-     * is already playing on one that doesn't — or null if there isn't one.
+     * A stream that genuinely satisfies the request, for a track already playing on one that does not,
+     * or null.
      *
-     * The same search as [substituteForYouTube] with two differences, both of
-     * which are only affordable because sound is already coming out:
+     * Unlike [substituteForYouTube], sound is already coming out, so every module is waited for
+     * (`waitForAll`), every source is asked, and a lossy result counts when [worthSwapping] says it is
+     * audibly better. Like it, the first answer clearing that bar wins. A slow lossless source can
+     * therefore lose to a fast 320kbps one for the rest of the track, which is accepted.
      *
-     *  - Every module *within* a source is waited for, including the one the
-     *    live path gave up on to get playback started (`waitForAll`). That
-     *    module is frequently the point: dropping it is what left the listener
-     *    on a stream from whoever happened to be quick.
-     *  - A result that isn't lossless is still worth having when it is
-     *    audibly better than what is playing — see [worthSwapping]. Refusing
-     *    those outright is what left a track on YouTube's 160kbps Opus while
-     *    a 320kbps AAC from a module sat in hand, unused, because it wasn't
-     *    the FLAC that had been asked for.
-     *  - Every source is asked, not only the ones that can serve lossless. That
-     *    follows from the bullet above: once a lossy stream can win, a lossy
-     *    *source* has to be allowed to offer one.
+     * [target] must carry the runtime of the track actually playing: length is the check a title cannot
+     * fake, and audio is only swapped for the same recording.
      *
-     * Where it matches [substituteForYouTube] exactly is in taking the first
-     * answer that clears the bar rather than the best of all of them — see
-     * [bestAcross]. The bar here is [worthSwapping] rather than "satisfies the
-     * request", and it is a high one: anything clearing it is lossless, or a
-     * gain of [UPGRADE_MIN_GAIN_KBPS] over what the listener is hearing. Holding
-     * such a stream back to see whether a slower source can do better trades a
-     * certain improvement now for a possible improvement later, and "later" here
-     * was measured at thirteen seconds.
-     *
-     * The cost of that choice is real and worth naming: a slow source holding a
-     * FLAC can lose to a fast one holding a 320kbps AAC, and the track then
-     * plays lossy for the rest of its length, because [QualityUpgrade][com.meth.music.playback.QualityUpgrade]
-     * marks a track asked once the answer is yes. It is the same trade the live
-     * path makes, made for the same reason.
-     *
-     * [target] must carry the runtime of the track *actually playing* — see
-     * [matchAndStream]'s use of it. Swapping the audio under a listener is
-     * only defensible when the replacement is the same recording, and length
-     * is the check that a title cannot fake.
-     *
-     * @param playing what the listener is hearing now, so a lossy candidate
-     *   can be judged against it rather than against the request. Null means
-     *   unknown, and an unknown floor is treated as one nothing lossy clears:
-     *   a swap that might be a downgrade is worse than no swap at all.
-     * @param servedBy the [MusicSource.configId] already serving the track, if
-     *   known. Asking it again is wasted: the same source, asked the same
-     *   query at the same tier, is deterministic and can only reproduce the
-     *   stream already playing — which [worthSwapping] would reject anyway,
-     *   but not before spending a search and a stream call on it. See the
-     *   'isn't worth swapping ... off' log line this was written to stop.
+     * @param playing what is being heard now; null means unknown, which nothing lossy clears.
+     * @param servedBy the [MusicSource.configId] already serving the track. It is not asked again, since
+     *   it could only return the same stream.
      */
     suspend fun upgradeFor(
         target: TrackMatcher.Target,
@@ -591,34 +525,9 @@ object SourceResolver {
         val request = requestForNow()
         val active = SourceRegistry.activeForPlayback()
         val youtube = active.firstOrNull { it.kind == SourceKind.YOUTUBE } ?: return null
-        // Every source gets asked, whether or not it can serve lossless, and
-        // they are asked at once.
-        //
-        // There used to be a `canServeLossless` skip here, applied whenever the
-        // request was [StreamRequest.Lossless] — which is what an unmetered
-        // connection asks for, i.e. nearly always. Its reasoning was that only a
-        // lossless source can satisfy a lossless request, and that is true and
-        // beside the point: this function is not serving the request, it is
-        // deciding whether anything beats what is *already playing*.
-        // [worthSwapping] is the bar for that, and a 320kbps source clears it
-        // over YouTube's 160kbps Opus by nearly twice the required margin.
-        //
-        // Racing them matters as much as asking them. Walked in rank order this
-        // took 13.6s on 'Bounce' — a module needed 7.6s to search and another
-        // 5.0s to produce a 128kbps MP3 that was then refused, and only after
-        // all of that was JioSaavn asked, which answered with 320kbps in 246ms:
-        //
-        // ```
-        //   46:44.823  'Bounce' is playing 141 kbps … looking for a better copy
-        //   46:57.477  Ricky's Addon offered MP3 · 128 kbps
-        //   46:57.478  … isn't worth swapping 'Bounce' off 141 kbps
-        //   46:57.478  ▶ JioSaavn searchSongs()        ← 12.65s in
-        //   46:58.608  upgraded to MP4 · 320 kbps at 13569ms
-        // ```
-        //
-        // Thirteen seconds of a 143-second track played at the wrong bitrate,
-        // and the seam then landed mid-song rather than near its start. Raced,
-        // the same swap happens inside a second.
+        // Every source is asked, at once, whether or not it can serve lossless: the question is whether
+        // anything beats what is already playing ([worthSwapping]), and a 320kbps source clears that over
+        // YouTube's 160kbps Opus. Asked in rank order, one slow module delayed the swap by 13 seconds.
         val (source, chosen) = bestAcross(
             rankedAbove(youtube.configId, active).filterNot { it.configId == servedBy },
             target,
@@ -649,90 +558,33 @@ object SourceResolver {
     }
 
     /**
-     * The copy of a track about to be downloaded that is worth keeping over
-     * YouTube's, or null when nothing configured has one.
+     * The copy of a track about to be downloaded that is worth keeping over YouTube's, or null. The only
+     * search here whose result becomes a file
+     * ([resolveForDownload][com.meth.music.data.innertube.StreamResolver.resolveForDownload] is the
+     * YouTube path).
      *
-     * The download path has never come through here. It resolves YouTube
-     * directly — see
-     * [resolveForDownload][com.meth.music.data.innertube.StreamResolver.resolveForDownload]
-     * — so someone with a FLAC server ranked above YouTube was *streaming* the
-     * FLAC and *downloading* a transcode of the same recording. This closes that
-     * gap, and it is the only search in this class whose result becomes a file.
+     * Order, with the first two started together so a fast source is not stuck behind a module inside
+     * `Downloads.SOURCE_LOOKUP_MS`:
+     *  1. Lossless rung only: the first genuinely lossless file, in rank order, wins outright.
+     *  2. Otherwise the best copy any source holds ([isBetter]). On the High rung every source is in
+     *     this race, asked for [StreamRequest.Best]; a bit-exact answer loses to any lossy copy that
+     *     clears the floor, but still beats YouTube when none does.
+     *  3. YouTube, by returning null.
      *
-     * ### The order it asks in
+     * A lossy candidate is kept only if it beats [YOUTUBE_BEST_AAC_KBPS] and states its bitrate:
+     * otherwise it trades a reliable fetch for another lossy copy, and a download has to name the file
+     * before the first byte lands. Stricter than [streamBest]'s [statesNothingLossy] on purpose.
      *
-     *  1. **Bit-exact, in rank order** — on the Lossless rung only, since that
-     *     is the only rung asking for it. The first source that hands back a
-     *     genuinely lossless file wins outright and nothing else is asked: it is
-     *     the whole point of the setting and no bitrate competes with it.
-     *  2. **The best lossy copy otherwise.** A lossless source that settled for
-     *     a transcode is not thereby wasted — its offer is kept and weighed
-     *     against what the lossy sources hold, and the better rendition wins on
-     *     [isBetter]. This is where JioSaavn's 320kbps AAC comes in: it outranks
-     *     YouTube for playback and used to be skipped entirely here, so a track
-     *     streamed at 320 was filed at whatever YouTube's ladder gave.
-     *  3. **YouTube**, by this returning null. Which is not a failure — see the
-     *     floor below for when it is deliberately preferred.
+     * Only the LOSSLESS and HIGH download qualities get here. STANDARD is a 128kbps ceiling that only
+     * YouTube's ladder can honour. The connection's ceiling does not decide this;
+     * [AppSettings.wifiOnlyDownloads] handles data plans before any byte is fetched.
      *
-     * Steps 1 and 2 are started together rather than in sequence. A module
-     * search runs to twenty seconds and JioSaavn answers in about four tenths of
-     * one, and the whole lookup is bounded by `Downloads.SOURCE_LOOKUP_MS` —
-     * queued behind the modules, the fast source would routinely have the
-     * timeout land on it and the download would fall to YouTube holding a 320
-     * it never got to hear about. Same reasoning as [bestAcross], for the same
-     * measured reason.
-     *
-     * On the **High** rung step 1 is empty and every ranked source goes into
-     * step 2's race, asked for [StreamRequest.Best]. A bit-exact answer to that
-     * loses to any lossy copy that clears the floor below — someone who chose
-     * High over Lossless chose the smaller file — but is kept over YouTube's
-     * Opus when nothing lossy does: a FLAC from the user's own addon is a better
-     * answer to "best audio on offer" than a transcode from somewhere else.
-     *
-     * ### The floor, and why a lossy answer can still lose to YouTube
-     *
-     * A lossy candidate is only kept if it beats [YOUTUBE_BEST_AAC_KBPS] — the
-     * top of YouTube's own AAC ladder. Anything at or under that is trading one
-     * lossy copy for another and giving up the more reliable fetch to do it,
-     * which is what the old blanket refusal of settle-fors was really protecting
-     * against. So a 320 wins and a module's 128kbps MP3 does not, and neither
-     * does a format that never stated a bitrate: a download has to *name the
-     * file* before the first byte lands, and an unstated rendition is nothing to
-     * judge. That last part is stricter than [streamBest]'s
-     * [statesNothingLossy] allowance, deliberately — playback can hand an
-     * undescribed URL to the decoder and let it work the codec out.
-     *
-     * ### Which settings get this far
-     *
-     * [DownloadQuality.LOSSLESS][com.meth.music.data.settings.DownloadQuality.LOSSLESS]
-     * and [DownloadQuality.HIGH][com.meth.music.data.settings.DownloadQuality.HIGH];
-     * not [DownloadQuality.STANDARD][com.meth.music.data.settings.DownloadQuality.STANDARD].
-     * Standard is a 128kbps ceiling chosen to fit more on the device, and a
-     * source cannot be asked for *that* rung — only for the best it has, which
-     * is a bigger file than the setting exists to avoid. YouTube's ladder is the
-     * only one that can be capped, so Standard stays entirely YouTube's.
-     *
-     * Note which setting decides this, since it used to be the wrong one: the
-     * connection's ceiling ended this here instead, which meant a download on
-     * mobile data took a transcode of a recording the user owns losslessly. That
-     * was a data-plan setting deciding what a permanent file was made of, and
-     * [AppSettings.wifiOnlyDownloads] does the data-plan job properly now —
-     * before a byte is fetched rather than by quietly downgrading the result.
-     *
-     * @param target the recording to look for, off the row being downloaded. A
-     *   blank title can only produce a wrong match; a null runtime is allowed
-     *   and costs the length check rather than the search.
-     * @param request what the download is for, pinned by the caller for the
-     *   duration of one file — see [requestForDownload].
-     * @param keep the caller's word on whether a candidate can become a file,
-     *   asked of *every* candidate before it may win: a winner thrown away
-     *   afterwards sends the download to YouTube past a runner-up that could
-     *   have been kept. It may also return the stream better described — see
-     *   `Downloads.keepable`, which reads the bytes for the codec a source
-     *   left unstated.
-     * @param budgetMs when to stop and decide on whatever has answered. Bounded
-     *   from outside instead, a slow addon used to take every answer with it —
-     *   JioSaavn's included — and the download went to YouTube.
+     * @param target taken from the row being downloaded. A null runtime only skips the length check.
+     * @param request pinned by the caller for one file, see [requestForDownload].
+     * @param keep asked of every candidate before it may win, so a rejected winner does not skip a
+     *   usable runner-up. May return the stream better described (`Downloads.keepable`).
+     * @param budgetMs decide on whatever has answered by then, instead of losing every answer to an
+     *   outer timeout.
      */
     suspend fun forDownload(
         target: TrackMatcher.Target,
@@ -1014,70 +866,25 @@ object SourceResolver {
             .let { active.take(it) }
 
     /**
-     * The best stream the configured [sources] can serve for [target] — **all
-     * of them asked at once** — or null if none of them has the recording.
+     * The best stream the configured [sources] can serve for [target], all asked at once, or null.
      *
-     * ### Why they race rather than queue
+     * Raced because source speed differs by orders of magnitude (about 0.4s against 13s): queued in
+     * rank order, a fast 320kbps answer arrived after YouTube had already won and the track played at
+     * 160kbps. Rank decides who is asked ([rankedAbove]) and breaks ties ([isBetter]), including
+     * between equal answers arriving at different times.
      *
-     * Asking them in rank order is the obvious reading of an ordered list, and
-     * it is wrong here, because the sources differ in speed by nearly two orders
-     * of magnitude. Measured on '9:45':
+     * A slow source is not lost: if the result is [SourceStream.belowRequest], [upgradeFor] asks
+     * everyone again with no time limit and swaps only if [worthSwapping].
      *
-     * ```
-     *   JioSaavn        search 245ms + stream 131ms   ≈ 0.4s
-     *   Ricky's Addon   search → settled stream       ≈ 13.5s
-     * ```
+     * Sources still running when an answer is taken are cancelled, so they do not spend the listener's
+     * radio. With [waitForAll] (the background upgrade) every source is collected before choosing.
      *
-     * Queued behind the module, JioSaavn's answer arrives at ~14s. Nobody is
-     * waiting that long for a song to start, so YouTube wins the race in
-     * [PlaybackService][com.meth.music.playback.PlaybackService]'s
-     * `resolveWithModulePriority` every single time and the listener gets
-     * 160kbps Opus — while a 320kbps copy sat four tenths of a second away.
-     * Raced, the same answer arrives before YouTube's own walk finishes and the
-     * track starts on it.
-     *
-     * ### What rank still decides, and what it no longer does
-     *
-     * Rank decides who is *asked* — [rankedAbove] is still what builds this list
-     * — and it breaks ties between answers that arrive together, since each
-     * sweep folds in everything that has already crossed the line and picks the
-     * best of them with [isBetter]. What it no longer does is let a slow
-     * favourite hold up a fast alternative.
-     *
-     * **A slow source is not thereby lost.** Whatever is returned here starts
-     * playing; if it is [SourceStream.belowRequest] the track is marked for a
-     * second look, and [upgradeFor] then asks *every* source again with no time
-     * limit and swaps up only if what comes back genuinely beats what is playing
-     * — see [worthSwapping]. So a module that needed thirteen seconds to find a
-     * FLAC still gets to serve it, mid-track, and one that needed thirteen
-     * seconds to find a 128kbps MP3 is correctly ignored. That is the trade this
-     * whole path exists to make: sound now, quality shortly after.
-     *
-     * On the latency-critical path, sources still running when an answer is
-     * taken are cancelled — the second look re-asks them properly, and leaving
-     * them running would spend a listener's radio on a result nothing is waiting
-     * for. The background-upgrade path passes [waitForAll], however: it already
-     * chose to wait for every source's patient search window, so it must also
-     * collect the resulting streams before choosing. Previously that flag only
-     * reached each source's search call; this loop still returned the first
-     * usable stream and cancelled the rest, which could discard an exact Tidal
-     * FLAC or JioSaavn 320 result during an upgrade.
-     *
-     * Two answers of equal quality go to the higher-ranked source, whenever
-     * each arrived. Arrival order used to decide that, which handed every tie
-     * to JioSaavn's four tenths of a second over an addon the user had ranked
-     * first.
-     *
-     * @param refine runs on each source's answer inside that source's own
-     *   lookup, so its cost is paid in parallel. It may rewrite the stream
-     *   (with what its bytes turned out to be) or refuse it with null.
-     * @param timeoutMs ends the race at that point with whatever has already
-     *   answered, rather than losing those answers along with the slow ones.
-     * @param driftSec the [strictLength] bar — see [matchAndStream].
-     * @param lengthLater, [checkFileLength] — see [matchAndStream]. Shared by
-     *   every source's lookup, so it must be safe to call from each of them.
-     * @return the winning source alongside its stream, so callers can name it in
-     *   a log line without searching the list again.
+     * @param refine runs on each answer inside that source's lookup; may rewrite or refuse the stream.
+     * @param timeoutMs ends the race with whatever has answered.
+     * @param driftSec the [strictLength] bar, see [matchAndStream].
+     * @param lengthLater, [checkFileLength] see [matchAndStream]. Shared by every source's lookup, so
+     *   safe to call from each.
+     * @return the winning source alongside its stream.
      */
     internal suspend fun bestAcross(
         sources: List<MusicSource>,
@@ -1154,36 +961,19 @@ object SourceResolver {
     }
 
     /**
-     * Searches [source] for the recording in [target] and streams it if one of
-     * the answers really is that recording — see [TrackMatcher].
+     * Searches [source] for [target] and streams it if an answer really is that recording (see
+     * [TrackMatcher]). Each query the matcher offers is tried in turn, because an empty result usually
+     * means the catalogue files the track differently. A source that throws gets no second query.
      *
-     * Each query the matcher offers is tried in turn, because the first one
-     * failing is usually the catalogue disagreeing about how a track is
-     * *filed*, not about whether it holds it. Stopping at the first empty
-     * answer is what made a source look like it was missing half of what it
-     * had. A source that *throws* still gets no second chance: that is its
-     * server having a problem, and asking it again differently won't fix it.
-     *
-     * @param waitForAll holds a multi-backend search open for every backend
-     *   instead of answering from whichever of them are quick — affordable only
-     *   when nobody is waiting on the first note.
-     * @param strictLength requires a candidate's runtime to agree with
-     *   [target]'s to within [driftSec]. Kept apart from [waitForAll]
-     *   because it is only meaningful when the target *has* a runtime:
-     *   [TrackMatcher.withinSeconds] answers false for every candidate against a
-     *   null one, so asking for this against a target that never carried a
-     *   duration is not a strict search but an empty one.
-     * @param driftSec [UPGRADE_DRIFT_SEC] unless the caller is deciding a
-     *   mid-song swap, which answers to the listener's tolerance instead — see
-     *   [upgradeSlackSec]. A download and the YouTube fallback keep the fixed
-     *   bar: neither cuts into audio already playing, which is what the setting
-     *   is about.
-     * @param lengthLater the runtime for a [target] that has none, already
-     *   being fetched by the caller. Awaited after the first search answers,
-     *   and the rows are then ranked and length-checked against it.
-     * @param checkFileLength measures each opened stream's file before
-     *   accepting it — see [cutShort]. Only for a caller with no audition
-     *   behind it.
+     * @param waitForAll waits for every backend of a multi-backend search; only for when nobody is
+     *   waiting on the first note.
+     * @param strictLength requires runtimes within [driftSec]. Separate from [waitForAll] because
+     *   against a target with no runtime it would match nothing.
+     * @param driftSec [UPGRADE_DRIFT_SEC], or the listener's tolerance for a mid-song swap
+     *   ([upgradeSlackSec]).
+     * @param lengthLater the runtime for a [target] that has none, awaited after the first search.
+     * @param checkFileLength measures each opened file before accepting it (see [cutShort]); only for
+     *   a caller with no audition behind it.
      */
     private suspend fun matchAndStream(
         source: MusicSource,

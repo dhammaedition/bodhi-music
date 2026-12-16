@@ -10,39 +10,15 @@ import java.io.File
 import java.io.InputStream
 
 /**
- * The lyrics already sitting inside a downloaded file.
+ * The lyrics already inside a downloaded file, so a downloaded song needs no network for them.
  *
- * The read side of what the download path wrote — see `MediaTagger`, and the
- * three taggers under it. A track that was downloaded had its lyrics fetched
- * once, at download time, and written into the file; asking four servers for
- * them again every time it is played is a network round trip to arrive at a
- * string that is already on disk, and it is the reason a downloaded song showed
- * nothing at all with the connection off.
+ * Read in order: `BITCHORD_LYRICS` (this app's "enhanced" A2 form with word timings, see
+ * [toEnhancedLrc]), then the container's standard field with plain LRC (older downloads).
  *
- * Two fields are read, in this order:
+ * Offline HLS/DASH packages have no single container: `OfflineHls` and `OfflineDash` write a
+ * `lyrics.lrc` sidecar beside the playlist, so [sidecar] is tried first.
  *
- *  - `BITCHORD_LYRICS`, this app's own, holding the "enhanced" A2 form with the
- *    word timings intact — see [toEnhancedLrc].
- *  - the container's standard lyrics field, holding plain `[mm:ss.xx]` LRC.
- *
- * The second is what every other player reads and what older downloads have,
- * so it is the fallback rather than the exception. Preferring the first is what
- * keeps a downloaded song lighting up word by word instead of a line at a time.
- *
- * Never throws. A file that isn't one of the three containers, or is one and
- * has no lyrics in it, is a null — the caller falls back to the network, which
- * is exactly what it did before this existed.
- *
- * ### Offline packages
- *
- * One kind of download has no container to have been written into: an HLS or
- * DASH stream is saved as a directory of fMP4 segments behind a playlist, and
- * its `localUri` points at that playlist. `OfflineHls` and `OfflineDash` write
- * the lyrics beside it as a `lyrics.lrc` sidecar for exactly that reason — so
- * [sidecar] is tried first, and a package's lyrics come back the same shape as
- * a tagged file's. Without it those tracks fetched their lyrics from the
- * network on every play and showed none at all offline, which is the failure
- * this whole object exists to prevent.
+ * Never throws; anything unreadable is null and the caller falls back to the network.
  */
 object EmbeddedLyrics {
 

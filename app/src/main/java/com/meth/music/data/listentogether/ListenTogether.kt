@@ -112,54 +112,21 @@ val ServerConnectionState.health: ListenTogether.Health
 /**
  * Listen together: one party, shared by up to five signed-in devices.
  *
- * This object is the whole client half of the feature — membership, the socket,
- * the clock, and the controls any member may send. It does **not** touch the
- * player. What it publishes instead is [partyPositionMs]: where this device
- * ought to be, right now, on its own clock.
- * [PartySync][com.meth.music.playback.PartySync] is what binds that to
- * Media3, and it lives in the playback service rather than here, because
- * everything above that line is testable and everything below it is not.
+ * The whole client half except the player: membership, socket, clock and the shared controls. It
+ * publishes [partyPositionMs], where this device should be now;
+ * [PartySync][com.meth.music.playback.PartySync] binds that to Media3 in the playback service.
  *
- * ## A party lasts as long as the app is open
+ * A party survives backgrounding, screen-off and network handovers, but not closing the app: the
+ * slot is given back at the next launch (see [init]).
  *
- * Backgrounding, the screen going off, a tunnel, a handover — none of those end
- * a party; that is most of what listening together looks like and the whole
- * reconnect loop below exists for it. Closing the app does end it. The slot is
- * given back at the next launch (see [init]) rather than kept warm, because a
- * party nobody is in is a party of five that only holds four.
+ * Correctness never depends on when a frame arrives. The server holds a position and the server time
+ * it was true at, [ServerClock] measures this device's offset, and the playhead is arithmetic. Also:
+ *  - states not newer than the applied [PartyPlayback.seq] are dropped, so simultaneous controls settle;
+ *  - the server re-sends state every few seconds, covering lost frames, doze and clock drift;
+ *  - reconnects re-sample the clock; the server holds the member's slot for a grace period.
  *
- * ## How it stays in time
- *
- * Nothing here acts on "play now" messages, and correctness never depends on
- * when a frame arrived. The server holds a position and the server time that
- * position was true at; [ServerClock] measures this device's offset from that
- * clock; and the playhead is arithmetic from the two. A frame delayed 300 ms
- * carries an anchor 300 ms older and still lands in exactly the right place —
- * which is what makes a party survive one member being on bad mobile data.
- *
- * Three things back that up:
- *
- *  - **Sequence numbers.** Every state the server sends carries a [seq]
- *    [PartyPlayback.seq] that only climbs. Anything not newer than what has
- *    already been applied is dropped unread, so two people pressing pause at
- *    the same moment settle instead of fighting.
- *  - **A heartbeat from the server.** Every few seconds the party is re-told
- *    where it is, unprompted. Lost frames, a phone back from doze, an offset
- *    that has wandered — none of those announce themselves, so nothing waits
- *    to be asked.
- *  - **A reconnect loop that assumes the socket will die.** On a phone it will:
- *    tunnels, handovers, screen-off. The membership outlives the socket (the
- *    server holds the slot through a grace period), so reconnecting is
- *    invisible to everyone else, and the clock is re-sampled on arrival rather
- *    than trusted across the gap.
- *
- * ## Identity
- *
- * Creating or joining requires a signed-in account — that is what puts real
- * names and faces in the member list on every device — and [identity] is where
- * that is enforced on this side. The server cannot verify the claim; what it
- * can do is refuse anyone without the token it minted, which is why the token
- * is stored and never shown.
+ * Creating or joining requires a signed-in account (enforced by [identity]). The server cannot verify
+ * that claim; it only refuses callers without the token it minted, so the token is never shown.
  */
 object ListenTogether {
 

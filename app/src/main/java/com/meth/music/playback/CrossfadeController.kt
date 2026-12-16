@@ -58,68 +58,22 @@ import kotlin.math.sin
 import java.util.Locale
 
 /**
- * A real crossfade: two tracks audible at once, the outgoing one falling as the
- * incoming one rises, the way Spotify and Apple Music do it.
+ * A real crossfade: two tracks audible at once, which needs a second decoder.
  *
- * ## Why there are two players
+ * Two equal ExoPlayers, both able to own the queue:
+ *  - [active] is the session player (MediaSession, audio focus, notification).
+ *  - [standby] is idle. To arm, it loads the queue positioned on the *incoming* track at the plan's
+ *    cue point and starts silently.
  *
- * One ExoPlayer renders one queue item at a time, so at a track boundary there
- * is exactly one source and the gain it can be given is either 1 (no fade) or 0
- * (silence). The previous version of this class was a single-player volume
- * ramp, and that is precisely why it never sounded like a crossfade: it dipped
- * to silence at the join and climbed back out, leaving a hole where the blend
- * should be. Overlap needs a second decoder. There is no way around it.
+ * The standby always takes the incoming track. Putting the outgoing tail on it instead means both
+ * players render the same audio, and they cannot be aligned sample-accurately: it was heard as the
+ * end of the track playing twice.
  *
- * ## Which player plays what
+ * A transition ends in a role swap, not a seek, so nothing is re-buffered. [onHandoff] performs it at
+ * [HANDOFF_AT], halfway, where the equal-power curve makes both equally loud; the queue index,
+ * metadata and UI flip there. [outgoing] then fades out on the idle player.
  *
- * Two peers, not a player and a helper. Both are full ExoPlayers built the same
- * way and both can own the queue; at any instant one of them *is* the session
- * (it backs the MediaSession, holds audio focus and carries the notification)
- * and the other is idle. They swap roles at every transition.
- *
- *  - **[active]** — whichever player the session currently points at. The rest
- *    of the app only ever sees this one.
- *  - **[standby]** — the idle player. Between transitions it holds nothing. To
- *    arm a transition it is loaded with *the queue, positioned on the incoming
- *    track* at the plan's cue point, and started silently.
- *
- * The crucial word is **incoming**. An earlier version of this class put the
- * *outgoing* track on the second player: the session player jumped ahead to the
- * next song and the second player carried the old song's tail. That works, but
- * it forces a moment where both players render *the same audio*, and two
- * ExoPlayers cannot be started sample-accurately against each other. Whatever
- * they were misaligned by — measured on real transitions at 9 to 41ms — was
- * heard as the last instant of the outgoing track playing twice, at the head of
- * every single crossfade. No amount of tuning removes that; the duplication is
- * structural.
- *
- * Loading the *incoming* track on the standby removes it outright. The two
- * players never hold the same audio, so there is nothing to align, nothing to
- * hand over, and no seam to hide. The incoming track is simply already playing,
- * from exactly the right position, when its fader starts to move.
- *
- * ## The handoff
- *
- * Because both players own the queue, finishing a transition is a **role swap**
- * rather than a seek: nothing is re-buffered, nothing is re-sought, and no audio
- * is rendered twice. [onHandoff] is what performs it — the service moves the
- * MediaSession, audio focus, its listeners and its bookkeeping onto the incoming
- * player.
- *
- * It fires halfway through the blend — [HANDOFF_AT] — where the equal-power
- * curve makes the two tracks equally loud and the incoming one takes over. The
- * queue index, the metadata, the notification and the UI flip to the incoming
- * song there: not at its first, barely audible note, and not trailing the song
- * on its way out. Before it the incoming player is a silent-then-rising
- * shadow of the session; after it [outgoing] is the idle player, still audible,
- * being faded out.
- *
- * ## Curve
- *
- * `sin`/`cos` rather than the old `sqrt`: `sin²+cos²=1` exactly, so two tracks
- * fading past each other hold constant *power* the whole way through and the
- * transition has no dip in the middle. That is the standard crossfade law, and
- * it is what makes a long crossfade sound like a blend instead of a dip.
+ * The curve is `sin`/`cos` (equal power), so there is no dip in the middle.
  */
 @UnstableApi
 class CrossfadeController(
@@ -1308,33 +1262,13 @@ class CrossfadeController(
             return
         }
 
-        // Gated on *both* tracks being measured, not on the plan alone. Until
-        // then the planner is still sizing the overlap from a fallback that
-        // moves as evidence lands, and a marker that slides along the bar while
-        // you watch it is worse than none. Cleared during the transition itself
-        // by [driveLap], because from that moment these fractions describe a
-        // track the session player has already left.
+        // Gated on both tracks being measured, so the marker does not slide while the fallback plan changes.
+        // Cleared during the transition by [driveLap], because the fractions then describe a track the
+        // session player has left.
         //
-        // Asymmetric on purpose, because the two sides are read for different
-        // things and a head-only result covers one of them completely.
-        //
-        // Where the window *sits* comes almost entirely from the outgoing track:
-        // its content end, its outro, its mix-out anchors. A provisional result
-        // has none of those — [analyzeHead] drops them deliberately rather than
-        // answering confidently about a track it has only seen the opening of —
-        // so the plan falls back to a plain end-of-track window, and the marker
-        // would sit there and then jump backwards when the whole-track pass
-        // lands. That is the sliding marker this guard exists for, so the
-        // outgoing side still has to be finished.
-        //
-        // The incoming side is the opposite case. All the planner asks of it is
-        // tempo, confidence and where it is safe to cue in — which are exactly
-        // the fields a head pass measures, and it measures them over the same
-        // opening window the whole-track pass would. Refining will sharpen those
-        // numbers but not move them, so holding the marker back for it hid a
-        // window that was already correct. Since the incoming track is now
-        // routinely analysed from its opening long before it plays, that was
-        // most of the time the marker was missing.
+        // Asymmetric on purpose. The window's position comes from the outgoing track's end and outro, which
+        // a head-only pass ([analyzeHead]) does not report, so that side must be fully analysed. The
+        // incoming side only needs tempo, confidence and cue point, which a head pass measures well.
         val markable = !plan.blocked &&
             plan.markerVisible &&
             duration > 0L &&
@@ -1683,44 +1617,18 @@ class CrossfadeController(
     }
 
     /**
-     * Stops [out] reading on into the next track, so the handoff can cut its
-     * queue without a break in its sound.
+     * Stops [out] reading on into the next track, so the handoff can cut its queue without a break.
      *
-     * A player reads well ahead of what it plays: everything its sink holds,
-     * seconds of it on a float route, plus what the decoder has in flight. So
-     * the outgoing player starts reading the *next* item — the song fading
-     * in — that far before its own track ends, and its audio is already
-     * queued behind the last of this one. [handOff] then removes that item,
-     * and Media3, finding the period its renderers are reading gone, seeks to
-     * where it already is: the sink is flushed and refilled, and the track
-     * still sounding through the second half of the blend drops out for a
-     * moment. Back when the handoff came at the start of the blend that
-     * never happened — the track had a whole fade left to run — which is why
-     * the break arrived with the midpoint handoff.
+     * A player reads well ahead of what it plays. If it is already reading the next item when [handOff]
+     * removes it, Media3 flushes the sink and the fading track drops out.
      *
-     * Pausing at the end of the item keeps the renderers on this track: they
-     * are told it is final, play it out to its last sample and stop. Removing
-     * the items behind it then touches nothing being read. It has to be set
-     * before the read-ahead reaches the next track, though — setting it once
-     * that has happened makes Media3 flush to undo it, the same break, at
-     * full volume, just before the blend.
+     * Pausing at end of item prevents that, but it has to be set before the read-ahead reaches the next
+     * track: setting it later flushes too. So it is only set where Media3 cannot yet be reading on
+     * ([MEDIA3_READ_AHEAD_LIMIT_MS]), from the idle tick ([holdAhead]). If it is too late, the end is
+     * left unheld and [handOff] leaves the queue alone.
      *
-     * Which is what the standard crossfade kept doing. This used to be set
-     * at arm time and trusted an estimate of the read-ahead — the sink's lead
-     * plus a second and a half for the decoder — and the standard path arms
-     * only its fade plus [ARM_LEAD_MS] before the file ends, inside what a
-     * deep decoder pipeline (FLAC frames, a software decoder's queue) really
-     * reads ahead. Automix mostly escaped it by arming off a mix-out point
-     * well clear of the file end. So the estimate is gone: this only holds
-     * where Media3 *cannot* yet be reading on — see [MEDIA3_READ_AHEAD_LIMIT_MS]
-     * — and [holdAhead] puts it there from the idle tick, for either kind of
-     * transition, long before either arms. Where that is too late — a seek
-     * into the last seconds — the end is left unheld, and [handOff] leaves
-     * the queue alone rather than flush.
-     *
-     * Released in [finish], by an idle tick that no longer expects a
-     * transition, and by [listener] if the track runs out while still the
-     * session's.
+     * Released in [finish], by an idle tick that expects no transition, and by [listener] if the track
+     * runs out while still the session's.
      */
     private fun holdAtEnd(out: ExoPlayer) {
         if (heldAtEnd === out) return
@@ -3536,35 +3444,12 @@ class CrossfadeController(
     }
 
     /**
-     * Pulls the outgoing track behind a closing low-pass while the incoming one
-     * arrives with its body lifted out, for a pair too far apart in tempo to
-     * blend flat.
+     * Low-passes the outgoing track while the incoming one enters high-passed, for a pair too far apart
+     * in tempo to blend flat.
      *
-     * ## Why both sides are filtered
-     *
-     * The first version filtered only the outgoing track, and squared the
-     * progress so that the sweep was spent almost entirely in the second half.
-     * Both halves of that were wrong for the same reason: at the midpoint the
-     * outgoing cutoff was still at 6.9kHz — wide open across the whole vocal
-     * range — and the incoming track was explicitly set to no filtering at all.
-     * So for the entire first half of every transition, two complete vocals
-     * played over each other at comparable level, and the only thing
-     * distinguishing them was gain. That is what a plain crossfade sounds like,
-     * which is the one thing this is meant not to be.
-     *
-     * What a DJ does instead is hand the midrange over rather than double it:
-     * the outgoing track starts losing its top the moment the blend begins, and
-     * the incoming one enters high-passed — hats and presence only, no vocal
-     * body — opening out as the outgoing track darkens. The two occupy
-     * complementary bands through the middle of the blend and never compete for
-     * the range a voice lives in.
-     *
-     * [FILTER_SWEEP_SHAPE] is what replaces the squaring: front-loaded now, so
-     * the outgoing track's top is gone within the first tenth of the blend
-     * rather than somewhere past the midpoint. What keeps that from gutting the
-     * track being left is [FILTER_FLOOR_HZ] — the ride settles onto a 300Hz bed
-     * and stays there — not restraint in the early travel, which is the part the
-     * listener reads as the transition happening at all.
+     * Both sides are filtered so two vocals never share the midrange: the outgoing track loses its top
+     * as the blend begins, the incoming one opens out as it goes. [FILTER_SWEEP_SHAPE] front-loads the
+     * sweep, and [FILTER_FLOOR_HZ] stops it gutting the outgoing track.
      */
     private fun rideFilterSweep(progress: Float) {
         val sweep = render.filterSweep.coerceIn(0.0, 1.0)

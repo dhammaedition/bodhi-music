@@ -36,33 +36,17 @@ private const val LOGIN_URL =
 private const val TAG = "METH"
 
 /**
- * In-app Google sign-in for YouTube Music, and the way to change which channel
- * it listens as.
+ * In-app Google sign-in for YouTube Music, and the way to change which channel it listens as.
  *
- * [WebSessionMode.SIGN_IN] loads the standard Google web login with
- * `continue=music.youtube.com`. The user authenticates directly against
- * accounts.google.com (2FA, passkeys etc. all work — it's the real page). When
- * Google redirects back to music.youtube.com the listener confirms the profile
- * shown by the live page. This deliberately leaves a multiple-channel account
- * enough time to choose its Personal or Brand identity before anything is
- * saved. The browser's local Google cookies are cleared on the way in without
- * visiting Google's logout endpoint, so adding an account cannot invalidate a
- * previously saved session.
+ * [WebSessionMode.SIGN_IN] loads Google's own web login, after clearing the browser's Google cookies
+ * locally (not through the logout endpoint, which would invalidate a previously saved session). The
+ * session is taken once the signed-in page has settled ([autoCapture]), only when the page says it
+ * is signed in with an identity; "Use this profile" does the same by hand.
  *
- * METH: on a new sign-in the session is also taken by itself once the signed-in YouTube Music
- * page has settled ([autoCapture]): a moment after it loads, and only when the page itself says
- * it is signed in with an identity. "Use this profile" stays as the way to do it by hand. A
- * listener with several channels gets the one YouTube Music opens with, and changes it with
- * Switch account (which never captures by itself).
+ * [WebSessionMode.SWITCH_CHANNEL] keeps the cookies and opens YouTube Music, whose Accounts menu is
+ * the authoritative channel list. Nothing is taken there until [captureRequest] is raised.
  *
- * [WebSessionMode.SWITCH_CHANNEL] keeps those cookies and opens YouTube Music
- * itself, so the listener can use the avatar menu's own Accounts list — the one
- * screen that authoritatively knows which channels exist and which is which.
- * Nothing is taken automatically there: the session is read when they say so,
- * by raising [captureRequest].
- *
- * Either way what is read is the page's own `ytcfg`, not a guess made later
- * from a server-side fetch. The credential itself never passes through app code.
+ * What is read is the page's own `ytcfg`. The credential itself never passes through app code.
  */
 @SuppressLint("SetJavaScriptEnabled")
 @Composable

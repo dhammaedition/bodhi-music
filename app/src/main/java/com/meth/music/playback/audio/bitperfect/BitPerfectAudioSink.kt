@@ -27,31 +27,16 @@ import java.nio.ByteOrder
 import kotlin.math.abs
 
 /**
- * Writes decoded PCM to a [BitPerfectTransport] untouched.
+ * Writes decoded PCM to a [BitPerfectTransport] untouched. Media3's own sink converts 24/32-bit to
+ * float and fades in after every start and seek, which loses 32-bit sources and turns DoP into
+ * noise.
  *
- * Why not Media3's own sink with a custom `AudioOutputProvider`: that sink
- * converts every 24- and 32-bit stream to float before any output sees it,
- * and fades in the first 20 ms after every start and seek. The first loses
- * 32-bit sources outright; the second changes samples, which a DAC playing
- * DoP turns into a burst of noise. This sink does neither. It does the rest
- * of what a sink must — position from the device's own frame count, gapless
- * continuation while the format holds, a drain and reopen when it changes —
- * and nothing else.
+ * Volume, speed, silence skipping and effects are accepted and ignored. The one exception, with
+ * [com.meth.music.data.settings.AppSettings.convertForLimitedDac] on, is a track the DAC cannot take:
+ * [DacFormatConverter] fits it to what the transport opened at.
  *
- * Volume, playback speed, silence skipping and audio effects are accepted and
- * ignored. Nothing upstream may scale a sample, and a speed other than 1x
- * would have to be resampled to be heard.
- *
- * The one exception, only with [com.meth.music.data.settings.AppSettings.convertForLimitedDac]
- * on, is a track the DAC cannot take at all. [DacFormatConverter] then fits it
- * to what the transport opened at, and the status says so.
- *
- * A pause longer than [IDLE_RELEASE_MS] hands a direct USB or AAudio exclusive
- * device back (see [suspend]), so the DAC can power down while nothing plays.
- * What it had been given but not yet played is kept, and play resumes from
- * that exact frame on a reopened device.
- *
- * All calls arrive on the playback thread, as Media3 guarantees for a sink.
+ * A pause over [IDLE_RELEASE_MS] releases an exclusive device ([suspend]); unplayed audio is kept
+ * and playback resumes from the same frame. All calls arrive on the playback thread.
  */
 @OptIn(UnstableApi::class)
 internal class BitPerfectAudioSink(

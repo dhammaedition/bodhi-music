@@ -80,33 +80,13 @@ import com.meth.music.ui.theme.AccentRed
 import kotlinx.coroutines.launch
 
 /**
- * The Replay as a run of full-screen cards you tap through.
+ * The Replay as full-screen story cards: each fact gets the whole screen, unlike the ranked page
+ * below it.
  *
- * ## Why a story rather than a scroll
+ * Each card has three bands: a sentence with the number in bold, its subject, and the share button.
  *
- * The page below this already has every number on it, ranked and scrollable, and
- * that is the right shape for looking something up. It is the wrong shape for
- * being *told* something: a scroll gives every fact the same weight and lets the
- * eye run past the one that matters. A story gives each fact the whole screen
- * and a few seconds of nobody else's attention.
- *
- * ## The layout
- *
- * Every card is the same three bands, which is what makes eight of them read as
- * one piece rather than eight designs: a sentence at the top with the number in
- * it set bold, the thing that sentence is about in the middle, and the share
- * button at the bottom. The sentence carries the meaning, so a card that has
- * lost its artwork to a slow connection still says something.
- *
- * ## The mechanics people already know
- *
- * Tap the right of the screen to move on, the left to go back, hold anywhere to
- * stop the clock, swipe to move by hand, back or the cross to leave. None of it
- * is explained on screen: it is the same everywhere, and explaining it would be
- * the first thing on a page whose whole job is to be effortless.
- *
- * The auto-advance stops at the last card rather than closing — closing on a
- * timer takes the share button away from someone reaching for it.
+ * Tap right for next, left for back, hold to pause, swipe, back or the cross to leave. Auto-advance
+ * stops at the last card so the share button does not disappear.
  */
 @Composable
 fun ReplayStories(

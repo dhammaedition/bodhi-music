@@ -18,30 +18,16 @@ import kotlinx.coroutines.launch
 import java.util.Locale
 
 /**
- * Whether the phone has an output connected right now that can carry lossless
- * audio — the test behind an addon's `checkValidLossless`.
+ * Whether an output that can carry lossless audio is connected: the test behind an addon's
+ * `checkValidLossless`.
  *
- * Lossless here means the file's samples reach the listener's converter
- * without being re-encoded into a lossy format first. A cable does that by
- * construction; Bluetooth only does it — or comes close enough that addons
- * asking for this accept it — on a handful of high-bitrate codecs:
+ * Counts: wired (3.5mm, line out, aux), USB, HDMI/ARC/eARC, dock, and Bluetooth A2DP on LDAC, LHDC
+ * V3-V5, aptX Lossless or Samsung SSC UHQ (only aptX Lossless is bit-exact, see
+ * [isBitExactBluetoothCodec]). SBC, AAC, aptX, aptX HD, LC3, Opus and plain SSC do not count, nor do
+ * the speaker, earpiece, hearing aids, casting or BLE Audio.
  *
- *  - **Wired:** 3.5mm headphones or headset, analog/digital line out, aux.
- *  - **USB:** USB-C headphones, USB DACs and USB audio accessories.
- *  - **HDMI:** HDMI, ARC and eARC (a TV, receiver or soundbar).
- *  - **Dock:** digital and analog docks.
- *  - **Bluetooth A2DP on LDAC, LHDC (V3/V4/V5), aptX Lossless or Samsung's
- *    SSC UHQ.** SBC, AAC, aptX, aptX HD, LC3 (LE Audio) and Opus are all lossy
- *    at bitrates well below CD audio, and do not count — nor does plain SSC,
- *    which tops out at 512 kbps; only its UHQ mode (24-bit/96 kHz, Galaxy S23
- *    and later with Buds3/Buds4) is in LDAC's class. Only aptX Lossless is
- *    bit-exact, though: see [isBitExactBluetoothCodec] for that question.
- *
- * The phone's own speaker, earpiece, hearing aids, casting and BLE Audio do
- * not count either. Bluetooth is only counted when Android names the codec,
- * which needs the Nearby devices permission on Android 12+; without it the
- * codec is unknown, and an unknown codec is reported as such rather than
- * guessed — see [State.bluetoothCodecUnknown].
+ * Bluetooth counts only when Android names the codec (Nearby devices permission on Android 12+);
+ * otherwise it is reported as unknown ([State.bluetoothCodecUnknown]).
  */
 object LosslessOutput {
 
