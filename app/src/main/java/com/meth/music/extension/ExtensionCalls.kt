@@ -8,9 +8,15 @@ import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
+import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.builtins.ListSerializer
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.decodeFromStream
+import kotlinx.serialization.json.encodeToStream
 import java.io.File
+import java.nio.file.Files
+import java.nio.file.StandardCopyOption
+import java.security.MessageDigest
 
 /**
  * Kilex Music: asking extensions for content without ever making the app wait for them.
@@ -235,21 +241,29 @@ object ExtensionCalls {
     private fun folder(context: Context, extensionId: String) = File(context.cacheDir, "extensions/" + safe(extensionId))
     private fun homeFile(context: Context, extensionId: String) = File(folder(context, extensionId), "home.json")
     private fun libraryFile(context: Context, extensionId: String) = File(folder(context, extensionId), "library.json")
-    // A card id can be long (a URI); its hash names the file, its folder keeps one extension's apart.
-    private fun pageFile(context: Context, extensionId: String, cardId: String) =
-        File(folder(context, extensionId), "pages/" + cardId.hashCode().toUInt().toString(16) + "-" + cardId.length + ".json")
-
-    private suspend fun <T> read(file: File, serializer: kotlinx.serialization.KSerializer<T>): T? = withContext(Dispatchers.IO) {
-        runCatching { json.decodeFromString(serializer, file.readText()) }.getOrNull()
+    private fun pageFile(context: Context, extensionId: String, cardId: String): File {
+        val digest = MessageDigest.getInstance("SHA-256").digest(cardId.toByteArray(Charsets.UTF_8))
+            .joinToString("") { "%02x".format(it) }
+        return File(folder(context, extensionId), "pages/$digest.json")
     }
 
+    @OptIn(ExperimentalSerializationApi::class)
+    private suspend fun <T> read(file: File, serializer: kotlinx.serialization.KSerializer<T>): T? = withContext(Dispatchers.IO) {
+        runCatching { file.inputStream().buffered().use { json.decodeFromStream(serializer, it) } }.getOrNull()
+    }
+
+    @OptIn(ExperimentalSerializationApi::class)
     private suspend fun <T> write(file: File, serializer: kotlinx.serialization.KSerializer<T>, value: T) = withContext(Dispatchers.IO) {
         runCatching {
-            file.parentFile?.mkdirs()
-            // Written beside, then moved over: a write cut short never leaves half a file to read.
-            val next = File(file.path + ".new")
-            next.writeText(json.encodeToString(serializer, value))
-            if (!next.renameTo(file)) { file.delete(); next.renameTo(file) }
+            val parent = requireNotNull(file.parentFile)
+            parent.mkdirs()
+            val next = File.createTempFile("extension-cache-", ".new", parent)
+            try {
+                next.outputStream().buffered().use { json.encodeToStream(serializer, value, it) }
+                Files.move(next.toPath(), file.toPath(), StandardCopyOption.ATOMIC_MOVE)
+            } finally {
+                next.delete()
+            }
         }
     }
 
