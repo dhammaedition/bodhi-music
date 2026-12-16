@@ -11,6 +11,7 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
@@ -23,28 +24,37 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.media3.common.MediaItem
+import androidx.media3.common.PlaybackException
 import androidx.media3.common.Player
 import androidx.media3.exoplayer.ExoPlayer
 import kotlin.math.roundToInt
 
 /**
- * A silent welcome clip, looping. Its own small player, never the
+ * A short silent welcome clip. Its own small player, never the
  * music player: no sound, no audio focus, nothing in the notification. Paused while the app is in
  * the background, released when the welcome goes.
  */
 @Composable
-internal fun rememberWelcomeVideo(@RawRes clip: Int): ExoPlayer {
+internal fun rememberWelcomeVideo(@RawRes clip: Int, onFinished: () -> Unit): ExoPlayer {
     val context = LocalContext.current
+    val finish by rememberUpdatedState(onFinished)
     val player = remember(clip) {
         ExoPlayer.Builder(context).build().apply {
             setMediaItem(MediaItem.fromUri(Uri.parse("android.resource://${context.packageName}/$clip")))
-            repeatMode = Player.REPEAT_MODE_ONE
             volume = 0f
-            prepare()
         }
     }
     val lifecycle = LocalLifecycleOwner.current.lifecycle
     DisposableEffect(player, lifecycle) {
+        val listener = object : Player.Listener {
+            override fun onPlaybackStateChanged(state: Int) {
+                if (state == Player.STATE_ENDED) finish()
+            }
+
+            override fun onPlayerError(error: PlaybackException) = finish()
+        }
+        player.addListener(listener)
+        player.prepare()
         val watcher = LifecycleEventObserver { _, event ->
             when (event) {
                 Lifecycle.Event.ON_PAUSE -> player.pause()
@@ -55,6 +65,7 @@ internal fun rememberWelcomeVideo(@RawRes clip: Int): ExoPlayer {
         lifecycle.addObserver(watcher)
         onDispose {
             lifecycle.removeObserver(watcher)
+            player.removeListener(listener)
             player.release()
         }
     }
