@@ -262,20 +262,28 @@ object DriveBackup {
 
     // ---- Devices ------------------------------------------------------------
 
+    private val deviceRefreshGeneration = java.util.concurrent.atomic.AtomicLong()
+
     /** Looks up the devices in Drive, for the device list and the chooser. */
     suspend fun refreshDevices(context: Context) {
-        if (_settings.value.account == null) {
+        val request = deviceRefreshGeneration.incrementAndGet()
+        val account = _settings.value.account
+        if (account == null) {
             _devices.value = Devices.Unknown
             return
         }
+        val previous = _devices.value.takeUnless { it == Devices.Checking } ?: Devices.Unknown
+        fun isCurrent() = request == deviceRefreshGeneration.get() && _settings.value.account == account
         _devices.value = Devices.Checking
-        _devices.value = try {
+        val result = try {
             Devices.Loaded(withToken(context) { ReplaySync.devices(it) })
         } catch (e: CancellationException) {
+            if (isCurrent() && _devices.value == Devices.Checking) _devices.value = previous
             throw e
         } catch (e: Exception) {
             Devices.Failed(e.message ?: e.javaClass.simpleName)
         }
+        if (isCurrent()) _devices.value = result
     }
 
     /**

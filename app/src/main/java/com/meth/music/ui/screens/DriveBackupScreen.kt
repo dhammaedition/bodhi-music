@@ -51,6 +51,7 @@ import com.meth.music.data.backup.RemoteDevice
 import com.meth.music.data.backup.ReplaySync
 import com.meth.music.ui.components.IosSwitch
 import com.meth.music.ui.icons.SfIcons
+import com.meth.music.ui.rememberIsForeground
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 
@@ -170,8 +171,9 @@ fun DriveBackupScreen(
 
     // The device list is looked up each time the page opens, so it never
     // describes a phone that has since been removed or renamed.
-    LaunchedEffect(settings.account) {
-        if (settings.account != null && !settings.needsSignIn) DriveBackup.refreshDevices(context)
+    val foreground = rememberIsForeground()
+    LaunchedEffect(settings.account, settings.needsSignIn, foreground) {
+        if (foreground && settings.account != null && !settings.needsSignIn) DriveBackup.refreshDevices(context)
     }
 
     val running = progress != DriveBackup.Progress.Idle
