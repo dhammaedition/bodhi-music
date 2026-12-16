@@ -1,7 +1,6 @@
 package com.meth.music.data.stats
 
 import android.content.Context
-import android.util.AtomicFile
 import android.util.Log
 import com.meth.music.data.model.Song
 import kotlinx.coroutines.CoroutineScope
@@ -17,7 +16,8 @@ import kotlinx.coroutines.withContext
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 import java.io.File
-import java.io.FileNotFoundException
+import java.nio.file.Files
+import java.nio.file.StandardCopyOption
 import java.time.Instant
 import java.time.LocalDate
 import java.time.YearMonth
@@ -292,15 +292,13 @@ object ListeningStats {
         val key = snapshot.key
         runCatching {
             directory.mkdirs()
-            val atomic = AtomicFile(File(directory, "$key.json"))
-            val bytes = json.encodeToString(StoredBucket.serializer(), snapshot.bucket).toByteArray(Charsets.UTF_8)
-            val output = atomic.startWrite()
+            val file = File(directory, "$key.json")
+            val temporary = File(directory, "$key.json.tmp")
             try {
-                output.write(bytes)
-                atomic.finishWrite(output)
-            } catch (failure: Exception) {
-                atomic.failWrite(output)
-                throw failure
+                temporary.writeText(json.encodeToString(StoredBucket.serializer(), snapshot.bucket))
+                Files.move(temporary.toPath(), file.toPath(), StandardCopyOption.ATOMIC_MOVE)
+            } finally {
+                temporary.delete()
             }
             version++
         }.onFailure { Log.w(TAG, "Could not write listening bucket $key", it) }
@@ -435,10 +433,9 @@ object ListeningStats {
         if (!ready) return emptyList()
         val files = directory.listFiles() ?: return emptyList()
         return files.mapNotNull { file ->
-            val name = file.name.removeSuffix(".bak")
-            name.removeSuffix(".json").takeIf { it != name }
+            file.name.removeSuffix(".json").takeIf { it != file.name }
                 ?.let { runCatching { YearMonth.parse(it) }.getOrNull() }
-        }.distinct().sorted()
+        }.sorted()
     }
 
     /**
@@ -464,15 +461,11 @@ object ListeningStats {
     val peerRevision: StateFlow<Int> = _peerRevision.asStateFlow()
 
     private fun read(key: String): StoredBucket? {
-        val file = AtomicFile(File(directory, "$key.json"))
-        return try {
-            file.openRead().bufferedReader().use { json.decodeFromString(StoredBucket.serializer(), it.readText()) }
-        } catch (_: FileNotFoundException) {
-            null
-        } catch (failure: Exception) {
-            Log.w(TAG, "Discarding unreadable listening bucket $key", failure)
-            null
-        }
+        val file = File(directory, "$key.json")
+        if (!file.exists()) return null
+        return runCatching { json.decodeFromString(StoredBucket.serializer(), file.readText()) }
+            .onFailure { Log.w(TAG, "Discarding unreadable listening bucket $key", it) }
+            .getOrNull()
     }
 
     // ── Housekeeping ────────────────────────────────────────────────────────
@@ -489,7 +482,7 @@ object ListeningStats {
         val existing = months()
         if (existing.size > KEEP_MONTHS) {
             existing.take(existing.size - KEEP_MONTHS).forEach {
-                AtomicFile(File(directory, "$it.json")).delete()
+                File(directory, "$it.json").delete()
             }
         }
         val bucket = open ?: return
