@@ -173,6 +173,8 @@
     <string name="search_library_no_results">Nothing in Local Music matches “%1$s”.</string>
     <string name="selected">Selected</string>
     <string name="share">Share</string>
+    <string name="lyrics_full_screen">Full screen lyrics</string>
+    <string name="lyrics_exit_full_screen">Show player controls</string>
     <string name="shelf_artists_on_the_rise">Artists on the rise</string>
     <string name="shelf_chart">Chart</string>
     <string name="shelf_charts">Charts</string>
