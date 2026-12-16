@@ -445,7 +445,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     private fun loadHomePage(load: suspend () -> Unit) {
         if (homePageJob?.isActive == true) return
         _homeLoadingMore.value = true
-        homePageJob = viewModelScope.launch {
+        val job = viewModelScope.launch(start = kotlinx.coroutines.CoroutineStart.LAZY) {
             val self = coroutineContext[Job]
             try {
                 load()
@@ -456,6 +456,8 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
                 }
             }
         }
+        homePageJob = job
+        job.start()
     }
 
     /**
@@ -3863,7 +3865,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
                 // A page with nothing new signals the feed has looped back on
                 // itself rather than run dry with a token still attached —
                 // treat it the same as exhausted so scrolling can't spin here.
-                homeContinuation = feed.continuation.takeIf { added.isNotEmpty() }
+                homeContinuation = feed.continuation.takeIf { it != token && added.isNotEmpty() }
                 if (added.isNotEmpty()) _home.value = UiState.Success(existing + added)
             }
         }
@@ -3960,7 +3962,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
                 val existing = (_moodHome.value as? UiState.Success)?.data.orEmpty()
                 val added = feed.shelves.withoutRepeatsOf(existing)
                     .filter { moodSeenTitles.add(it.title.lowercase(Locale.ROOT)) }
-                moodContinuation = feed.continuation.takeIf { added.isNotEmpty() }
+                moodContinuation = feed.continuation.takeIf { it != token && added.isNotEmpty() }
                 if (added.isNotEmpty()) _moodHome.value = UiState.Success(existing + added)
             }
         }
