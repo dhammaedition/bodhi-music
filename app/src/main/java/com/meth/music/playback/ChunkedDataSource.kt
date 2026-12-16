@@ -56,6 +56,7 @@ class ChunkedDataSource(
     private var ranged = false
     private var links: List<String> = emptyList()
     private var linkIndex = 0
+    private var rangedTotal: Long? = null
 
     private var baseSpec: DataSpec? = null
     private var position = 0L
@@ -132,13 +133,11 @@ class ChunkedDataSource(
         upstream = rangedUpstream ?: plain
         links = RangedStreams.linksFor(dataSpec.uri.toString())
         linkIndex = 0
+        rangedTotal = null
         rangeBytes = minOf(chunkBytes, RANGED_CHUNK_BYTES)
         bytesRemaining = if (dataSpec.length == C.LENGTH_UNSET.toLong()) Long.MAX_VALUE else dataSpec.length
         openChunk()
-        val total = upstream.responseHeaders.entries
-            .firstOrNull { it.key.equals("Content-Range", ignoreCase = true) }
-            ?.value?.firstOrNull()
-            ?.substringAfterLast('/')?.trim()?.toLongOrNull()
+        val total = rangedTotal
         if (total == null) {
             // No size given: read the rest as one request, as before.
             closeChunk()
@@ -201,12 +200,32 @@ class ChunkedDataSource(
             val started = System.currentTimeMillis()
             try {
                 upstream.open(spec)
+                val responseRange = upstream.responseHeaders.entries
+                    .firstOrNull { it.key.equals("Content-Range", ignoreCase = true) }
+                    ?.value?.firstOrNull()
+                var responseLength = length
+                if (responseRange != null) {
+                    val match = CONTENT_RANGE.matchEntire(responseRange.trim())
+                    val start = match?.groupValues?.get(1)?.toLongOrNull()
+                    val end = match?.groupValues?.get(2)?.toLongOrNull()
+                    val total = match?.groupValues?.get(3)?.toLongOrNull()
+                    if (start != position || end == null || end < position || end - position >= length ||
+                        (total != null && end >= total) || (rangedTotal != null && total != rangedTotal)
+                    ) {
+                        throw java.io.IOException("CDN returned a mismatched byte range")
+                    }
+                    if (total != null) rangedTotal = total
+                    responseLength = end - position + 1
+                } else if (rangedTotal != null) {
+                    throw java.io.IOException("CDN stopped returning byte ranges")
+                }
+
                 if (System.currentTimeMillis() - started > SLOW_RANGE_MS && links.size > 1) {
                     RangedStreams.penalise(link)
                 } else {
                     RangedStreams.cleared(link)
                 }
-                chunkRemaining = length
+                chunkRemaining = responseLength
                 chunkOpen = true
                 return
             } catch (e: java.io.IOException) {
@@ -263,6 +282,10 @@ class ChunkedDataSource(
                 bytesRemaining -= read
                 return read
             }
+            if (ranged) {
+                RangedStreams.penalise(links[linkIndex])
+                linkIndex = (linkIndex + 1) % links.size
+            }
             chunkRemaining = 0L
         }
         throw java.io.EOFException("Stream ended early at byte $position with $bytesRemaining bytes remaining")
@@ -317,6 +340,7 @@ class ChunkedDataSource(
 
     private companion object {
         const val TAG = "METH"
+        val CONTENT_RANGE = Regex("""bytes ([0-9]+)-([0-9]+)/([0-9]+|\*)""", RegexOption.IGNORE_CASE)
 
         /** Enough to ride out a truncated range, not enough to hang on a dead one. */
         const val MAX_EMPTY_RANGES = 3

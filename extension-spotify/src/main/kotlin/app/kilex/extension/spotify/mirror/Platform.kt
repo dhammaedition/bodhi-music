@@ -16,6 +16,7 @@ class HttpRequest(
     val url: String,
     val headers: Map<String, String>,
     val body: ByteArray? = null,
+    val maxResponseBytes: Long? = null,
 ) {
     override fun toString() = "$method $url"
 }
