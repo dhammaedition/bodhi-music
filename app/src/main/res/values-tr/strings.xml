@@ -1537,4 +1537,12 @@
         <item quantity="one">%1$s kez çalındı</item>
         <item quantity="other">%1$s kez çalındı</item>
     </plurals>
+    <string name="diagnostics_support">Destek</string>
+    <string name="diagnostics_export">Tanılama verilerini dışa aktar</string>
+    <string name="diagnostics_export_subtitle">Sorun gidermek için bir rapor kaydedin veya paylaşın</string>
+    <string name="diagnostics_export_summary">Rapor; uygulama sürümünü, cihaz modelini, ses ayarlarını, son hata türlerini ve son çökmenin yığın izini içerir. Hesap bilgileri, dinleme geçmişi ve ham günlük iletileri dahil edilmez.</string>
+    <string name="diagnostics_share">Raporu paylaş</string>
+    <string name="diagnostics_save">Raporu kaydet</string>
+    <string name="diagnostics_saved">Tanılama verileri kaydedildi</string>
+    <string name="diagnostics_export_failed">Tanılama verileri dışa aktarılamadı</string>
 </resources>

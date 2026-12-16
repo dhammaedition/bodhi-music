@@ -1551,4 +1551,12 @@
     <plurals name="replay_year_played_times">
         <item quantity="other">Diputar %1$s kali</item>
     </plurals>
+    <string name="diagnostics_support">Dukungan</string>
+    <string name="diagnostics_export">Ekspor diagnostik</string>
+    <string name="diagnostics_export_subtitle">Simpan atau bagikan laporan untuk pemecahan masalah</string>
+    <string name="diagnostics_export_summary">Laporan ini mencakup versi aplikasi, model perangkat, setelan audio, jenis error terbaru, dan stack crash terakhir. Detail akun, riwayat mendengarkan, dan pesan log mentah tidak disertakan.</string>
+    <string name="diagnostics_share">Bagikan laporan</string>
+    <string name="diagnostics_save">Simpan laporan</string>
+    <string name="diagnostics_saved">Diagnostik disimpan</string>
+    <string name="diagnostics_export_failed">Tidak dapat mengekspor diagnostik</string>
 </resources>

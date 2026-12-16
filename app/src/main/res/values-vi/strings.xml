@@ -1491,4 +1491,12 @@
     <plurals name="replay_year_played_times">
         <item quantity="other">Đã phát %1$s lần</item>
     </plurals>
+    <string name="diagnostics_support">Hỗ trợ</string>
+    <string name="diagnostics_export">Xuất dữ liệu chẩn đoán</string>
+    <string name="diagnostics_export_subtitle">Lưu hoặc chia sẻ báo cáo để khắc phục sự cố</string>
+    <string name="diagnostics_export_summary">Báo cáo gồm phiên bản ứng dụng, kiểu thiết bị, cài đặt âm thanh, các loại lỗi gần đây và dấu vết ngăn xếp của lần sự cố gần nhất. Không bao gồm thông tin tài khoản, lịch sử nghe và thông báo nhật ký thô.</string>
+    <string name="diagnostics_share">Chia sẻ báo cáo</string>
+    <string name="diagnostics_save">Lưu báo cáo</string>
+    <string name="diagnostics_saved">Đã lưu dữ liệu chẩn đoán</string>
+    <string name="diagnostics_export_failed">Không thể xuất dữ liệu chẩn đoán</string>
 </resources>

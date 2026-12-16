@@ -1552,4 +1552,12 @@
         <item quantity="one">Reproducida %1$s vez</item>
         <item quantity="other">Reproducida %1$s veces</item>
     </plurals>
+    <string name="diagnostics_support">Ayuda</string>
+    <string name="diagnostics_export">Exportar diagnóstico</string>
+    <string name="diagnostics_export_subtitle">Guarda o comparte un informe para resolver problemas</string>
+    <string name="diagnostics_export_summary">El informe incluye la versión de la app, el modelo del dispositivo, los ajustes de audio, los tipos de error recientes y la traza del último fallo. No incluye datos de la cuenta, el historial de escucha ni los mensajes de registro sin procesar.</string>
+    <string name="diagnostics_share">Compartir informe</string>
+    <string name="diagnostics_save">Guardar informe</string>
+    <string name="diagnostics_saved">Diagnóstico guardado</string>
+    <string name="diagnostics_export_failed">No se pudo exportar el diagnóstico</string>
 </resources>

@@ -1519,4 +1519,12 @@
         <item quantity="one">Ascoltato %1$s volta</item>
         <item quantity="other">Ascoltato %1$s volte</item>
     </plurals>
+    <string name="diagnostics_support">Assistenza</string>
+    <string name="diagnostics_export">Esporta diagnostica</string>
+    <string name="diagnostics_export_subtitle">Salva o condividi un report per la risoluzione dei problemi</string>
+    <string name="diagnostics_export_summary">Il report include la versione dell’app, il modello del dispositivo, le impostazioni audio, i tipi di errore recenti e lo stack dell’ultimo arresto anomalo. Sono esclusi i dati dell’account, la cronologia di ascolto e i messaggi di log non elaborati.</string>
+    <string name="diagnostics_share">Condividi report</string>
+    <string name="diagnostics_save">Salva report</string>
+    <string name="diagnostics_saved">Diagnostica salvata</string>
+    <string name="diagnostics_export_failed">Impossibile esportare la diagnostica</string>
 </resources>

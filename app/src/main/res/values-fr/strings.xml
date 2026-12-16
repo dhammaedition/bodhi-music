@@ -1581,4 +1581,12 @@
         <item quantity="one">Écouté %1$s fois</item>
         <item quantity="other">Écouté %1$s fois</item>
     </plurals>
+    <string name="diagnostics_support">Assistance</string>
+    <string name="diagnostics_export">Exporter le diagnostic</string>
+    <string name="diagnostics_export_subtitle">Enregistrer ou partager un rapport de dépannage</string>
+    <string name="diagnostics_export_summary">Le rapport contient la version de l’application, le modèle de l’appareil, les réglages audio, les types d’erreurs récentes et la trace du dernier plantage. Les informations de compte, l’historique d’écoute et les messages de journal bruts sont exclus.</string>
+    <string name="diagnostics_share">Partager le rapport</string>
+    <string name="diagnostics_save">Enregistrer le rapport</string>
+    <string name="diagnostics_saved">Diagnostic enregistré</string>
+    <string name="diagnostics_export_failed">Impossible d’exporter le diagnostic</string>
 </resources>

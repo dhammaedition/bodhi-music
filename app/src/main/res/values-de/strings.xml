@@ -1580,4 +1580,12 @@
         <item quantity="one">%1$s-mal gespielt</item>
         <item quantity="other">%1$s-mal gespielt</item>
     </plurals>
+    <string name="diagnostics_support">Support</string>
+    <string name="diagnostics_export">Diagnose exportieren</string>
+    <string name="diagnostics_export_subtitle">Bericht zur Fehlersuche speichern oder teilen</string>
+    <string name="diagnostics_export_summary">Der Bericht enthält die App-Version, das Gerätemodell, die Audioeinstellungen, die letzten Fehlertypen und den letzten Absturz-Stacktrace. Kontodaten, Hörverlauf und rohe Protokollmeldungen sind nicht enthalten.</string>
+    <string name="diagnostics_share">Bericht teilen</string>
+    <string name="diagnostics_save">Bericht speichern</string>
+    <string name="diagnostics_saved">Diagnose gespeichert</string>
+    <string name="diagnostics_export_failed">Diagnose konnte nicht exportiert werden</string>
 </resources>

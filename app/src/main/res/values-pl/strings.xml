@@ -1632,4 +1632,12 @@
         <item quantity="many">Odtworzono %1$s razy</item>
         <item quantity="other">Odtworzono %1$s razy</item>
     </plurals>
+    <string name="diagnostics_support">Pomoc</string>
+    <string name="diagnostics_export">Eksportuj diagnostykę</string>
+    <string name="diagnostics_export_subtitle">Zapisz lub udostępnij raport do rozwiązywania problemów</string>
+    <string name="diagnostics_export_summary">Raport zawiera wersję aplikacji, model urządzenia, ustawienia dźwięku, typy ostatnich błędów i ślad stosu ostatniej awarii. Nie zawiera danych konta, historii słuchania ani surowych komunikatów dziennika.</string>
+    <string name="diagnostics_share">Udostępnij raport</string>
+    <string name="diagnostics_save">Zapisz raport</string>
+    <string name="diagnostics_saved">Zapisano diagnostykę</string>
+    <string name="diagnostics_export_failed">Nie udało się wyeksportować diagnostyki</string>
 </resources>

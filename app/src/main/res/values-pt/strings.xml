@@ -1585,4 +1585,12 @@
         <item quantity="one">Tocada %1$s vez</item>
         <item quantity="other">Tocada %1$s vezes</item>
     </plurals>
+    <string name="diagnostics_support">Suporte</string>
+    <string name="diagnostics_export">Exportar diagnóstico</string>
+    <string name="diagnostics_export_subtitle">Salve ou compartilhe um relatório para solucionar problemas</string>
+    <string name="diagnostics_export_summary">O relatório inclui a versão do app, o modelo do aparelho, as configurações de áudio, os tipos de erro recentes e o rastreamento da última falha. Dados da conta, histórico de reprodução e mensagens brutas de registro não são incluídos.</string>
+    <string name="diagnostics_share">Compartilhar relatório</string>
+    <string name="diagnostics_save">Salvar relatório</string>
+    <string name="diagnostics_saved">Diagnóstico salvo</string>
+    <string name="diagnostics_export_failed">Não foi possível exportar o diagnóstico</string>
 </resources>
