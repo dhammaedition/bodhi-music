@@ -1,6 +1,6 @@
 # Execution state
 
-- Delivery branch: main. Repair branch: repair/meth-stability. Baseline: d2bd120. Collaborator patches are ancestors.
-- Latest implementation: 9de4ea3. The repair covers fragment-aware Spotify streaming, the portrait artwork switch, background artwork processing, network reconnect recovery and AutoMix tempo ownership.
-- Verification: the preceding Android debug and KXT checkpoint passed. The user requested code only and will run the remaining tests manually. The local release rerun was stopped on that instruction. See VERIFICATION.md.
-- Open: verify authenticated Spotify playback past the reported stall, the device artwork transition, long Automix, reconnect, listen sync and measured battery/jank. Continue the Settings, persistence, native and Kotlin source review using TASKS.md and AUDIT.md. No device is attached.
+- Delivery branch: main. Repair branch: repair/meth-stability. Baseline: d2bd120.
+- Latest implementation: fbf11ba. This batch protects backup/queue persistence, removes live AutoMix scratch allocation, closes cancelled native sessions, improves Settings accessibility and drops stale Spotify auth results.
+- Source review and Git diff checks complete for this batch. The user owns build and runtime testing. The last Android debug and KXT checkpoint predates the current source changes. See VERIFICATION.md.
+- Open: compare battery and frame timing on a device, reproduce long AutoMix and the Spotify stall, verify sign-out and restore during in-flight work, and finish the remaining screen/source-set audit in TASKS.md and AUDIT.md.
