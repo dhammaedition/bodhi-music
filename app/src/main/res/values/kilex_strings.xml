@@ -1,11 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- Kilex Music's own labels: extensions and the both-services parts of the app. -->
 <resources>
-    <string name="kilex_home_jump_back_in">Jump back in</string>
     <string name="kilex_share_finding_covers">Looking for this song\'s animated covers…</string>
     <string name="kilex_share_covers_hint">Apple and Spotify play the song\'s animated cover behind the words.</string>
     <string name="kilex_share_no_covers">This song has no animated cover, so the video uses the player\'s colours.</string>
-    <string name="kilex_search_youtube_music" translatable="false">YouTube Music</string>
     <string name="kilex_search_extension_none">Add and connect an extension in Settings to search it.</string>
     <string name="kilex_search_extension_failed">%1$s didn\'t answer. Try again.</string>
     <string name="kilex_extension_home_failed">Couldn\'t load your extension\'s rows. Pull down to try again.</string>
@@ -14,21 +12,18 @@
     <string name="kilex_extension_fallback_name">Extensions</string>
     <string name="kilex_extensions">Extensions</string>
     <string name="kilex_extensions_subtitle">Add features like Spotify from a file</string>
-    <string name="kilex_extensions_added_header">Added</string>
     <string name="kilex_extensions_footer">An extension adds things to METH, like your Spotify mixes on Home and your Spotify playlists in the Library. Remove it and they go.</string>
     <string name="kilex_extensions_safety">Only extension files made for METH can be added: each one is checked before it runs.</string>
     <string name="kilex_extension_add">Add extension</string>
     <string name="kilex_extension_adding">Adding…</string>
     <string name="kilex_extension_add_subtitle">Choose a .kxt file</string>
     <string name="kilex_extension_added">%1$s added</string>
-    <string name="kilex_extension_ready">Ready · version %1$s</string>
     <string name="kilex_extension_not_ready">Not connected yet</string>
     <string name="kilex_extension_remove">Remove</string>
     <string name="kilex_extension_remove_title">Remove %1$s?</string>
     <string name="kilex_extension_remove_body">Its rows on Home and its playlists in the Library will go. You can add it again any time.</string>
     <string name="kilex_song_opened_in_spotify">Not on YouTube Music — playing it in Spotify</string>
     <string name="kilex_song_not_on_youtube">This song isn\'t on YouTube Music, so it can\'t play yet</string>
-    <string name="kilex_finding_song">Finding this song…</string>
 
     <string name="kilex_customise_home">Customise Home</string>
     <string name="kilex_customise_home_sub">Home\'s rows, their order, and the ones hidden</string>
@@ -36,7 +31,6 @@
     <string name="kilex_home_both">Both</string>
     <string name="kilex_home_connect_extension">Install and connect an extension to add its rows here.</string>
     <string name="kilex_home_rows">Rows</string>
-    <string name="kilex_story_playing_next">%1$s plays next</string>
     <string name="kilex_home_on_home">On Home</string>
     <string name="kilex_home_mood_chips">Mood chips</string>
     <string name="kilex_home_recents">Recents</string>
@@ -47,7 +41,6 @@
     <string name="kilex_home_find_mood">Find your mood</string>
     <string name="kilex_home_videos">Music videos</string>
     <string name="kilex_home_rows_hint">Hold and drag to move a row. Tap the eye to hide or show it.</string>
-    <string name="kilex_home_rows_loading">Loading your rows…</string>
     <string name="kilex_home_rows_empty">Rows appear here once Home has loaded.</string>
     <string name="kilex_home_row_hidden">Hidden</string>
     <string name="kilex_home_hide_row">Hide %1$s</string>
@@ -71,23 +64,18 @@
     <string name="kilex_spotify_failed">Spotify didn\'t take that. Try again in a moment</string>
     <string name="kilex_spotify_kept">Saved. It goes to Spotify when you\'re back online</string>
     <string name="kilex_spotify_playlist_made">%1$s made on Spotify</string>
-    <string name="kilex_new_playlist_where">Make it on</string>
     <string name="kilex_saved_to_spotify_account">Saved to your Spotify account</string>
     <string name="kilex_like_not_on_spotify">Not on Spotify, so it\'s liked on YouTube Music</string>
-    <string name="kilex_added_to_spotify_playlist">Added to %1$s on Spotify</string>
     <!-- Kilex DJ -->
     <string name="kilex_dj_name">METH DJ</string>
     <string name="meth_beta">Beta</string>
     <string name="meth_new">New</string>
     <string name="meth_import">Import</string>
-    <string name="meth_collab_playlist">Collaborative playlist</string>
     <string name="meth_blend">Blend</string>
-    <string name="meth_saved_to">Saved to %1$s</string>
     <string name="meth_import_spotify_link">From a Spotify link</string>
     <string name="meth_import_csv">From a CSV file</string>
     <string name="meth_playlist_name">Playlist name</string>
     <string name="meth_create">Create</string>
-    <string name="meth_collab_sub">Friends add songs with your link</string>
     <string name="meth_blend_sub_spotify">Your taste and a friend\'s in one playlist. Spotify makes it when they join</string>
     <string name="meth_import_spotify_sub">Paste a playlist link. It\'s matched on YouTube Music</string>
     <string name="meth_import_csv_sub">A file from Exportify, TuneMyMusic or a spreadsheet: song, artist</string>
@@ -167,7 +155,6 @@
     <string name="meth_footer">METH %1$s · pre-release</string>
     <!-- Meth: New sheet, Mix builder, Taste match, collaborate -->
     <string name="meth_row_playlist">Playlist</string>
-    <string name="meth_row_playlist_sub">Songs, videos and podcasts you pick</string>
     <string name="meth_row_mix">Mix</string>
     <string name="meth_row_mix_sub">Pick artists, METH makes a mix</string>
     <string name="meth_taste_match">Taste match</string>
@@ -240,8 +227,6 @@
     <string name="meth_removed">Removed</string>
     <string name="meth_change_cover">Change cover</string>
     <string name="meth_edit_details">Edit details</string>
-    <string name="meth_suggest_youtube">YouTube Music</string>
-    <string name="meth_suggest_spotify">Spotify</string>
     <string name="meth_suggest_refresh">Refresh</string>
     <string name="meth_suggest_none">No suggestions right now. Try Refresh or the other service.</string>
     <string name="meth_save">Save</string>
@@ -254,14 +239,12 @@
     <string name="meth_lossless_title">Lossless with Monochrome</string>
     <string name="meth_lossless_ready">Ready · FLAC, CD quality or better</string>
     <string name="meth_lossless_down">Monochrome isn\'t answering · YouTube Music plays for now</string>
-    <string name="meth_lossless_off">Off · switch Monochrome on in the list below</string>
     <string name="meth_lossless_wifi">On Wi-Fi</string>
     <string name="meth_lossless_cellular">On mobile data</string>
     <string name="meth_lossless_downloads">Downloads</string>
     <string name="meth_lossless_footer">Lossless plays the FLAC file when Monochrome has the song; YouTube Music plays the rest. A FLAC song is about 30 to 40 MB, so pick High on mobile data to save data. The player\'s quality line shows FLAC when it is playing.</string>
     <string name="meth_dont_play_artist">Don\'t play this artist</string>
     <string name="meth_play_artist_again">Play this artist again</string>
-    <string name="meth_artist_skipped">Skipped %1$s (you chose not to play this artist)</string>
     <string name="meth_sound_title">Speed &amp; pitch</string>
     <string name="meth_sound_subtitle">For this song · slowed, sped up, reverb</string>
     <string name="meth_sound_normal">Normal</string>
@@ -308,7 +291,6 @@
     <string name="meth_pipe_lossless">Lossless</string>
     <string name="meth_pipe_lossy">Compressed (not lossless)</string>
     <string name="meth_pipe_open_full">Full audio pipeline</string>
-    <string name="meth_mono_manage">Manage ›</string>
     <string name="meth_lossless_off_now">Off · turn on to play FLAC when Monochrome has the song</string>
     <string name="meth_mono_manage_row">Manage servers</string>
     <string name="meth_customise_library">Library</string>
@@ -455,14 +437,11 @@
         <item quantity="one">%1$d song · %2$s</item>
         <item quantity="other">%1$d songs · %2$s</item>
     </plurals>
-    <string name="meth_plays">%1$s plays</string>
-    <string name="meth_billions_club">Billions Club</string>
     <string name="meth_go_to_radio">Go to radio</string>
     <string name="meth_go_to_service_artist">Go to artist on %1$s</string>
     <string name="meth_copy_link">Copy link</string>
     <string name="meth_link_copied">Link copied</string>
     <string name="meth_radio_failed">%1$s has no radio for this</string>
-    <string name="meth_profiles">Profiles</string>
     <string name="meth_profile">Profile</string>
     <string name="meth_profile_on">On %1$s</string>
     <string name="meth_plays_short">%1$s plays</string>
@@ -470,17 +449,12 @@
     <string name="meth_following">Following</string>
     <string name="meth_public_playlists">Public playlists</string>
     <string name="meth_follow">Follow</string>
-    <string name="meth_unfollow">Following</string>
     <string name="meth_block">Block</string>
     <string name="meth_unblock">Unblock</string>
     <string name="meth_blocked">Blocked</string>
-    <string name="meth_source_profile">%1$s profile</string>
     <string name="meth_your_profile">Your profile</string>
-    <string name="meth_hide_meanings">Hide song meanings</string>
     <string name="meth_hide_meanings_subtitle">Genius explanations in Song story and on lyric lines</string>
-    <string name="meth_settings_subtitle">Sources, sound, extensions and more</string>
     <string name="meth_top_artists_month">Top artists this month</string>
-    <string name="meth_top_songs_month">Top songs this month</string>
     <string name="meth_profile_failed">Couldn\'t load this profile</string>
     <string name="meth_extensions_auto_update">Update automatically</string>
     <string name="meth_extensions_auto_update_subtitle">Gets newer versions once a day. Tap to check now.</string>
@@ -511,7 +485,6 @@
     <string name="meth_set_p_backup">Replay and backup</string>
     <string name="meth_set_p_look">Look</string>
     <string name="meth_set_g_theme_colour">Theme and colour</string>
-    <string name="meth_set_p_speed">Speed and battery</string>
     <string name="meth_set_g_quality">Quality</string>
     <string name="meth_set_g_effects">Sound effects</string>
     <string name="meth_set_g_dac">USB DAC</string>
@@ -545,8 +518,6 @@
     <string name="meth_set_s_connected">Discord, Last.fm and your watch</string>
     <string name="meth_set_s_discord_on">Showing on Discord</string>
     <string name="meth_set_s_backup">Replay, Google Drive and backup files</string>
-    <string name="meth_set_s_speed">Glass, blur and animation</string>
-    <string name="meth_set_s_speed_high">High performance on</string>
     <string name="meth_set_s_beta">Sing and METH DJ</string>
     <string name="meth_set_volume_bar">Volume bar</string>
     <string name="meth_set_volume_bar_sub">The volume slider on the main player</string>
@@ -611,7 +582,6 @@
     <string name="meth_drive_more_sub">Your other phones on this Drive, and bringing a backup back</string>
     <string name="meth_show">Show</string>
     <string name="meth_hide">Hide</string>
-    <string name="meth_watch_next_step">Done, next step</string>
     <string name="meth_lt_more">More: your own server</string>
     <string name="meth_lead_sound">How your music sounds</string>
     <string name="meth_lead_playback">Between songs and in the queue</string>
@@ -623,7 +593,6 @@
     <string name="meth_lead_connected">Discord, your watch and other apps</string>
     <string name="meth_lead_backup">Your year in music, kept safe</string>
     <string name="meth_lead_look">Colours, fonts, effects and smoothness</string>
-    <string name="meth_lead_speed">One tap sets it all</string>
     <string name="meth_lead_beta">New things still being finished</string>
     <string name="meth_hero_sound">Now: %1$s on Wi-Fi, %2$s on mobile data</string>
     <string name="meth_hero_playback_automix">Automix blends each song into the next like a DJ</string>
@@ -654,7 +623,6 @@
     <string name="meth_sp_gives_extension">Spotify extension</string>
     <string name="meth_sp_gives_canvas">Canvas videos</string>
     <string name="meth_sp_gives_listens">Sending what you play</string>
-    <string name="meth_watch_step_of">Step %1$d of %2$d</string>
     <string name="meth_accent_title">Accent colour</string>
     <string name="meth_accent_sub">Toggles, picked choices and highlights in Settings</string>
     <string name="meth_accent_blue">Blue</string>
@@ -664,7 +632,6 @@
     <string name="meth_accent_amber">Amber</string>
     <string name="meth_accent_pink">Pink</string>
     <string name="meth_accent_white">White</string>
-    <string name="meth_accent_song">Song</string>
     <string name="meth_canvas_row_sub">Moving videos behind songs, from your Spotify sign-in</string>
     <string name="meth_short_who">Who does what</string>
     <string name="meth_short_who_sub">Home: %1$s</string>
@@ -731,14 +698,6 @@
     <string name="meth_welcome_get_started">Get started</string>
     <string name="meth_welcome_backup">I have a backup</string>
     <string name="meth_welcome_backup_failed">Couldn\'t open that backup. %1$s</string>
-    <string name="meth_welcome_skip">Skip</string>
-    <string name="meth_welcome_next">Next</string>
-    <string name="meth_welcome_all_title">All your music, one app.</string>
-    <string name="meth_welcome_all_body">YouTube Music and the services you add, side by side.</string>
-    <string name="meth_welcome_sing_title">Sing along.</string>
-    <string name="meth_welcome_sing_body">Lyrics move with the song, line by line.</string>
-    <string name="meth_welcome_know_title">Know the song.</string>
-    <string name="meth_welcome_know_body">Tap the title to see what it\'s about, line by line.</string>
     <string name="meth_welcome_name_title">What\'s your name?</string>
     <string name="meth_welcome_name_body">Stays on your phone.</string>
     <string name="meth_welcome_name_hint">Your name</string>
@@ -762,12 +721,6 @@
     <string name="meth_welcome_ext_add">Add extension file</string>
     <string name="meth_welcome_ext_continue">Continue with %1$s</string>
     <string name="meth_welcome_later">Later</string>
-    <string name="meth_welcome_done">All set, %1$s.</string>
-    <string name="meth_welcome_done_plain">All set.</string>
-    <string name="meth_welcome_done_youtube">YouTube Music library</string>
-    <string name="meth_welcome_done_ext">%1$s playlists</string>
-    <string name="meth_welcome_done_lyrics">Synced lyrics</string>
-    <string name="meth_welcome_home">Take me home</string>
     <!-- METH: the new menus (sheet and hold popup) -->
     <string name="meth_go_to_album">Go to album</string>
     <string name="meth_go_to_artist">Go to artist</string>
@@ -796,7 +749,6 @@
     <string name="meth_stream_over_downloads_sub">Downloaded songs stream in the best quality while you are online. Offline, the download plays.</string>
     <string name="meth_cust_cancel">Cancel changes</string>
     <string name="meth_new_create">Create</string>
-    <string name="meth_new_together">With friends</string>
     <string name="meth_privacy_private_note">Only you can see it.</string>
     <string name="meth_privacy_unlisted_note">Anyone with the link can see it.</string>
     <string name="meth_privacy_public_note">Anyone can find it and see it.</string>
@@ -829,7 +781,6 @@
     <string name="meth_sent_listens_clear">Clear list</string>
     <string name="meth_set_output_caption">Where it plays</string>
     <string name="meth_set_output_caption_sub">The output button and the line under the controls (This phone, your headphones). Off hides both.</string>
-    <string name="meth_icon_black">Black</string>
     <string name="meth_icon_classic">Classic</string>
     <string name="meth_icon_grey">Grey</string>
     <string name="meth_icon_white">White</string>
@@ -846,18 +797,10 @@
     <string name="meth_match_none">Nothing found. Try other words.</string>
     <string name="meth_set_shuffle_repeat">Shuffle and repeat on player</string>
     <string name="meth_set_shuffle_repeat_sub">Beside the skip buttons, so they are easy to find. They stay under the queue too.</string>
-    <string name="meth_edit_transition">Edit transition</string>
-    <string name="meth_edit_transition_needs_automix">Turn on AutoMix and play a list. Then you can shape the change from this song into the next one.</string>
-    <string name="meth_edit_transition_note">Saved for these two songs. Whenever they play one after the other, AutoMix uses your transition.</string>
     <string name="meth_effect_fade">Fade</string>
     <string name="meth_effect_filter">Filter</string>
     <string name="meth_effect_echo">Echo</string>
     <string name="meth_effect_cut">Cut</string>
-    <string name="meth_transition_out">This song starts to leave at</string>
-    <string name="meth_transition_length">Mix length</string>
-    <string name="meth_transition_in">Next song comes in at</string>
-    <string name="meth_transition_save">Save transition</string>
-    <string name="meth_transition_reset">Use AutoMix\'s own</string>
     <!-- METH: AutoMix page and Transition editor (2026-12-03) -->
     <string name="meth_automix">AutoMix</string>
     <string name="meth_automix_lead">Songs blend into each other like a DJ set. Tap a mix to shape it yourself.</string>
@@ -952,24 +895,14 @@
     <string name="meth_artist_pages_follow">Song\'s service</string>
     <string name="meth_artist_pages_follow_sub">The service the song came from</string>
     <string name="meth_edit_song">Edit song</string>
-    <string name="meth_edit_cover">Cover</string>
     <string name="meth_edit_cover_phone">From phone</string>
-    <string name="meth_edit_section_details">Details</string>
-    <string name="meth_edit_title">Title</string>
-    <string name="meth_edit_artist">Artist</string>
     <string name="meth_edit_album">Album</string>
     <string name="meth_edit_year">Year</string>
-    <string name="meth_edit_lyrics_load">Load lyrics from a file</string>
     <string name="meth_edit_lyrics_loaded">Your lyrics are loaded</string>
-    <string name="meth_edit_lyrics_sub">An .lrc file keeps the timing. A .txt file shows plain lines.</string>
     <string name="meth_edit_remove">Remove</string>
-    <string name="meth_edit_no_video">No video</string>
     <string name="meth_edit_no_video_sub">This song never shows a video on the player</string>
-    <string name="meth_edit_audio">Pick the audio</string>
     <string name="meth_edit_audio_sub">Wrong song playing? Pick the right one. The length helps you find it.</string>
-    <string name="meth_edit_audio_original">The audio METH found</string>
     <string name="meth_edit_reset">Reset all</string>
-    <string name="meth_edit_saving">Saving…</string>
     <string name="meth_edit_cover_current">Current</string>
     <string name="meth_edit_cover_yours">Your picture</string>
     <string name="meth_edit_song_name">Song name</string>
