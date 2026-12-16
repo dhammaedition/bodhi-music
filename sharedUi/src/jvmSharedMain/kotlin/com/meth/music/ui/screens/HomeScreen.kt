@@ -1,5 +1,6 @@
 package com.meth.music.ui.screens
 
+import com.meth.music.ui.rememberIsForeground
 import com.meth.music.ui.components.trackArtSize
 import com.meth.music.ui.components.contextClick
 import com.meth.music.ui.AppUi
@@ -324,20 +325,36 @@ fun HomeScreen(
     }
 
     if (onLoadMore != null && state is UiState.Success) {
-        val loadMore by rememberUpdatedState(onLoadMore)
-        // Re-checked on every layout change, rather than on the rising edge of
-        // "the tail is in view". A page that appends only a shelf or two leaves
-        // the list still near its end, so an edge-triggered effect would never
-        // fire a second time: the feed dead-ended at the bottom with no
-        // skeleton and no request in flight to explain it. Restarting on
-        // [loadingMore] re-checks the moment a page settles, so the next one is
-        // asked for while the tail is still on screen to show it loading.
-        LaunchedEffect(listState, loadingMore) {
-            snapshotFlow {
-                val layout = listState.layoutInfo
-                (layout.visibleItemsInfo.lastOrNull()?.index ?: -1) to layout.totalItemsCount
-            }.collect { (lastVisible, total) ->
-                if (!loadingMore && total > 0 && lastVisible >= total - 3) loadMore()
+        LoadMoreNearTail(listState, state, loadingMore, threshold = 3, onLoadMore = onLoadMore)
+    }
+}
+
+/** Requests once per visible page, with a retry available after scrolling away from its tail. */
+@Composable
+internal fun LoadMoreNearTail(
+    listState: LazyListState,
+    page: Any,
+    loading: Boolean,
+    threshold: Int,
+    onLoadMore: () -> Unit,
+) {
+    val loadMore by rememberUpdatedState(onLoadMore)
+    val pending by rememberUpdatedState(loading)
+    val foreground = rememberIsForeground()
+    LaunchedEffect(listState, page, threshold, foreground) {
+        if (!foreground) return@LaunchedEffect
+        var requested = false
+        snapshotFlow {
+            val layout = listState.layoutInfo
+            val last = layout.visibleItemsInfo.lastOrNull()?.index ?: -1
+            val nearTail = layout.totalItemsCount > 0 && last >= layout.totalItemsCount - threshold
+            Triple(pending, nearTail, listState.isScrollInProgress)
+        }.collect { (busy, nearTail, scrolling) ->
+            if (busy) return@collect
+            if (!nearTail && scrolling) requested = false
+            if (nearTail && !requested) {
+                requested = true
+                loadMore()
             }
         }
     }

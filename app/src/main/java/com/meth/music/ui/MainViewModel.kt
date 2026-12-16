@@ -4621,17 +4621,21 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         if (_searchLoadingMore.value) return
         _searchLoadingMore.value = true
         viewModelScope.launch {
-            val next = YtMusicRepository.searchContinuation(token, session.filter)
-            val stillCurrent = searchSession == session && session.requestId == newestRequestId.get()
-            if (stillCurrent) {
+            try {
+                val next = YtMusicRepository.searchContinuation(token, session.filter)
+                if (searchSession != session || session.requestId != newestRequestId.get()) return@launch
                 next.onSuccess { page ->
                     val current = (_results.value as? UiState.Success)?.data.orEmpty()
                     val merged = (current + page.rows).distinctBy(::searchResultKey)
-                    searchCache.put(session.key, SearchCacheEntry(merged, page.continuation))
-                    searchSession = session.copy(continuation = page.continuation)
+                    val continuation = page.continuation?.takeUnless { it == token }
+                    searchCache.put(session.key, SearchCacheEntry(merged, continuation))
+                    searchSession = session.copy(continuation = continuation)
                     _results.value = UiState.Success(merged)
                 }
-                _searchLoadingMore.value = false
+            } finally {
+                if (searchSession?.requestId == session.requestId && session.requestId == newestRequestId.get()) {
+                    _searchLoadingMore.value = false
+                }
             }
         }
     }
