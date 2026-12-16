@@ -12,6 +12,7 @@ import kotlinx.serialization.json.Json
 import java.nio.charset.StandardCharsets
 import java.util.concurrent.Executor
 import java.util.concurrent.Executors
+import kotlin.random.Random
 
 /**
  * Durable state for the logical bounded CONTEXT queue.
@@ -40,6 +41,8 @@ object BoundedContextPersistence {
     )
 
     private lateinit var prefs: SharedPreferences
+    /** Progress only, so a position sample never rewrites the whole context list. */
+    private lateinit var progress: SharedPreferences
     private val json = Json {
         ignoreUnknownKeys = true
         encodeDefaults = true
@@ -49,12 +52,14 @@ object BoundedContextPersistence {
     @Synchronized
     fun init(context: Context) {
         prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+        progress = context.getSharedPreferences(PROGRESS_PREFS_NAME, Context.MODE_PRIVATE)
     }
 
     /** Test-only dependency injection; production uses [init]. */
     @Synchronized
-    internal fun initForTesting(testPrefs: SharedPreferences) {
+    internal fun initForTesting(testPrefs: SharedPreferences, testProgress: SharedPreferences) {
         prefs = testPrefs
+        progress = testProgress
         writer = Executor { it.run() }
     }
 
@@ -112,6 +117,7 @@ object BoundedContextPersistence {
             .putString(KEY_STATE, encoded)
             .putString(KEY_CURRENT_ENTRY_ID, state.entries.getOrNull(state.currentIndex)?.song?.queueEntryId)
             .putLong(KEY_POSITION, state.positionMs.coerceAtLeast(0L))
+            .putLong(KEY_REVISION, Random.nextLong())
 
     /**
      * Update only the cheap progress scalars for the entry that was persisted.
@@ -125,7 +131,9 @@ object BoundedContextPersistence {
     fun savePlaybackState(currentEntryId: String?, positionMs: Long) {
         if (currentEntryId.isNullOrBlank() || !prefs.contains(KEY_STATE)) return
         if (runCatching { prefs.getString(KEY_CURRENT_ENTRY_ID, null) }.getOrNull() != currentEntryId) return
-        prefs.edit()
+        progress.edit()
+            .putLong(KEY_REVISION, prefs.getLong(KEY_REVISION, 0L))
+            .putString(KEY_CURRENT_ENTRY_ID, currentEntryId)
             .putLong(KEY_POSITION, positionMs.coerceAtLeast(0L))
             .apply()
     }
@@ -138,8 +146,13 @@ object BoundedContextPersistence {
         val currentEntryId = state.entries[state.currentIndex].song.queueEntryId
         val scalarEntryId = runCatching { prefs.getString(KEY_CURRENT_ENTRY_ID, null) }.getOrNull()
         if (currentEntryId != scalarEntryId) return state
-        val positionMs = runCatching { prefs.getLong(KEY_POSITION, state.positionMs) }.getOrNull()
-            ?: return state
+        val positionMs = runCatching {
+            // Sampled progress wins only when it was taken against this snapshot.
+            val sampled = progress.contains(KEY_REVISION) &&
+                progress.getLong(KEY_REVISION, 0L) == prefs.getLong(KEY_REVISION, 0L) &&
+                progress.getString(KEY_CURRENT_ENTRY_ID, null) == currentEntryId
+            (if (sampled) progress else prefs).getLong(KEY_POSITION, state.positionMs)
+        }.getOrNull() ?: return state
         return state.copy(positionMs = positionMs.coerceAtLeast(0L))
     }
 
@@ -148,6 +161,7 @@ object BoundedContextPersistence {
         generation += 1
         pending = null
         prefs.edit().clear().apply()
+        progress.edit().clear().apply()
     }
 
     @Synchronized
@@ -155,6 +169,7 @@ object BoundedContextPersistence {
         generation += 1
         pending = null
         prefs.edit().clear().commit()
+        progress.edit().clear().commit()
     }
 
     /** Visible to JVM tests; the Android wrapper above remains the only writer. */
@@ -661,6 +676,8 @@ object BoundedContextPersistence {
     private const val MAX_HISTORY = 25
     private const val MAX_CONTEXT_UPCOMING = 25
     private const val PREFS_NAME = "bitchord_bounded_context"
+    private const val PROGRESS_PREFS_NAME = "bitchord_bounded_context_position"
+    private const val KEY_REVISION = "revision"
     private const val KEY_STATE = "state"
     private const val KEY_CURRENT_ENTRY_ID = "current_entry_id"
     private const val KEY_POSITION = "position"
