@@ -33,9 +33,7 @@ internal object OkHttpEngineHttp : Http {
         com.meth.music.data.Http.client.newCall(builder.build()).execute().use { r ->
             val responseBody = r.body
             val maxBytes = request.maxResponseBytes
-            val bytes = if (responseBody == null) {
-                ByteArray(0)
-            } else if (maxBytes == null) {
+            val bytes = if (maxBytes == null) {
                 responseBody.bytes()
             } else {
                 val source = responseBody.source()

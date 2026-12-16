@@ -136,7 +136,19 @@ class ChunkedDataSource(
         rangedTotal = null
         rangeBytes = minOf(chunkBytes, RANGED_CHUNK_BYTES)
         bytesRemaining = if (dataSpec.length == C.LENGTH_UNSET.toLong()) Long.MAX_VALUE else dataSpec.length
-        openChunk()
+        try {
+            openChunk()
+        } catch (failure: HttpDataSource.InvalidResponseCodeException) {
+            val range = failure.headerFields.entries
+                .firstOrNull { it.key.equals("Content-Range", ignoreCase = true) }
+                ?.value?.firstOrNull()
+            val end = range?.let { END_OF_FILE_RANGE.matchEntire(it.trim()) }
+                ?.groupValues?.get(1)?.toLongOrNull()
+            // A range at the known file end is expected when Media3 probes for EOF.
+            if (failure.responseCode != 416 || end != dataSpec.position) throw failure
+            bytesRemaining = 0L
+            return 0L
+        }
         val total = rangedTotal
         if (total == null) {
             // No size given: read the rest as one request, as before.
@@ -340,6 +352,7 @@ class ChunkedDataSource(
 
     private companion object {
         const val TAG = "METH"
+        val END_OF_FILE_RANGE = Regex("""bytes \*/([0-9]+)""", RegexOption.IGNORE_CASE)
         val CONTENT_RANGE = Regex("""bytes ([0-9]+)-([0-9]+)/([0-9]+|\*)""", RegexOption.IGNORE_CASE)
 
         /** Enough to ride out a truncated range, not enough to hang on a dead one. */
