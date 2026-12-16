@@ -37,14 +37,13 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.BlurredEdgeTreatment
-import androidx.compose.ui.draw.blur
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.scale
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -52,10 +51,13 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import coil3.compose.AsyncImage
 import com.meth.music.R
 import com.meth.music.data.listentogether.ListenTogether
 import com.meth.music.data.listentogether.PartyPreview
+import com.meth.music.data.settings.AppSettings
+import com.meth.music.ui.rememberIsForeground
 import com.meth.music.ui.components.PillTextField
 import com.meth.music.ui.components.QrCode
 
@@ -106,56 +108,39 @@ internal fun GlowingAvatar(
     size: Dp = 104.dp,
     glow: Color = MaterialTheme.colorScheme.primary,
 ) {
-    val breathe = rememberInfiniteTransition(label = "partyGlow")
-    val spread by breathe.animateFloat(
+    val reduceMotion by AppSettings.reduceAnimation.collectAsStateWithLifecycle()
+    val breathe = if (rememberIsForeground() && !reduceMotion) {
+        rememberInfiniteTransition(label = "partyGlow")
+    } else null
+    val spread = breathe?.animateFloat(
         initialValue = 0.92f,
         targetValue = 1.14f,
-        animationSpec = infiniteRepeatable(
-            animation = tween(2_600, easing = FastOutSlowInEasing),
-            repeatMode = RepeatMode.Reverse,
-        ),
+        animationSpec = infiniteRepeatable(tween(2_600, easing = FastOutSlowInEasing), RepeatMode.Reverse),
         label = "partyGlowSpread",
     )
-    val intensity by breathe.animateFloat(
+    val intensity = breathe?.animateFloat(
         initialValue = 0.35f,
         targetValue = 0.6f,
-        animationSpec = infiniteRepeatable(
-            // Deliberately not the spread's period: equal periods make the
-            // brightest frame always the widest one, which reads as one object
-            // throbbing instead of light moving.
-            animation = tween(3_400, easing = FastOutSlowInEasing),
-            repeatMode = RepeatMode.Reverse,
-        ),
+        animationSpec = infiniteRepeatable(tween(3_400, easing = FastOutSlowInEasing), RepeatMode.Reverse),
         label = "partyGlowIntensity",
     )
-
+    val gradient = remember(glow) {
+        Brush.radialGradient(listOf(glow, glow.copy(alpha = 0.35f), Color.Transparent))
+    }
     Box(
         modifier = modifier.size(size * 2.1f),
         contentAlignment = Alignment.Center,
     ) {
         Box(
-            modifier = Modifier
+            Modifier
                 .size(size * 1.75f)
-                .scale(spread)
-                // Blurred as well as faded to transparent: a radial gradient
-                // alone bands visibly on the dark background at this size.
-                //
-                // Unbounded, which is the whole point: the default edge
-                // treatment clips the blur to the layout rectangle, so a glow
-                // that grows past its own box gets a straight edge sliced
-                // across it — a round light inside a visible square, breathing
-                // in and out of its own corners.
-                .blur(28.dp, BlurredEdgeTreatment.Unbounded)
-                .background(
-                    brush = Brush.radialGradient(
-                        colors = listOf(
-                            glow.copy(alpha = intensity),
-                            glow.copy(alpha = intensity * 0.35f),
-                            Color.Transparent,
-                        ),
-                    ),
-                    shape = CircleShape,
-                ),
+                .graphicsLayer {
+                    val scale = spread?.value ?: 1f
+                    scaleX = scale
+                    scaleY = scale
+                    alpha = intensity?.value ?: 0.45f
+                }
+                .background(gradient, CircleShape),
         )
         if (url != null) {
             AsyncImage(

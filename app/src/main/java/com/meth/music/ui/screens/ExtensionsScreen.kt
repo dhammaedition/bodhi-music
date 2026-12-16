@@ -45,6 +45,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.meth.music.ui.rememberIsForeground
 import com.meth.music.R
 import com.meth.music.extension.ExtensionHost
 import com.meth.music.extension.InstalledExtension
@@ -186,12 +187,17 @@ private fun SendListensRows(extension: InstalledExtension) {
     val on by com.meth.music.data.settings.AppSettings.sendListens.collectAsStateWithLifecycle()
     val wifiOnly by com.meth.music.data.settings.AppSettings.sendListensWifiOnly.collectAsStateWithLifecycle()
     var status by remember { mutableStateOf<String?>(null) }
-    LaunchedEffect(on) {
-        while (on) {
+    val foreground = rememberIsForeground()
+    LaunchedEffect(on, foreground, extension.id, extension.connected) {
+        if (!on || !extension.connected) {
+            status = null
+            return@LaunchedEffect
+        }
+        if (!foreground) return@LaunchedEffect
+        while (true) {
             status = com.meth.music.extension.ExtensionCalls.listenStatus(extension)
             kotlinx.coroutines.delay(2_000)
         }
-        status = null
     }
     SettingsRow(
         icon = SfIcons.Radio,

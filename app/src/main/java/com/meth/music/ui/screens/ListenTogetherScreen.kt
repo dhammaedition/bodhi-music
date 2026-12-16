@@ -1,6 +1,8 @@
 package com.meth.music.ui.screens
 
 import androidx.compose.runtime.saveable.rememberSaveable
+import com.meth.music.data.settings.AppSettings
+import com.meth.music.ui.rememberIsForeground
 import com.meth.music.ui.icons.SfIcons
 import android.content.Intent
 import android.text.format.DateFormat
@@ -68,6 +70,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.layout.ContentScale
@@ -819,23 +822,23 @@ private fun CodeCell(
         } else if (active) {
             // A caret, and only in the empty cell being typed into — once there
             // is a character to show, the character already answers "where am I".
-            val blink = rememberInfiniteTransition(label = "party code caret")
-            val alpha by blink.animateFloat(
-                initialValue = 1f,
-                targetValue = 0f,
-                animationSpec = infiniteRepeatable(
-                    animation = tween(durationMillis = 600, easing = LinearEasing),
-                    repeatMode = RepeatMode.Reverse,
-                ),
-                label = "party code caret alpha",
-            )
+            val reduceMotion by AppSettings.reduceAnimation.collectAsStateWithLifecycle()
+            val blink = if (rememberIsForeground() && !reduceMotion) {
+                rememberInfiniteTransition(label = "party code caret").animateFloat(
+                    initialValue = 1f,
+                    targetValue = 0f,
+                    animationSpec = infiniteRepeatable(
+                        animation = tween(durationMillis = 600, easing = LinearEasing),
+                        repeatMode = RepeatMode.Reverse,
+                    ),
+                    label = "party code caret alpha",
+                )
+            } else null
             Box(
                 Modifier
                     .size(width = 2.dp, height = 22.dp)
-                    .background(
-                        MaterialTheme.colorScheme.primary.copy(alpha = alpha),
-                        RoundedCornerShape(1.dp),
-                    ),
+                    .graphicsLayer { alpha = blink?.value ?: 1f }
+                    .background(MaterialTheme.colorScheme.primary, RoundedCornerShape(1.dp)),
             )
         }
     }
@@ -952,12 +955,18 @@ private fun InAParty(
 @Composable
 private fun NowPlayingInTheParty(state: ListenTogether.State) {
     val track = state.playback.track
-    var positionMs by remember { mutableLongStateOf(0L) }
+    var positionSeconds by remember { mutableLongStateOf(0L) }
+    val foreground = rememberIsForeground()
 
-    LaunchedEffect(state.playback.seq, state.playback.isPlaying) {
-        while (true) {
-            positionMs = ListenTogether.partyPositionMs() ?: 0L
-            delay(250)
+    LaunchedEffect(state.playback, foreground) {
+        if (!foreground) return@LaunchedEffect
+        var position = ListenTogether.partyPositionMs() ?: 0L
+        positionSeconds = position / 1000
+        if (track == null || !state.playback.isPlaying) return@LaunchedEffect
+        while (track.durationMs?.let { position < it } != false) {
+            delay((1_000 - position % 1_000).coerceAtLeast(100L))
+            position = ListenTogether.partyPositionMs() ?: break
+            positionSeconds = position / 1000
         }
     }
 
@@ -979,7 +988,7 @@ private fun NowPlayingInTheParty(state: ListenTogether.State) {
                         append(track.artist)
                         append(" · ")
                     }
-                    append(elapsed(positionMs))
+                    append(elapsed(positionSeconds * 1000))
                     track.durationMs?.let {
                         append(" / ")
                         append(elapsed(it))

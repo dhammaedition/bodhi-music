@@ -2,6 +2,7 @@ package com.meth.music.ui.screens
 
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.animation.AnimatedVisibility
+import com.meth.music.ui.rememberIsForeground
 import com.meth.music.ui.icons.SfIcons
 import android.content.Intent
 import android.content.pm.PackageManager
@@ -82,6 +83,7 @@ import com.meth.music.data.sources.SourceKind
 import com.meth.music.data.sources.SourceRegistry
 import com.meth.music.ui.components.AddonEditorAlert
 import dev.chrisbanes.haze.HazeState
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -142,39 +144,45 @@ fun SourcesScreen(
     val health = remember { mutableStateMapOf<String, SourceHealth>() }
     val losslessOutput by LosslessOutput.state.collectAsStateWithLifecycle()
 
-    // Every source that has a server to reach is probed, so an addon gets a
-    // reachability line — which is the only feedback that a URL just pasted in
-    // was any good, and the only place a manifest that fails validation gets to
-    // say why. Except an addon waiting on a lossless output: it is not to be
-    // contacted at all until one is connected, and connecting one re-runs this.
-    // METH: Monochrome has no address to enter, but its server can still be down.
-    fun probed(config: SourceConfig) = config.kind.needsServer || config.kind == SourceKind.MONOCHROME
-    val probeKey = configs.filter { probed(it) }
-        .joinToString { "${it.id}@${it.baseUrl}@${it.checkValidLossless}" } + "@${losslessOutput.capable}"
-    LaunchedEffect(probeKey) {
-        configs.filter { probed(it) && it.enabled && it.isComplete && !it.awaitsLosslessOutput }.forEach { config ->
-            val source = SourceRegistry.instance(config.id) ?: return@forEach
-            health[config.id] = withContext(Dispatchers.IO) {
-                runCatching { source.health() }
-                    .getOrElse { SourceHealth.Unreachable(it.message ?: "Failed") }
+    val foreground = rememberIsForeground()
+    val probeTargets = remember(configs) {
+        configs.filter {
+            (it.kind.needsServer || it.kind == SourceKind.MONOCHROME) &&
+                it.enabled && it.isComplete && !it.awaitsLosslessOutput
+        }.associate { it.id to (it.kind to it.baseUrl) }
+    }
+    LaunchedEffect(probeTargets, foreground) {
+        if (!foreground) return@LaunchedEffect
+        health.clear()
+        probeTargets.forEach { (id, target) ->
+            val source = SourceRegistry.instance(id) ?: return@forEach
+            val result = withContext(Dispatchers.IO) {
+                try {
+                    source.health()
+                } catch (cancelled: CancellationException) {
+                    throw cancelled
+                } catch (failure: Exception) {
+                    SourceHealth.Unreachable(failure.message ?: "Failed")
+                }
             }
-            // An addon names itself, so the row takes that name rather than a
-            // hostname — and rather than a field asking the user to make one up.
-            //
-            // Written here, off the probe that has just fetched the manifest
-            // anyway, because this is the one place that both talks to every
-            // configured source and is allowed to change what is stored. It
-            // settles after one pass: the next probe finds the label already
-            // equal and writes nothing, so there is no loop between this and
-            // the [configs] it is reading. A rename on the addon's side is
-            // picked up the next time this screen is opened.
-            if (source is AddonSource) {
-                val named = withContext(Dispatchers.IO) { runCatching { source.manifestName() }.getOrNull() }
-                if (named != null && named != config.label) {
-                    // Off the stored config, not the one this pass started with:
-                    // the probe above may have just refreshed it, and the user
-                    // may have picked a quality in the meantime.
-                    SourceRegistry.config(config.id)?.let { SourceRegistry.update(it.copy(label = named)) }
+            val current = SourceRegistry.config(id)
+            if (current?.enabled != true || (current.kind to current.baseUrl) != target) return@forEach
+            health[id] = result
+            if (source is AddonSource && result is SourceHealth.Ok) {
+                val name = withContext(Dispatchers.IO) {
+                    try {
+                        source.manifestName()
+                    } catch (cancelled: CancellationException) {
+                        throw cancelled
+                    } catch (_: Exception) {
+                        null
+                    }
+                }
+                val latest = SourceRegistry.config(id)
+                if (name != null && latest?.enabled == true &&
+                    (latest.kind to latest.baseUrl) == target && latest.label != name
+                ) {
+                    SourceRegistry.update(latest.copy(label = name))
                 }
             }
         }
