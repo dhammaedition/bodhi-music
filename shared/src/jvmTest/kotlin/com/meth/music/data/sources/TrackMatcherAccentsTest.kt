@@ -2,12 +2,20 @@ package com.meth.music.data.sources
 
 import com.meth.music.data.model.Song
 import kotlin.test.Test
+import kotlin.test.assertNull
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
 class TrackMatcherAccentsTest {
     private fun song(title: String, artist: String) =
         Song(videoId = "x", title = title, artist = artist, thumbnailUrl = null)
+
+    @Test
+    fun matchingDurationDoesNotAuthorizeAnUnrelatedArtist() {
+        val cover = song("Feel No Ways", "Unrelated Artist").copy(durationText = "4:00")
+        val drake = TrackMatcher.Target("Feel No Ways", "Drake", durationSec = 240, album = "Views")
+        assertNull(TrackMatcher.best(listOf(cover), drake))
+    }
 
     @Test
     fun aTurkishTitleMatchesItsUnaccentedUpload() {

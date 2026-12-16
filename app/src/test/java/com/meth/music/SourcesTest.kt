@@ -347,32 +347,21 @@ class SourcesTest {
         )
     }
 
-    /**
-     * Film catalogues credit from opposite ends: YouTube Music files this
-     * under the composer, every store under the singer, and the two credits
-     * share nothing at all. An exact runtime is what says they are the same
-     * master anyway.
-     */
     @Test
-    fun `accepts a composer credit against a singer credit on an exact runtime`() {
-        assertTrue(
-            matches(
-                song("Jhak Maar Ke", "Neeraj Shridhar", duration = "3:53"),
-                title = "Jhak Maar Ke",
-                artist = "Pritam",
-                durationSec = 233,
-            ),
-        )
-        // The remix and the acoustic cover from the same result set are the
-        // reason this is safe: neither agrees on length.
-        assertFalse(
-            matches(
-                song("Jhak Maar Ke", "Leo Lz Mix", duration = "4:01"),
-                title = "Jhak Maar Ke",
-                artist = "Pritam",
-                durationSec = 233,
-            ),
-        )
+    fun `different artist credits need a matching release and runtime`() {
+        val soundtrack = "Desi Boyz"
+        val candidate = song("Jhak Maar Ke", "Neeraj Shridhar", duration = "3:53").copy(albumName = soundtrack)
+        val target = TrackMatcher.Target("Jhak Maar Ke", "Pritam", durationSec = 233, album = soundtrack)
+        assertEquals(candidate, TrackMatcher.best(listOf(candidate), target))
+        assertEquals(null, TrackMatcher.best(listOf(candidate), target.copy(album = "Another release")))
+        assertEquals(null, TrackMatcher.best(listOf(candidate), target.copy(durationSec = 241)))
+    }
+
+    @Test
+    fun `same duration and title do not let another artist replace the track`() {
+        val candidate = song("Feel No Ways", "Different Artist", duration = "4:00")
+        val target = TrackMatcher.Target("Feel No Ways", "Drake", durationSec = 240, album = "Views")
+        assertEquals(null, TrackMatcher.best(listOf(candidate), target))
     }
 
     /**
@@ -396,8 +385,8 @@ class SourcesTest {
     /** A properly credited copy always outranks one the runtime merely vouched for. */
     @Test
     fun `prefers a credited match over a runtime-vouched one`() {
-        val target = TrackMatcher.Target("Jhak Maar Ke", "Pritam, Neeraj Shridhar", durationSec = 233)
-        val vouched = song("Jhak Maar Ke", "Some Uploader", duration = "3:53")
+        val target = TrackMatcher.Target("Jhak Maar Ke", "Pritam, Neeraj Shridhar", durationSec = 233, album = "Desi Boyz")
+        val vouched = song("Jhak Maar Ke", "Some Uploader", duration = "3:53").copy(albumName = "Desi Boyz")
         val credited = song("Jhak Maar Ke", "Neeraj Shridhar", duration = "3:53")
         assertEquals(credited, TrackMatcher.best(listOf(vouched, credited), target))
     }
