@@ -1179,7 +1179,10 @@ class PlaybackService : MediaLibraryService() {
             // speaker — an internal path, since the session player's door
             // already sends a listener's play to the receiver. The phone goes
             // quiet again and the receiver is asked instead.
-            if (playWhenReady) player?.let(speakers::onLocalStartedPlaying)
+            if (playWhenReady) {
+                player?.let(speakers::onLocalStartedPlaying)
+                refreshAutoplayIfQueueEmpty()
+            }
             publishWidgetState(playing = playWhenReady)
             // The only place the *reason* can be read. A party has to tell a
             // pause the listener asked for from one another app imposed, and
@@ -4135,8 +4138,12 @@ class PlaybackService : MediaLibraryService() {
             // has nothing new left — the songs before it, one further back each
             // time, as the web player's watchdog does.
             var seedBack = 0
-            while (isActive) {
+            repeat(MAX_AUTOPLAY_ATTEMPTS) { attempt ->
                 val activePlayer = player ?: return@launch
+                if (attempt > 0 && !activePlayer.playWhenReady) {
+                    autoplaySeed = null
+                    return@launch
+                }
                 val activeParty = ListenTogether.state.value
                 if (!autoplayEnabled(activeParty) ||
                     activePlayer.repeatMode == Player.REPEAT_MODE_ALL ||
@@ -4195,6 +4202,8 @@ class PlaybackService : MediaLibraryService() {
                             autoplaySeed = null
                             return@launch
                         }
+                        if (AppSettings.dontRepeatSuggestions.value) sessionSongHistory += resolved
+                        return@launch
                     } else {
                         // The queue may have changed while the radio request
                         // was out — a station landing behind it is the usual
@@ -4208,29 +4217,33 @@ class PlaybackService : MediaLibraryService() {
                         val fresh = resolved
                             .filterNot { song -> queuedNow.any { QueueBuilder.isSameRecording(it, song) } }
                             .take(room.coerceAtLeast(0))
-                        if (fresh.isNotEmpty()) latestPlayer.addMediaItems(fresh.map { it.toMediaItem() })
+                        if (fresh.isNotEmpty()) {
+                            val firstAdded = latestPlayer.mediaItemCount
+                            val resumeAtEnd = latestPlayer.playbackState == Player.STATE_ENDED &&
+                                latestPlayer.playWhenReady && latestPlayer.currentMediaItemIndex == firstAdded - 1
+                            if (AppSettings.dontRepeatSuggestions.value) sessionSongHistory += fresh
+                            latestPlayer.addMediaItems(fresh.map { it.toMediaItem() })
+                            if (resumeAtEnd) latestPlayer.seekToDefaultPosition(firstAdded)
+                            return@launch
+                        }
+                        if (room <= 0) return@launch
                     }
-                    if (AppSettings.dontRepeatSuggestions.value) sessionSongHistory += resolved
-                    return@launch
                 }
 
-                // Empty and failed responses used to leave [autoplaySeed]
-                // latched to this track, suppressing every later callback and
-                // leaving AutoPlay visibly on with no queue. While the current
-                // item is genuinely the end of the queue, make a delayed fresh
-                // request. Keep it bounded: a radio with no usable unique songs
-                // must not turn into a permanent background polling loop: it
-                // asks again every [AUTOPLAY_WATCHDOG_MS] only while this song
-                // plays at the end of the queue, and stops with it.
                 val at = latestPlayer.currentMediaItemIndex
-                if (at < 0 || at != latestPlayer.mediaItemCount - 1) return@launch
+                if (at < 0 || at != latestPlayer.mediaItemCount - 1 || attempt == MAX_AUTOPLAY_ATTEMPTS - 1) {
+                    // A later track, queue edit, or play action can ask again.
+                    autoplaySeed = null
+                    return@launch
+                }
+                if (!latestPlayer.playWhenReady) {
+                    autoplaySeed = null
+                    return@launch
+                }
                 if (emptyRefreshesRemaining-- > 0) {
                     delay(AUTOPLAY_EMPTY_REFRESH_DELAY_MS)
                 } else {
                     delay(AUTOPLAY_WATCHDOG_MS)
-                    // Paused: wait for play rather than asking on behalf of nobody.
-                    while (isActive && player?.playWhenReady == false) sleepWhilePaused(PAUSED_LOOP_MAX_MS)
-                    // This song's radio came back with nothing new: seed from an earlier one.
                     seedBack = if (at - (seedBack + 1) >= 0) seedBack + 1 else 0
                 }
                 remaining = MAX_QUEUED_AUTOPLAY
@@ -11674,11 +11687,12 @@ class PlaybackService : MediaLibraryService() {
 
         /** One quick fresh request first; then the watchdog below. */
         const val MAX_AUTOPLAY_EMPTY_REFRESHES = 1
+        const val MAX_AUTOPLAY_ATTEMPTS = 4
 
         /**
          * With nothing after the playing song, AutoPlay asks again this often
-         * (seeding from earlier songs once this one's radio is spent), for as
-         * long as the song plays. The web player's watchdog does the same.
+         * (seeding from earlier songs once this one's radio is spent), up to
+         * the per-track attempt limit.
          */
         const val AUTOPLAY_WATCHDOG_MS = 15_000L
 
