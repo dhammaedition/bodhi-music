@@ -5,7 +5,10 @@ import com.meth.music.data.canvas.SpotifyToken
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.withContext
+import okhttp3.Call
+import okhttp3.Callback
 import okhttp3.MediaType.Companion.toMediaTypeOrNull
 import okhttp3.Request
 import okhttp3.RequestBody.Companion.toRequestBody
@@ -23,38 +26,58 @@ import java.security.SecureRandom
 
 /** OkHttp under the engine. OkHttp asks for gzip and decodes it; nothing else is added. */
 internal object OkHttpEngineHttp : Http {
-    override suspend fun request(request: HttpRequest): HttpResponse = withContext(Dispatchers.IO) {
+    override suspend fun request(request: HttpRequest): HttpResponse = suspendCancellableCoroutine { continuation ->
         val type = request.headers["content-type"]
         val body = request.body?.toRequestBody(type?.toMediaTypeOrNull())
             ?: if (request.method == "POST" || request.method == "PUT") ByteArray(0).toRequestBody(null) else null
         val builder = Request.Builder().url(request.url).method(request.method, body)
         request.headers.forEach { (name, value) -> if (name != "content-type") builder.header(name, value) }
-        // OkHttp would add "content-type" from the body's type; a body without one goes without.
-        com.meth.music.data.Http.client.newCall(builder.build()).execute().use { r ->
-            val responseBody = r.body
-            val maxBytes = request.maxResponseBytes
-            val bytes = if (maxBytes == null) {
-                responseBody.bytes()
-            } else {
-                val source = responseBody.source()
-                if (source.request(maxBytes + 1)) throw IOException("CDN response exceeded the requested range")
-                source.readByteArray()
+        // OkHttp adds Content-Type from the body when it is declared.
+        val call = com.meth.music.data.Http.client.newCall(builder.build())
+        continuation.invokeOnCancellation { call.cancel() }
+        call.enqueue(object : Callback {
+            override fun onFailure(call: Call, e: IOException) {
+                continuation.resumeWith(Result.failure(e))
             }
-            HttpResponse(r.code, r.headers.toMultimap().mapValues { it.value.joinToString(",") }, bytes)
-        }
+
+            override fun onResponse(call: Call, response: Response) {
+                response.use { r ->
+                    if (!continuation.isActive) return
+                    val result = runCatching {
+                        val responseBody = r.body
+                        val maxBytes = request.maxResponseBytes
+                        val bytes = if (maxBytes == null) {
+                            responseBody.bytes()
+                        } else {
+                            val source = responseBody.source()
+                            if (source.request(maxBytes + 1)) throw IOException("CDN response exceeded the requested range")
+                            source.readByteArray()
+                        }
+                        HttpResponse(r.code, r.headers.toMultimap().mapValues { it.value.joinToString(",") }, bytes)
+                    }
+                    continuation.resumeWith(result)
+                }
+            }
+        })
     }
 }
 
 /** The dealer over OkHttp's WebSocket. */
 internal object OkHttpEngineSockets : WebSockets {
     override suspend fun connect(url: String, headers: Map<String, String>): WebSocketConnection {
-        val frames = Channel<String>(Channel.UNLIMITED)
+        val frames = Channel<String>(64)
         val opened = CompletableDeferred<Unit>()
         val builder = Request.Builder().url(url)
         headers.forEach { (k, v) -> builder.header(k, v) }
         val socket = com.meth.music.data.Http.client.newWebSocket(builder.build(), object : WebSocketListener() {
             override fun onOpen(webSocket: WebSocket, response: Response) { opened.complete(Unit) }
-            override fun onMessage(webSocket: WebSocket, text: String) { frames.trySend(text) }
+            override fun onMessage(webSocket: WebSocket, text: String) {
+                if (frames.trySend(text).isFailure) {
+                    // Missing a frame would put the remote playback state out of order.
+                    frames.cancel()
+                    webSocket.cancel()
+                }
+            }
             override fun onClosing(webSocket: WebSocket, code: Int, reason: String) { webSocket.close(1000, null); frames.close() }
             override fun onClosed(webSocket: WebSocket, code: Int, reason: String) { frames.close() }
             override fun onFailure(webSocket: WebSocket, t: Throwable, response: Response?) {
@@ -62,7 +85,13 @@ internal object OkHttpEngineSockets : WebSockets {
                 frames.close()
             }
         })
-        opened.await()
+        try {
+            opened.await()
+        } catch (failure: Exception) {
+            frames.cancel()
+            socket.cancel()
+            throw failure
+        }
         return object : WebSocketConnection {
             override suspend fun receive(): String? = frames.receiveCatching().getOrNull()
             override suspend fun send(text: String) { socket.send(text) }

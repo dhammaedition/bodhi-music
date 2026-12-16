@@ -39,24 +39,30 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.serialization.json.JsonObject
 import java.util.Locale
-import java.util.concurrent.ConcurrentHashMap
+import java.util.Collections
 
 /** Suspend API over Innertube. Every call returns a Result so the UI can show a real error. */
 object YtMusicRepository {
 
     private const val TAG = "METH"
-    private val moodGenreShelfCache = ConcurrentHashMap<String, List<HomeShelf>>()
+
+    private fun <K, V> boundedCache(limit: Int): MutableMap<K, V> = Collections.synchronizedMap(
+        object : LinkedHashMap<K, V>(16, 0.75f, true) {
+            override fun removeEldestEntry(eldest: MutableMap.MutableEntry<K, V>?): Boolean = size > limit
+        },
+    )
+    private val moodGenreShelfCache = boundedCache<String, List<HomeShelf>>(16)
     // Includes unchanged video fallbacks as well as successful matches. The
     // queue prefetcher asks before a track becomes current; remembering its
     // answer makes the eventual player switch use the exact rendition whose
     // bytes were warmed, without repeating a 10–30 second catalogue search.
-    private val audioVersionCache = ConcurrentHashMap<String, Song>()
+    private val audioVersionCache = boundedCache<String, Song>(256)
     // Cache for video version lookups from audio tracks (null means no video found).
-    private val videoVersionCache = ConcurrentHashMap<String, Song?>()
+    private val videoVersionCache = boundedCache<String, Song?>(256)
 
     // (from, to) -> YouTube's own alignment between two versions, kept for
     // both directions so switching back lines up without asking again.
-    private val versionTimeMaps = ConcurrentHashMap<Pair<String, String>, VersionTimeMap>()
+    private val versionTimeMaps = boundedCache<Pair<String, String>, VersionTimeMap>(512)
 
     fun cachedAudioVersion(videoId: String): Song? = audioVersionCache[videoId]
     fun cachedVideoVersion(videoId: String): Song? = videoVersionCache[videoId]
@@ -94,13 +100,17 @@ object YtMusicRepository {
     }
 
     /** Kilex: a mood's Home, kept for a few minutes so going back and forth between moods is instant. */
-    private val moodHomeCache = java.util.concurrent.ConcurrentHashMap<String, Pair<Long, HomeFeed>>()
+    private val moodHomeCache = boundedCache<String, Pair<Long, HomeFeed>>(16)
     private const val MOOD_HOME_TTL_MS = 10 * 60_000L
+    private var moodHomeGeneration = 0L
 
     /** Kilex: Home as the mood chip with [params] — its own rows and its own picture. */
     suspend fun moodHome(params: String): Result<HomeFeed> {
-        moodHomeCache[params]?.let { (at, feed) ->
-            if (System.currentTimeMillis() - at < MOOD_HOME_TTL_MS) return Result.success(feed)
+        val generation = synchronized(moodHomeCache) {
+            moodHomeCache[params]?.let { (at, feed) ->
+                if (System.currentTimeMillis() - at < MOOD_HOME_TTL_MS) return Result.success(feed)
+            }
+            moodHomeGeneration
         }
         return call("home:mood") {
             val home = Innertube.browse("FEmusic_home", params = params)
@@ -109,7 +119,11 @@ object YtMusicRepository {
                 continuation = InnertubeParser.continuationToken(home),
                 backdropUrl = InnertubeParser.parseHomeBackdrop(home),
             )
-        }.onSuccess { moodHomeCache[params] = System.currentTimeMillis() to it }
+        }.onSuccess {
+            synchronized(moodHomeCache) {
+                if (generation == moodHomeGeneration) moodHomeCache[params] = System.currentTimeMillis() to it
+            }
+        }
     }
 
     /** Kilex: the last few songs' Related pages, so going back to one opens at once. */
@@ -129,7 +143,10 @@ object YtMusicRepository {
     }
 
     /** Kilex: forget the moods' Homes — pull to refresh, or another account. */
-    fun forgetMoodHomes() = moodHomeCache.clear()
+    fun forgetMoodHomes() = synchronized(moodHomeCache) {
+        moodHomeGeneration++
+        moodHomeCache.clear()
+    }
 
     /** Recently played is rendered independently, at the top of the Play page. */
     suspend fun homeRecentlyPlayed(): Result<HomeShelf?> = call("home:recent") { recentlyPlayed() }
@@ -529,14 +546,18 @@ object YtMusicRepository {
      */
     suspend fun resolveVideo(song: Song): Song? {
         if (song.isVideo) return null
-        videoVersionCache[song.videoId]?.let { return it }
+        synchronized(videoVersionCache) {
+            if (videoVersionCache.containsKey(song.videoId)) return videoVersionCache[song.videoId]
+        }
         officialVersion(song, wantAudio = false)?.let { video ->
             videoVersionCache[song.videoId] = video
             return video
         }
         val target = TrackMatcher.targetOf(song)
+        var searchFailed = false
         for (query in TrackMatcher.queries(target)) {
             val candidates = search(query, SearchFilter.VIDEOS)
+                .onFailure { searchFailed = true }
                 .getOrNull()
                 ?.filterIsInstance<SearchResult.Track>()
                 ?.map { it.song }
@@ -548,7 +569,11 @@ object YtMusicRepository {
             }
         }
         Log.w(TAG, "video switch: no video match for '${song.title}' by '${song.artist}'")
-        videoVersionCache[song.videoId] = null
+        if (!searchFailed) {
+            synchronized(videoVersionCache) {
+                if (!videoVersionCache.containsKey(song.videoId)) videoVersionCache[song.videoId] = null
+            }
+        }
         return null
     }
 
@@ -911,7 +936,7 @@ object YtMusicRepository {
      * fill-in, the playback service's own paging — and each of them only ever
      * calls [moreSongs] with it.
      */
-    private val showByToken = ConcurrentHashMap<String, String>()
+    private val showByToken = boundedCache<String, String>(128)
 
     /**
      * Whether [browseId] is a playlist the account made — see
