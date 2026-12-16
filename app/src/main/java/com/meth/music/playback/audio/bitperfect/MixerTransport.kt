@@ -22,6 +22,11 @@ import android.os.SystemClock
 import androidx.annotation.RequiresApi
 import java.nio.ByteBuffer
 
+internal fun findUsbOutput(manager: AudioManager): AudioDeviceInfo? =
+    manager.getDevices(AudioManager.GET_DEVICES_OUTPUTS).firstOrNull {
+        it.type == AudioDeviceInfo.TYPE_USB_DEVICE || it.type == AudioDeviceInfo.TYPE_USB_HEADSET
+    }
+
 /**
  * Android 14's bit-perfect mixer: the app asks AudioFlinger to open the USB
  * output at exactly the track's format and stop mixing, resampling and
@@ -140,11 +145,6 @@ internal class MixerTransport private constructor(
             .setContentType(AudioAttributes.CONTENT_TYPE_MUSIC)
             .build()
 
-        fun usbDevice(manager: AudioManager): AudioDeviceInfo? =
-            manager.getDevices(AudioManager.GET_DEVICES_OUTPUTS).firstOrNull {
-                it.type == AudioDeviceInfo.TYPE_USB_DEVICE || it.type == AudioDeviceInfo.TYPE_USB_HEADSET
-            }
-
         /**
          * The format this DAC would open at for the track: its own when offered.
          * Failing that, with [convert] the best it has, by [BitPerfectPcm.rankRates]
@@ -177,7 +177,7 @@ internal class MixerTransport private constructor(
 
         /** Opens the DAC at [bestFormat], or explains why not. */
         fun open(manager: AudioManager, rate: Int, channels: Int, sourceBits: Int, convert: Boolean): MixerTransport {
-            val usb = usbDevice(manager) ?: throw BitPerfectTransportException("no_usb")
+            val usb = findUsbOutput(manager) ?: throw BitPerfectTransportException("no_usb")
             val selected = bestFormat(manager, usb, rate, channels, sourceBits, convert)
                 ?: throw BitPerfectTransportException("unsupported")
             val outputBits = bits(selected.format.encoding)
