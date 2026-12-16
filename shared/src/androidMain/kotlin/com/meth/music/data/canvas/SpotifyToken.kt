@@ -82,6 +82,9 @@ object SpotifyToken {
     @Volatile private var cachedClientToken: String? = null
     @Volatile private var clientTokenExpiresAtMs = 0L
 
+    private val tokenCacheLock = Any()
+    private var tokenGeneration = 0L
+
     private data class SessionInfo(val clientVersion: String, val deviceId: String, val buildVersion: String? = null)
     private data class HarvestedToken(val token: String, val expiresAt: Long, val clientId: String?)
 
@@ -105,12 +108,15 @@ object SpotifyToken {
     fun hasCookie(): Boolean = cookie().isNotBlank()
 
     fun invalidate() {
-        cachedAccessToken = null
-        lastHarvestFailedAt = 0L
-        accessTokenExpiresAtMs = 0L
-        cachedClientId = null
-        cachedClientToken = null
-        clientTokenExpiresAtMs = 0L
+        synchronized(tokenCacheLock) {
+            tokenGeneration++
+            cachedAccessToken = null
+            lastHarvestFailedAt = 0L
+            accessTokenExpiresAtMs = 0L
+            cachedClientId = null
+            cachedClientToken = null
+            clientTokenExpiresAtMs = 0L
+        }
     }
 
     /**
@@ -124,37 +130,27 @@ object SpotifyToken {
      * see [harvestViaWebView] for why signing the request ourselves isn't
      * enough.
      */
-    suspend fun accessToken(): String? {
-        val cookie = cookie()
-        if (cookie.isBlank()) return null
-
-        val now = System.currentTimeMillis()
-        cachedAccessToken?.let { if (now < accessTokenExpiresAtMs - 30_000) return it }
-
-        if (now - lastHarvestFailedAt < HARVEST_RETRY_MS) return null
-
-        return harvestMutex.withLock {
-            val stillNow = System.currentTimeMillis()
-            cachedAccessToken?.let { if (stillNow < accessTokenExpiresAtMs - 30_000) return@withLock it }
-            if (stillNow - lastHarvestFailedAt < HARVEST_RETRY_MS) return@withLock null
-
-            val context = appContext
-            if (context == null) {
-                Log.w(TAG, "SpotifyToken.init was never called; no context for the harvest")
-                return@withLock null
-            }
-
-            val harvested = withContext(Dispatchers.Main) { harvestViaWebView(context, cookie) }
+    suspend fun accessToken(): String? = harvestMutex.withLock {
+        val (cookieAtStart, generation) = synchronized(tokenCacheLock) {
+            val currentCookie = cookie()
+            if (currentCookie.isBlank()) return@withLock null
+            val now = System.currentTimeMillis()
+            cachedAccessToken?.let { if (now < accessTokenExpiresAtMs - 30_000) return@withLock it }
+            if (now - lastHarvestFailedAt < HARVEST_RETRY_MS) return@withLock null
+            currentCookie to tokenGeneration
+        }
+        val context = appContext ?: return@withLock null
+        val harvested = withContext(Dispatchers.Main) { harvestViaWebView(context, cookieAtStart) }
+        synchronized(tokenCacheLock) {
+            if (generation != tokenGeneration || cookieAtStart != cookie()) return@synchronized null
             if (harvested == null) {
                 lastHarvestFailedAt = System.currentTimeMillis()
                 Log.w(TAG, "token harvest failed or timed out")
-                return@withLock null
+                return@synchronized null
             }
-
             cachedAccessToken = harvested.token
             accessTokenExpiresAtMs = harvested.expiresAt
             harvested.clientId?.let { cachedClientId = it }
-            Log.d(TAG, "harvested access token, good until ${java.util.Date(harvested.expiresAt)}")
             harvested.token
         }
     }
@@ -324,12 +320,10 @@ object SpotifyToken {
     @Synchronized
     fun clientToken(): String? {
         val now = System.currentTimeMillis()
-        cachedClientToken?.let { if (now < clientTokenExpiresAtMs - 30_000) return it }
-
-        val clientId = cachedClientId
-        if (clientId == null) {
-            Log.w(TAG, "no client id yet (access token not minted); skipping client token")
-            return null
+        val (clientId, generation) = synchronized(tokenCacheLock) {
+            cachedClientToken?.let { if (now < clientTokenExpiresAtMs - 30_000) return it }
+            val id = cachedClientId ?: return null
+            id to tokenGeneration
         }
         val session = session() ?: return null
 
@@ -391,10 +385,12 @@ object SpotifyToken {
         val ttlSeconds = granted["expires_after_seconds"]?.jsonPrimitive?.contentOrNull
             ?.toLongOrNull() ?: 3600L
 
-        cachedClientToken = token
-        clientTokenExpiresAtMs = now + ttlSeconds * 1000
-        Log.d(TAG, "minted client token, good for ${ttlSeconds}s")
-        return token
+        return synchronized(tokenCacheLock) {
+            if (generation != tokenGeneration || clientId != cachedClientId) return@synchronized null
+            cachedClientToken = token
+            clientTokenExpiresAtMs = now + ttlSeconds * 1000
+            token
+        }
     }
 
     /**
