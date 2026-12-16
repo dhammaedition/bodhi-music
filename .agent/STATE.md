@@ -1,7 +1,6 @@
 # Execution state
 
-- Branch: `repair/meth-stability`. Baseline: `d2bd120` (remote main at resume). Collaborator patches are ancestors.
-- Implementation checkpoint: `99a30ba`. Latest shared JVM verification covered this revision (349 passed). Android app and extension unit, APK debug and KXT packaging gates passed on the playback checkpoint.
-- Active gate: local release and lint through the workspace proxy and an API 37.0 SDK mapping. Check VERIFICATION.md before starting another build.
-- Next: finish release/lint and verify the latest UI against Android. Continue the screen and Settings audit, targeted BitChord review and device checks for autoplay, AutoMix, playback recovery, scrolling, refresh and battery.
-- No prior tracked ledger existed on main or repair/stability. Remaining audit and runtime work is listed in TASKS.md. No device is attached.
+- Branch: repair/meth-stability. Baseline: d2bd120. Collaborator patches are ancestors.
+- Latest implementation: 5e12e70. This update adds fragment-aware Spotify range requests, fresh CDN URL handling, a working portrait artwork switch, event-driven queue scouting and foreground-only artwork processing.
+- Verification: the preceding Android debug and KXT checkpoint passed. The user requested code only and will run the remaining tests manually. The local release rerun was stopped on that instruction. See VERIFICATION.md.
+- Open: verify authenticated Spotify playback past the reported stall, the device artwork transition, long Automix, reconnect, listen sync and measured battery/jank. Finish remaining source and Settings review using the tracked scope. No device is attached.
