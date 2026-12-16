@@ -5,9 +5,11 @@ import android.net.Uri
 import com.meth.music.BuildConfig
 import com.meth.music.data.settings.AppSettings
 import com.meth.music.data.settings.SearchHistory
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.ExperimentalSerializationApi
+import kotlinx.serialization.Required
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.decodeFromStream
@@ -73,7 +75,7 @@ object Backup {
             context.contentResolver.openOutputStream(target, "wt")
                 ?.use { writeTo(it, pretty = true) }
                 ?: error("Couldn't open that file for writing")
-        }
+        }.onFailure { if (it is CancellationException) throw it }
     }
 
     /**
@@ -115,7 +117,7 @@ object Backup {
             context.contentResolver.openInputStream(source)
                 ?.use { readFrom(it) }
                 ?: error("Couldn't open that file")
-        }
+        }.onFailure { if (it is CancellationException) throw it }
     }
 
     /**
@@ -126,9 +128,12 @@ object Backup {
     @OptIn(ExperimentalSerializationApi::class)
     suspend fun readFrom(input: InputStream): Summary = withContext(Dispatchers.IO) {
         val file = runCatching { json.decodeFromStream(BackupFile.serializer(), input) }
-            .getOrElse { error("That doesn't look like a METH backup") }
+            .getOrElse {
+                if (it is CancellationException) throw it
+                error("That doesn't look like a METH backup")
+            }
         require(file.app == APP_TAG) { "That backup is from another app" }
-        require(file.version <= SCHEMA_VERSION) {
+        require(file.version in 1..SCHEMA_VERSION) {
             "That backup was written by a newer version of METH"
         }
 
@@ -164,13 +169,13 @@ object Backup {
 
     @Serializable
     data class BackupFile(
-        val app: String = APP_TAG,
-        val version: Int = SCHEMA_VERSION,
+        @Required val app: String = APP_TAG,
+        @Required val version: Int = SCHEMA_VERSION,
         /** Which build wrote it — for the reader, not for any logic here. */
         val versionName: String = "",
         val exportedAt: String = "",
-        val settings: Map<String, PrefValue> = emptyMap(),
-        val listening: List<StoredBucket> = emptyList(),
+        @Required val settings: Map<String, PrefValue> = emptyMap(),
+        @Required val listening: List<StoredBucket> = emptyList(),
     )
 
     /** One preference, with the type it has to be restored as. */
