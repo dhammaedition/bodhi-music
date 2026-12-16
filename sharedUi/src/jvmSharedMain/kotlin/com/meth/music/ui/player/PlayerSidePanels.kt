@@ -114,8 +114,6 @@ fun LyricsSidePanel(
                         isPlaying = isPlaying && position.advancing,
                         onSeekToLine = seekToLyric,
                         controlsOpen = true,
-                        onRevealControls = {},
-                        onHideControls = {},
                         translationProgress = particleProgress,
                         centerFocus = true,
                         modifier = Modifier.fillMaxSize(),
