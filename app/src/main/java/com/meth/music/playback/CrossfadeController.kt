@@ -648,6 +648,7 @@ class CrossfadeController(
     private var easeStepMs = 0L
     private var easeNextAtMs = 0L
     private var easeItemIndex = 0
+    private var easeMediaId: String? = null
     private var softSpeedJob: Job? = null
 
     /**
@@ -3992,6 +3993,7 @@ class CrossfadeController(
         easeRate = rate
         easeStepMs = if (beat > 0.0) (beat * 1000).roundToLong() else EASE_FALLBACK_STEP_MS
         easeItemIndex = player.currentMediaItemIndex
+        easeMediaId = player.currentMediaItem?.mediaId
         easeNextAtMs = player.currentPosition + easeStepMs
         easing = player
         // Drops any phase-lock nudge still in flight back onto the plain stretch.
@@ -4010,6 +4012,7 @@ class CrossfadeController(
         val position = player.currentPosition
         if (player !== active() ||
             player.currentMediaItemIndex != easeItemIndex ||
+            player.currentMediaItem?.mediaId != easeMediaId ||
             position < easeNextAtMs - 2 * easeStepMs ||
             ListenTogether.state.value.inParty
         ) {
@@ -4052,6 +4055,7 @@ class CrossfadeController(
     private fun endEase(clickless: Boolean = true) {
         val player = easing ?: return
         easing = null
+        easeMediaId = null
         if (clickless) {
             setPlaybackSpeedClickless(player, AppSettings.playbackSpeed.value)
         } else {

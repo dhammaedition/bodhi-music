@@ -15,3 +15,5 @@
 - Settings already groups listening, music, sharing/data and app controls and has search. Traced the Sound, Playback, Player, Lyrics, Services, Storage, Local Music, Connected, Backup, Look, Beta, Library and Nav Bar routes. Verify nested choices, scrolling, insets, font scaling, persistence and touch targets on hardware.
 - Direct-source queue scouting now runs on playback, queue, source and repeat/shuffle changes. The playback tick still checks when the next track is close enough to prefetch.
 - Artwork decode, blur generation and frame palette extraction cancel when the UI leaves the foreground and reuse cached images. The portrait artwork mode is selected by the user's switch for both still artwork and Canvas.
+- PlaybackService now waits on the existing connectivity flow after an offline stream error. The wait ends on pause, position change, another error or service shutdown. Reconnection retries only the same active queue item.
+- CrossfadeController now tracks the media ID as well as queue position while easing back to the listener's speed. A replacement at the same queue index resets the tempo instead of inheriting the outgoing track's easing.
