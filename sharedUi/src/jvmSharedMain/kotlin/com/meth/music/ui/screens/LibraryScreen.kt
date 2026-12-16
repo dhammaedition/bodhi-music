@@ -244,7 +244,7 @@ fun LibraryScreen(
     }
     val activeKind = kind?.takeIf { it in kinds }
     // Every downloaded song, read off the phone when the Downloads chip is opened.
-    val downloadedSongs by androidx.compose.runtime.produceState(emptyList<com.meth.music.data.model.Song>(), activeKind, keptSongs.size) {
+    val downloadedSongs by androidx.compose.runtime.produceState(emptyList<com.meth.music.data.model.Song>(), activeKind, keptSongs) {
         value = if (activeKind == LibraryKind.DOWNLOADED) AppUi.host.downloadedSongs() else emptyList()
     }
     val subKinds = remember(downloadedEntries, downloadedSongs) {
