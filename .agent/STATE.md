@@ -1,6 +1,6 @@
 # Execution state
 
 - Delivery branch: main. Repair branch: repair/meth-stability. Baseline: d2bd120.
-- Latest implementation: 67dbd02. This batch tightens album playlist matching, Home pagination ownership and ordered listening writes. Settings diagnostics is available from 2bfc975.
-- Source review and Git diff checks complete for this batch. The user owns build and runtime testing. The last Android debug and KXT checkpoint predates the current source changes. See VERIFICATION.md.
-- Open: compare battery and frame timing on a device, reproduce long AutoMix and the Spotify stall, verify sign-out and restore during in-flight work, and finish the remaining screen/source-set audit in TASKS.md and AUDIT.md.
+- Latest implementation: 5471455. This pass covers provider and extension caches, Spotify cancellation, Home/Search pagination, Library downloads, Settings and Listen Together rendering, source and backup lifecycles, video resource limits and USB discovery.
+- Source diffs and Git whitespace checks only. The user owns builds and device testing. The last successful Android debug/KXT checkpoint predates these changes.
+- Open: device checks for playback, jitter and battery, remaining untouched Kotlin/native packages, and rendered review of screens listed in AUDIT.md.

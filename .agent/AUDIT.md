@@ -25,3 +25,15 @@
 
 - Home pagination can complete before the coroutine launch returns. Assigning a lazy job before starting it lets its own cleanup clear the loading state. An echoed continuation token ends paging after the current append.
 - Listening backups now wait for previously queued month writes, and snapshots write in enqueue order. The album resolver retains official rows when the linked playlist cannot corroborate any known track.
+
+## Follow-up source and screen coverage
+
+| Area | Source inspection and repair |
+| --- | --- |
+| Home, Search and Library | 81e75ac limits automatic continuation to one request per visible page, settles failed requests, rejects repeated tokens and keys the Downloads tab by the actual saved collection. Reviewed layout triggers and list identity. |
+| Settings, Extensions, Sources and Listen Together | a0a1384 moves the Settings meter animation into drawing, makes party effects foreground- and reduced-motion-aware, and stops hidden extension polling/source probes. The party clock only runs for active playback. |
+| Full player and audio routes | a0a1384 bounds deferred Canvas release, clears video screen-awake flags on disposal and coalesces route settle callbacks. 5471455 extracts API-26-compatible USB discovery from the Android 14 mixer. |
+| Shared providers and Myspoti | ea92af2 fixes the null video-cache crash, bounds six catalogue caches and the seek-table cache, isolates old mood responses and cancels abandoned HTTP/WebSocket work. |
+| Backups and extension disk cache | be52296 makes playback/album page cache filenames distinguish colliding card IDs, streams cache I/O and uses atomic replacement. Only the latest active account's Drive device request can publish. |
+
+Still open: rendered review of Explore, detail pages, navigation, Downloads, Replay, onboarding, account and nested Settings routes. Remaining static areas include other remote-source adapters, transfer workers and native analyzer/USB internals. The affected screens and paths above still need the user's build and device verification.
