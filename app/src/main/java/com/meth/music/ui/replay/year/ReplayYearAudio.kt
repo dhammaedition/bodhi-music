@@ -21,30 +21,13 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
 /**
- * The year story's soundtrack: one short clip per card, each from its song's
- * best part, faded across from one card to the next.
+ * The year story's soundtrack: one short clip per card, crossfaded.
  *
- * ## Why not the app's own player
+ * Not the app's player, because the clips must leave no trace (queue, history, Replay counts,
+ * scrobbles, Automix, notification). They are read from [AudioCache.opusShareSource] into two private
+ * players, so the next clip is loaded and at its start point before the card turns.
  *
- * The clips must leave no trace. Through the main player they would land in the
- * queue and the history, count towards next year's Replay, scrobble, start
- * Automix analysing them and put each one in the notification. So the clips are
- * read straight off the same cache the lyrics share video cuts its audio from
- * ([AudioCache.opusShareSource]) into two players of their own that nothing else
- * knows about.
- *
- * ## Why two players
- *
- * So the next card's clip is already loaded and sitting at its start point
- * while this one plays. A single player would have to fetch and seek after the
- * card turned, and the reveal the clip is timed to would land in silence.
- * The two take turns: one is heard, the other waits.
- *
- * Audio focus is not asked for. The story pauses the app's own music itself
- * when it opens, and asking would make the system pause the app's session and
- * leave it waiting to be told to resume.
- *
- * Main thread only, like ExoPlayer.
+ * No audio focus: the story pauses the app's music itself. Main thread only.
  */
 @OptIn(UnstableApi::class)
 class YearClipPlayer(private val context: Context, private val scope: CoroutineScope) {

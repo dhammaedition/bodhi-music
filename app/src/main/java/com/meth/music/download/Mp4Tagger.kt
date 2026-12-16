@@ -3,29 +3,13 @@ package com.meth.music.download
 import com.meth.music.data.lyrics.WORD_LYRICS_FIELD
 
 /**
- * Writes iTunes-style metadata atoms — title, artist, album, lyrics, cover —
- * into an already-downloaded M4A/MP4 file, in place.
+ * Writes iTunes-style atoms (title, artist, album, lyrics, cover) into a downloaded M4A/MP4 in
+ * place. Android has no API for this and Java tagging libraries need native code or `javax.imageio`.
  *
- * There is no public Android API for this: [android.media.MediaMuxer] can
- * copy tracks into a fresh MP4 but has no way to declare a title or embed
- * artwork, and every general-purpose Java tagging library drags in either
- * native code or `javax.imageio` (absent on Android, and the exact crash
- * several other music apps hit shipping the unmodified desktop jaudiotagger).
- * So this reads and rewrites the handful of boxes involved directly.
+ * A fresh `udta/meta/ilst` is appended inside `moov`. That shifts later bytes, so every `stco`/`co64`
+ * entry (absolute offsets into `mdat`) at or past the insertion point is bumped by its length.
  *
- * The whole thing is a single insertion: a fresh `udta/meta/ilst` atom is
- * appended as the last child of `moov`. Growing `moov` shifts every byte
- * after it, which is only a problem because `stco`/`co64` (the sample tables
- * under `moov/trak/mdia/minf/stbl`) record *absolute* file offsets into
- * `mdat` — so every entry at or past the insertion point is bumped by the
- * inserted length. Nothing else in the file addresses itself by absolute
- * offset, so that one adjustment is sufficient regardless of whether `mdat`
- * sits before or after `moov`.
- *
- * Any layout this doesn't recognise — no `moov`, a box that doesn't fit its
- * parent — falls through to returning the input unchanged rather than
- * guessing: a download that plays untagged is a smaller loss than one a
- * bad rewrite has corrupted.
+ * An unrecognised layout returns the input unchanged: untagged beats corrupted.
  */
 object Mp4Tagger {
 

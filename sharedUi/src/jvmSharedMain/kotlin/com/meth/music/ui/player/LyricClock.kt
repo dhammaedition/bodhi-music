@@ -11,39 +11,16 @@ internal data class LyricClockReading(
 )
 
 /**
- * The lyric playhead: a clock that runs on its own frames and is *steered* by
- * the player's readings rather than set by them.
+ * The lyric playhead: a clock that runs on its own frames and is steered by the player's readings.
+ *  1. A reading is dated by its own [System.nanoTime] stamp (see `PlaybackPosition`), not by when the
+ *     main thread saw it.
+ *  2. Only an announced discontinuity (seek, skip, restart) may move the words backwards. A gap
+ *     behind them is absorbed by running slower.
+ *  3. Readings steer: the words close the gap by running at most [MAX_SLEW] faster or [MAX_SLOW]
+ *     slower. The playback rate is learned from the readings.
  *
- * Three rules, each the answer to a way this has gone wrong before:
- *
- *  1. **A reading is dated by when it was taken, not when it was seen.** The
- *     player is read twice a second and the reading then waits on the main
- *     thread; a busy frame holds it back by as long as the frame takes. Dated
- *     on arrival, a reading from before a half-second stall looked half a
- *     second old. Snapping to it moved the words back; refusing to go back (a
- *     `maxOf` ratchet) froze them until the song caught up; easing back to it
- *     rolled them back a line. All three were the same mistake. Every reading
- *     now carries its own [System.nanoTime] stamp — see `PlaybackPosition` —
- *     and is compared with where the song was *at that moment*.
- *  2. **Nothing but an announced jump moves the words backwards.** The player
- *     says when it seeks, skips or starts over (the `discontinuity` handed to
- *     [frame]); that, and only that, may roll the words back. A reading that
- *     disagrees without one is held back until the next confirms it, and a
- *     confirmed gap behind the words is absorbed by running slower — never by
- *     stopping and never by reversing.
- *  3. **Readings steer, they don't set.** The newest reading, carried forward
- *     at the learned playback rate, is where the song is; the words close the
- *     gap to it by running up to [MAX_SLEW] faster or [MAX_SLOW] slower. The
- *     rate is learned from the readings themselves, which is how a song at
- *     1.25x stays in step without being told.
- *
- * This is what am-lyrics gets from the browser for free: its wipes run on the
- * compositor's own clock, and the host's timestamp only touches them when the
- * two disagree by a lot.
- *
- * All times are milliseconds on the [System.nanoTime] clock. Plain arithmetic
- * with no Compose in it, so it can be tested frame by frame;
- * `rememberLyricClock` is the composable that drives it.
+ * Times are milliseconds on the [System.nanoTime] clock. No Compose, so it can be tested frame by
+ * frame; `rememberLyricClock` drives it.
  */
 internal class LyricClock(startMs: Long) {
     /** Where the lyrics are drawn, in song milliseconds. */

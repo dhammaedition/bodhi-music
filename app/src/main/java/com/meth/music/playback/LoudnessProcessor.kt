@@ -5,58 +5,20 @@ import kotlin.math.abs
 import kotlin.math.exp
 
 /**
- * Loudness normalization, applied inside one player's own DSP chain, plus the
- * peak limiter that keeps the result — and a crossfade built on it — from
- * clipping.
+ * Loudness normalization inside one player's DSP chain, plus the peak limiter.
  *
- * ## Why per player, not a session effect
+ * Per player, not a session effect: one shared gain re-levelled the outgoing track to the incoming
+ * one's figure during a crossfade.
  *
- * This used to be a single platform `LoudnessEnhancer` on the audio session
- * both players share. One effect means one gain, so at every crossfade the
- * outgoing track was re-levelled to the *incoming* track's figure the moment
- * the blend began: a quiet-mastered song leaving was suddenly boosted, a loud
- * one suddenly ducked, for the whole length of the overlap. Here each player
- * carries its own track's gain, so the two sides of a blend are each levelled
- * for the song they are actually playing.
+ * The gain is read lazily through [gainFor] on the audio thread, because a YouTube figure often
+ * resolves seconds after the track starts. [onStreamBoundary] promotes [nextMediaId] at the exact
+ * sample a gapless track begins; the service's track-change callback comes too late.
  *
- * ## Which track
+ * The limiter engages only when positive gain, or [holdLimiter] (the equaliser), could push past
+ * full scale. It is here because this is the last stage.
  *
- * The gain is read lazily through [gainFor] on the audio thread rather than
- * pushed in as a number. A YouTube figure often resolves a few seconds after
- * the track starts (the substitute lookup wins the race), and a pushed value
- * needed a retry timer to pick it up; a lazy read picks it up on the next
- * block, glided rather than stepped.
- *
- * [mediaId] is the track this chain is processing. At a gapless boundary the
- * sink calls [onStreamBoundary], which promotes [nextMediaId] at the exact
- * sample the new track begins — the service's own track-change callback
- * fires when the track becomes *audible*, which is an AudioTrack buffer too
- * late for a chain that runs ahead of the speaker.
- *
- * ## The limiter
- *
- * Only engages when a positive normalization gain could push a track past
- * full scale, or while [holdLimiter] says an earlier stage — the equaliser,
- * whose make-up only takes back half of a boost — could have. Instant attack,
- * a smooth release, no lookahead — a peak catcher for the odd over, not a
- * mastering limiter, and never asked to do more than that.
- *
- * It is here rather than in the equaliser because this is the last stage:
- * an EQ boost that normalization then turns down was never an over, and
- * limiting it on the way through would have squashed it for nothing.
- *
- * ## Blend trim
- *
- * [setBlendTrim] is what the crossfade drives, and it is a plain gain, not a
- * lower limiter ceiling. Two tracks faded equal-power sum to more than either
- * alone — up to 1.41 at the midpoint — so a little headroom is taken off both
- * while they overlap. It was first done by limiting each side's peaks to
- * `1 / (inGain + outGain)`, which on modern masters (peaking near 0 dBFS
- * almost continuously) meant limiting both songs by 3 dB for the whole blend:
- * audible pumping and grit, heard as the two songs clashing. A smooth trim of
- * `1 / sqrt(inGain + outGain)` costs at most 1.5 dB at the midpoint, keeps
- * the sum's peaks within 1.19 — rare enough to leave to the mixer — and
- * changes no waveform's shape.
+ * [setBlendTrim] is the crossfade's headroom trim, `1 / sqrt(inGain + outGain)`: at most 1.5 dB.
+ * A lower limiter ceiling instead caused audible pumping on loud masters.
  */
 class LoudnessProcessor {
 

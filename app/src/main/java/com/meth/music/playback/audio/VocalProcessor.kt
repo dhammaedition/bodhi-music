@@ -9,29 +9,17 @@ import kotlin.math.sin
 import kotlin.math.sqrt
 
 /**
- * METH: "Sing". Turns the lead voice down by turning down what sits in the middle of the
- * stereo mix, where the singer almost always is. Not AI: plain filters, cheap and offline.
+ * METH: "Sing". Turns the lead voice down by turning down the middle of the stereo mix, mid (L+R)/2,
+ * as against side (L-R)/2.
  *
- * The signal is split into mid (L+R)/2, what both sides share, and side (L-R)/2, what differs.
- * Three engines decide how much of the mid goes:
- * - [Engine.CLASSIC]: all of it. Strongest, but the bass and kick drum (also in the middle)
- *   go with it.
- * - [Engine.BAND]: only the voice's range of the mid (about 150 Hz to 7 kHz), so bass and
- *   cymbals stay.
- * - [Engine.SMART]: the band, but only as far as that band really is centred (a voice) rather
- *   than spread wide (instruments), and some of the band's wide sound is added back so the
- *   music doesn't go thin.
+ *  - [Engine.CLASSIC]: all of the mid; bass and kick go with it.
+ *  - [Engine.BAND]: only the voice range of the mid (about 150 Hz to 7 kHz).
+ *  - [Engine.SMART]: the band only as far as it really is centred, with some of its side added back.
+ *  - [Engine.AI]: works on an FFT (2048 points, about 45 ms late), using the [AiSing] map where one
+ *    exists and left/right similarity where not. Runs only while picked and the voice is turned down.
  *
- * [vocals] (1 = all of the voice, 0 = none) is shared by both players, like the reverb, and
- * glides to a new value over a few milliseconds, so a change is heard at once with no click.
- * At 1 it returns before touching a sample, so normal listening stays bit-for-bit.
- * Mono and surround streams are left alone: there is no middle to find.
- *
- * METH: [Engine.AI] works on the sound's pitches instead (a short FFT, 2048 points, about 45 ms
- * late): where [AiSing] has mapped the song, each pitch band is turned down by how much of it
- * the model heard as voice; where it has not yet, by how alike the left and right are there
- * (a centred singer), within the voice's range. It runs only while AI is picked and the voice
- * is turned down.
+ * [vocals] (1 = all, 0 = none) is shared by both players and glides to new values. At 1 the samples
+ * are untouched. Mono and surround are left alone.
  */
 class VocalProcessor : FloatAudioProcessor {
 

@@ -193,41 +193,14 @@ object StreamResolver {
     private val init by lazy { NewPipe.init(OkHttpDownloader()) }
 
     /**
-     * The extractor's own leash on [Http.client].
+     * NewPipe's own client, with its own connection pool and a call timeout.
      *
-     * Everything NewPipe fetches — the watch page above all — goes out through
-     * here, and [Http.client] sets no `callTimeout` at all. Its 30-second read
-     * timeout does not stand in for one: a read timeout is per read, so a
-     * response that yields a few bytes at a time resets it forever and the call
-     * never ends. That is not a hypothetical failure mode but the exact shaping
-     * this file's header describes Google applying to the watch page, and it
-     * was observed doing it — an extraction that simply never returned, twice
-     * in a row, leaving a track buffering until ExoPlayer gave up and retried
-     * into the same wall. Unbounded is the one thing this call must not be,
-     * because it is the failsafe: nothing runs after it.
+     * [Http.client] has no `callTimeout`, and a read timeout resets on every byte, so an extraction of
+     * the throttled watch page could hang for ever; this is the last failsafe. A separate pool, because
+     * a pooled connection left by an Innertube `player` call can hang silently. Sharing it is not needed:
+     * the resulting googlevideo URL is fetched through [Http.client] anyway.
      *
-     * It gets its **own connection pool**, and that is the point of it rather
-     * than a detail. Sharing [Http.client]'s pool means the watch-page GET can
-     * be handed a connection to `www.youtube.com` left over from an Innertube
-     * `player` POST, and a pooled connection that the far end has quietly
-     * stopped answering does not fail — it hangs, silently, until something
-     * times it out. `retryOnConnectionFailure` cannot save it, because nothing
-     * is failing. That is exactly the shape the measurements have: a first
-     * attempt that burns the whole ceiling and a second, on a fresh connection,
-     * that succeeds in 2.2 seconds. Its own pool means extraction never
-     * inherits a socket some other part of the app finished with.
-     *
-     * Sharing the pool was never required, either. The address-family argument
-     * in [Http] is about a googlevideo media fetch matching the `player`
-     * request that minted its URL; this fetches HTML from `www.youtube.com`,
-     * and the googlevideo URL it comes back with is fetched later through
-     * [Http.client] regardless.
-     *
-     * The ceiling is sized against a healthy extraction — about two seconds —
-     * rather than against patience. Twelve is generous enough that a merely
-     * slow page still completes, and short enough that a hung one costs a few
-     * seconds before [EXTRACTION_ATTEMPTS] tries again on a new connection,
-     * instead of half a minute of silence.
+     * The timeout allows a slow page (healthy is about 2s) but lets [EXTRACTION_ATTEMPTS] retry quickly.
      */
     private val extractorClient by lazy {
         Http.client.newBuilder()
@@ -698,50 +671,21 @@ object StreamResolver {
     }
 
     /**
-     * As [resolve], but for a file being kept rather than a stream being heard:
-     * the best format the *download* setting allows, and no connection has a
-     * say. Opus-in-WebM is preferred for app-private downloads; exported files
-     * require AAC-in-MP4 because Android's Music collection rejects WebM.
+     * As [resolve], but for a file being kept: the best format the *download* setting allows, whatever
+     * the connection. App-private downloads prefer Opus in WebM. Exports require AAC in MP4, because
+     * Android's media store rejects `audio/webm`.
      *
-     * Every adaptive audio format YouTube offers is either AAC in MP4 or Opus
-     * (or Vorbis) in WebM. Android's media store will not mint an audio row for
-     * `audio/webm` — measured on-device as
-     * `IllegalArgumentException: Unsupported MIME type audio/webm` out of
-     * `ContentResolver.insert`, thrown before a single byte has been fetched.
-     * App-private storage has no such restriction, so it keeps Opus; an export
-     * asks for MP4 from the start instead of discovering the restriction when
-     * it creates the destination.
+     * No "best available" fallback: another container cannot fulfil the destination already chosen, or
+     * silently changes the codec, so running out of the ladder is a failure with a message. An
+     * InnerTubeX result over [maxKbps] is kept only if extraction fails to find a lower rung.
      *
-     * There is no "best available" fallback below. A walk that takes another
-     * container can no longer fulfil the destination already chosen: WebM
-     * cannot be exported through the Music collection, and silently replacing
-     * a requested private Opus download with AAC changes its codec. Running out
-     * of the required ladder is therefore a failure with a sentence attached.
+     * Does not touch [recent]: that cache holds picks made under the playback ceiling.
      *
-     * The container is asked of InnerTubeX up front rather than filtered out
-     * of whatever it picks, because it answers with one format per ask: MP4
-     * when the destination needs it, its best Opus otherwise. It has no
-     * bitrate ceiling of its own, so a rung over [maxKbps] sends the download
-     * on to extraction for a lower one, and is kept should extraction fail.
-     *
-     * Nothing here touches [recent]. That cache exists to keep ExoPlayer's
-     * re-opens off the network, and its entries are picked under the *playback*
-     * ceiling — seeding it from here would hand a capped connection a stream it
-     * was capped to avoid, and reading from it would hand a download whatever
-     * bitrate playback happened to settle for. Both directions are wrong, and
-     * they are wrong independently of what [maxKbps] says.
-     *
-     * Extraction sits behind InnerTubeX for the same reason it does in
-     * [resolve]: a download reaching a wall playback climbs over has to climb
-     * it too, or it fails while the track it is refusing to save is audibly
-     * playing.
+     * Extraction sits behind InnerTubeX as in [resolve].
      *
      * @param maxKbps the ceiling from
-     *   [DownloadQuality][com.meth.music.data.settings.DownloadQuality].
-     *   Passed in rather than read here so that one download resolves at one
-     *   bitrate: a setting changed mid-fetch, or a re-resolve after a refusal
-     *   (see [Downloader.fetch][com.meth.music.download.Downloader.fetch]),
-     *   must not splice two different renditions into one file.
+     *   [DownloadQuality][com.meth.music.data.settings.DownloadQuality], passed in so that one download
+     *   never splices two renditions after a re-resolve.
      */
     suspend fun resolveForDownload(
         videoId: String,

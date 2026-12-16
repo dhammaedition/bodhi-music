@@ -1915,34 +1915,15 @@ private const val MARQUEE_REST_MS = 5_000L
 internal const val MARQUEE_ARTIST_STAGGER_MS = 3_000L
 
 /**
- * A single line of text that scrolls in place, only when it is too long for
- * [modifier]'s width to show in full.
+ * One line of text that scrolls in place only when it does not fit.
  *
- * Idle text never animates — the scroll only kicks in once measurement proves
- * an ellipsis would otherwise be needed. When it does, the line is drawn twice
- * with [MARQUEE_GAP] between the copies and the pair is crawled leftwards by
- * exactly one copy-plus-gap: the trailing copy chases the leading one in from
- * the right and lands precisely where it started, so the offset reset at the
- * end of the pass falls under a copy already in position and cannot be seen.
- * The line therefore only ever travels one way — right to left, round and back
- * to its resting place — rather than bouncing back the way it came.
+ * The line is drawn twice, [MARQUEE_GAP] apart, and crawled left by one copy plus gap, so the reset
+ * is invisible. A pass waits [startDelayMillis], crawls one loop, then rests [MARQUEE_REST_MS].
+ * [onOverflowChange] lets a sibling line stagger behind it. The end fades out, and the start too
+ * while crawling ([marqueeFade]). [leading] and [trailing] stay outside the crawl.
  *
- * A pass is: wait [startDelayMillis] (used to stagger the artist line behind
- * the title), crawl one full loop, then rest [MARQUEE_REST_MS] at the start
- * before going again. [onOverflowChange] reports whether this line is scrolling
- * at all, so a sibling line can decide whether it needs to stagger behind it.
- *
- * A line too long for its width fades out at its end rather than stopping at
- * a hard edge, as Apple's does, and once it is crawling at its start too — see
- * [marqueeFade]. [leading] and [trailing] sit either side of the line,
- * outside the crawl — the explicit badge goes before the title.
- *
- * With [enabled] false the line holds still at its start — no copies, no
- * animation, nothing left running off screen — and only fades at its end.
- *
- * With [crawlAgain] false (the song paused) the line finishes the pass it is
- * on and rests at its start until it is true again, rather than crawling on
- * at full frame rate over a player nobody is listening to.
+ * With [enabled] false the line holds still. With [crawlAgain] false (paused) it finishes the pass
+ * and rests.
  */
 @Composable
 internal fun MarqueeText(
@@ -2062,31 +2043,12 @@ private fun MarqueeLine(text: String, style: TextStyle, color: Color) {
 }
 
 /**
- * The artist line: [MarqueeText] again, with every credited name in it tappable.
+ * The artist line: [MarqueeText] with each credited name tappable.
  *
- * ## Why not a scrolling row of links
- *
- * It was tried, and it is the obvious thing to reach for. It cannot be made to
- * work: a scroll state has to mutate to move the text, and every mutation
- * cancels whatever the finger was doing. With the crawl advancing the row every
- * frame, a tap that landed was a tap on whatever name the crawl had moved a name
- * into the finger's place — tapping "Blacha 2115" opened "Bedoes 2115". The
- * crawl also ran a scroll mutation per frame, which is what stopped a drag from
- * ever holding the row still.
- *
- * [MarqueeText] has neither problem, because it never scrolls anything. It
- * measures the string, draws it twice, and slides the pair with an
- * `Animatable` — no scroll state, no pointer interaction, and a tap lands on the
- * name that is under it. So this is that component, unchanged in every respect
- * that can be seen: same measurement, same clip, same two copies with the same
- * gap, same travel, same pace, same rest, same stagger, same ellipsis-free
- * clipping.
- *
- * The only difference is inside the copies, where the single line of text is now
- * the stretches [creditSegments] cut it into. The stretches are laid out back to
- * back with no gap of their own, so the line measures and draws the same; only
- * the stretches that are credited carry a tap target, and a credit with no
- * channel behind it carries none.
+ * Not a scrolling row of links: scroll mutations every frame cancel the touch, so a tap landed on
+ * the wrong name. [MarqueeText] never scrolls; it slides two drawn copies, so a tap hits the name
+ * under it. Only the inside differs: the line is cut into [creditSegments], laid out with no gap,
+ * and only credited stretches with a channel are tappable.
  */
 @Composable
 internal fun ArtistCreditsMarquee(

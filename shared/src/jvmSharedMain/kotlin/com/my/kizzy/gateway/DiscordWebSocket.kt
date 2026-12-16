@@ -52,29 +52,11 @@ import kotlin.time.Duration.Companion.seconds
 /**
  * Modified by Zion Huang
  *
- * The socket's whole lifecycle lives in one coroutine — [runConnectionLoop] —
- * which connects, pumps frames until the connection goes away for any reason,
- * waits out a backoff and goes round again. That shape matters on Android: this
- * socket spends most of its life behind a backgrounded app, where the radio
- * sleeping, a wifi-to-cellular handover or Discord's own idle timeout will take
- * it down repeatedly over a listening session, and every one of those has to
- * heal without the user reopening the app.
- *
- * Two failures the loop alone does not cover, and which are handled here:
- *
- *  - **Zombie sockets.** A TCP connection that dies while the radio is asleep
- *    is not reported as closed — reads simply never complete and writes are
- *    accepted into a void. Nothing in the WebSocket API distinguishes that from
- *    a quiet connection, so [startHeartbeatJob] insists on Discord's
- *    `HEARTBEAT_ACK` for every heartbeat it sends and drops the socket when one
- *    goes unanswered. Without that check a backgrounded app publishes presences
- *    into a dead socket indefinitely and only recovers on a process restart.
- *
- *  - **A presence lost with its session.** Discord holds a presence for the
- *    lifetime of the gateway session and discards it when that session ends, so
- *    a reconnect leaves the profile blank until the next track change — which
- *    may be minutes away. [lastPresence] is therefore replayed as soon as a new
- *    session is ready.
+ * The whole socket lifecycle lives in [runConnectionLoop]: connect, pump frames, back off, repeat.
+ * On a phone the socket drops often and must heal by itself. Also handled:
+ *  - Zombie sockets: a connection that died while the radio slept is never reported closed, so
+ *    [startHeartbeatJob] drops it when a `HEARTBEAT_ACK` is missing.
+ *  - Discord discards a presence with its session, so [lastPresence] is replayed on each new one.
  */
 open class DiscordWebSocket(
     private val token: String,

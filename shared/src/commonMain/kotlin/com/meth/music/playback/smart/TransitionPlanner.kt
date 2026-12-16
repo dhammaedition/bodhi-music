@@ -1392,30 +1392,19 @@ private fun analysisReadyForTrack(analysis: TrackAnalysis, track: TransitionTrac
 }
 
 /**
- * Plans the transition out of [currentTrack] and into [nextTrack].
+ * Plans the transition from [currentTrack] into [nextTrack]. Called on every playback tick; the plan
+ * describes the transition whether or not it has started.
  *
- * Called on every playback tick; the returned plan describes the transition
- * whether or not it has started yet.
- *
- * @param albumSequential true only when this is an album genuinely being
- *   played through in order, which is the sole case that earns a gapless
+ * @param albumSequential an album really being played in order: the only case that gets a gapless
  *   handoff instead of a mix.
- * @param currentTime the outgoing track's playhead, in seconds.
- * @param advanced Advanced Automix: length from how well the pair agrees and
- *   how energetic the join is, edges on whole bars and downbeats, speed-ups
- *   of up to 10% to beat-match, an echo out where the outgoing track leaves
- *   singing, and another exit tried when the planned one sings over the
- *   incoming track. Off leaves every plan exactly as before.
- * @param phraseBars Apple-style Automix phrase length: `8` or `16` asks for a
- *   mix whose overlap is exactly that many bars of the outgoing track's own
- *   4/4 grid, both edges snapped onto phrase boundaries or downbeats. `0` (the
- *   default) leaves the adaptive overlap above in charge. A pair that cannot
- *   support a bar-aligned mix of that length — no trusted tempo, or too short
- *   to fit it — falls back to the ordinary smart plan rather than forcing a
- *   ragged one.
- * @param mixWindow Confine the mix to the last and first [MIX_WINDOW_SECONDS] of the pair — see
- *   [clampToMixWindow]. The desktop asks for it; the phone leaves it off, so its plans are
- *   unchanged.
+ * @param currentTime the outgoing playhead in seconds.
+ * @param advanced Advanced Automix: length from how well the pair agrees and the join's energy,
+ *   edges on bars and downbeats, speed-ups to 10% for beat-matching, echo-out on a sung exit, and
+ *   another exit when the planned one sings over the incoming track.
+ * @param phraseBars `8` or `16` asks for an overlap of exactly that many 4/4 bars of the outgoing
+ *   grid; `0` keeps the adaptive overlap. Falls back to the ordinary smart plan when it cannot fit.
+ * @param mixWindow confine the mix to the last and first [MIX_WINDOW_SECONDS] ([clampToMixWindow]);
+ *   desktop only.
  */
 fun planTransition(
     analysis: TrackAnalysis = TrackAnalysis(),

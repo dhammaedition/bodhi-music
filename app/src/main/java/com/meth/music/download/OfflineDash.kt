@@ -16,47 +16,13 @@ import kotlin.math.max
 /**
  * An offline copy of an MPEG-DASH audio manifest, saved as an HLS package.
  *
- * ### Why DASH exists here at all
+ * Both formats describe the same fMP4 segments, so rewriting the index as `playlist.m3u8` lets
+ * [DownloadStore.delete], cover lookup and playback work unchanged. Without this a `.mpd` was saved
+ * as the audio file itself.
  *
- * Because the shape of a module's stream is the backend's choice and not ours.
- * The Tidal module served `.m3u8` until September 2026 and `.mpd` afterwards —
- * same track, same requested tier, no version change on our side. Playback
- * survived that by being told the mime type
- * ([PlaybackService][com.meth.music.playback.PlaybackService]'s
- * `withResolvedStreamType`); downloads did not, because
- * [Downloads.routeFor][Downloads] recognised only `.m3u8` as a manifest and
- * treated everything else as a file. A `.mpd` therefore went down the ordinary
- * fetch-and-save path and wrote **2,738 bytes of XML into a file called
- * `Artist - Track.flac`** — a download that reported success, carried no
- * lyrics and no cover, and could never play. [MediaTagger.embed] wraps its
- * taggers in `runCatching`, so even tagging that file failed quietly.
+ * Kept separate from [OfflineHls] on purpose: every existing offline download was saved by that path.
  *
- * ### Why it is written out as HLS
- *
- * The samples are identical. Both manifests describe the same fMP4 segments —
- * an initialisation segment and a run of numbered media segments — and Media3
- * reads those through the same extractor either way. So the only real
- * difference is the index sitting in front of them, and rewriting the index is
- * far less work than teaching the rest of the app a second package format:
- * [DownloadStore.delete] finds a package by looking for a file named
- * `playlist.m3u8`, [Downloads.remember] finds the saved cover by the same
- * test, and playback picks the HLS source off the `.m3u8` extension. Emitting
- * a playlist those three already understand means none of them change, and an
- * offline DASH download is byte-for-byte as playable as an offline HLS one.
- *
- * The sibling of [OfflineHls], deliberately not merged with it. That one
- * rewrites a playlist it was given and is the code path every existing offline
- * download was saved by; this one builds a playlist from a different index
- * format. Sharing a body between them would put the proven path at risk to
- * save about twenty lines.
- *
- * ### What is not supported
- *
- * Encrypted manifests (`ContentProtection`), and multi-period ones. Both are
- * rejected outright rather than half-saved, on the same reasoning as
- * [OfflineHls]: a package that is missing part of its audio is worse than a
- * download that says it could not be made, because only the second is
- * recoverable by the person it happens to.
+ * Encrypted (`ContentProtection`) and multi-period manifests are rejected, not half-saved.
  */
 internal object OfflineDash {
 

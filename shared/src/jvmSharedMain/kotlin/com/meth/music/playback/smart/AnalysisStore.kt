@@ -10,38 +10,13 @@ import java.util.concurrent.ConcurrentHashMap
 import kotlin.math.roundToInt
 
 /**
- * Analysis results kept on disk, so a track is measured once and stays measured.
+ * Analysis results kept on disk, so a track is measured once. Re-earning a result needs the track's
+ * opening still cached and several seconds of decode and inference before the transition; without
+ * this, the first transitions after each launch were plain crossfades.
  *
- * ## Why this exists
- *
- * Analysis was in memory only, which meant every app start threw away
- * everything and every track had to earn its result again — from audio that may
- * no longer be on disk to earn it from. Two things conspire against re-earning
- * it:
- *
- *  - The analyzer needs a track's opening, contiguously, and the cache evicts
- *    openings first because they are read once and never touched again. See
- *    [com.meth.music.playback.DynamicLruCacheEvictor], which now holds them
- *    back — but only within a budget, and only for tracks played recently.
- *  - Even with the bytes present, analysis costs a decode plus two model
- *    inferences, several seconds, and it has to finish *before* the transition
- *    that wants it. Losing that work to a restart means the next few
- *    transitions after every launch are plain crossfades.
- *
- * Neither applies to a result already computed. The audio is a means to the
- * numbers, and the numbers are small.
- *
- * ## Shape
- *
- * One file per track, named by cache key rather than written into a single
- * index, so a write cannot corrupt anything but its own entry and a prune is a
- * file delete. Coordinates are seconds on the track's own timeline, which are
- * identical across renditions of the same recording — the whole reason an
- * analysis is worth keeping in the first place.
- *
- * Only fields the planner reads are stored, and the curves are rounded to
- * milliseconds: they are the bulk of the payload and nothing downstream can
- * tell the difference.
+ * One file per track, named by cache key, so a write can only corrupt its own entry and a prune is a
+ * delete. Times are seconds on the track timeline, the same across renditions. Only fields the
+ * planner reads are stored; curves are rounded to milliseconds.
  */
 class AnalysisStore(
     /**

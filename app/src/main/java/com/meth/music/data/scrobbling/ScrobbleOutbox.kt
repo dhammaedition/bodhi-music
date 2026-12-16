@@ -98,32 +98,15 @@ data class DrainResult(
 )
 
 /**
- * The durable queue of listens waiting for their service.
+ * The durable queue of listens waiting for their service, so a listen survives a dead zone or
+ * process death and the player never waits on the network.
  *
- * ## Why this exists
+ * Delivery is at-least-once: a request can be accepted while its response is lost. Last.fm's
+ * timestamp absorbs the resend; ListenBrainz has no idempotency key, so a rare duplicate is accepted
+ * rather than losing listens.
  *
- * Scrobbling used to be a fire-and-forget coroutine per play: if the request
- * failed — a tunnel, a dead zone, a service outage — the only trace was a line
- * in the log, and the listen was gone. A commute with no signal lost the whole
- * commute. The queue is what makes an accepted listen survive the process,
- * and it is why the player never waits for a network round trip to move on.
- *
- * ## At-least-once, not exactly-once
- *
- * A request can be accepted by a service while its response is lost in flight.
- * Without a server-side idempotency key the client cannot tell that apart from
- * a request that never arrived, so this queue can resend in that one window.
- * Last.fm's timestamp is an idempotency key and absorbs it; ListenBrainz does
- * not offer one, so a rare duplicate listen is possible and is the correct
- * trade against losing listens. Delivering at-least-once and being honest
- * about it beats claiming exactly-once that no protocol here supports.
- *
- * ## This class knows nothing about Android
- *
- * No `Context`, no `SharedPreferences`, no logger. That is deliberate: the
- * retry and dedupe rules are the part that is easy to get subtly wrong, and
- * they are only worth having if they can be driven by a test with a fake clock
- * and a scripted service. [ScrobbleRetry] is the Android half.
+ * Deliberately free of Android types so the retry and dedupe rules can be tested with a fake clock.
+ * [ScrobbleRetry] is the Android half.
  */
 class ScrobbleOutbox(
     private val store: ScrobbleStore,

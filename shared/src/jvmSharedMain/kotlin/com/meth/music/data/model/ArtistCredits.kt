@@ -126,38 +126,14 @@ private fun String.startsWithIgnoringCase(prefix: String, at: Int): Boolean =
     regionMatches(at, prefix, 0, prefix.length, ignoreCase = true)
 
 /**
- * What the app has learned about artists, from rows YouTube has already linked.
+ * Artist links the app has learned from rows YouTube already linked. YouTube links credited artists
+ * inconsistently, so a row with a missing link is completed from a channel YouTube stated for that
+ * exact name elsewhere. Nothing is invented.
  *
- * ## Why this exists
+ * Joining words ("and") depend on the locale, so none is hardcoded: the text between two linked
+ * credits is remembered, and a leftover is read as a missing name only when it is not one of those.
  *
- * YouTube does not link every credited artist, and it does not do so
- * consistently. A real track's byline read `CBW and Monday Waxie` and linked
- * only CBW; on the same album another row read `CBW, White 2115, slowez` and
- * linked CBW and slowez, leaving out White 2115 — who has a channel, which a
- * third row on a different album duly stated. So a missing link is a gap in one
- * response, not a fact about the artist.
- *
- * Every link the parser reads is therefore kept here under the name it was
- * written with, and a row whose byline mentions an artist it did not link can be
- * completed from it. Nothing is invented: a name is only ever given a channel
- * that YouTube itself stated for that exact name, somewhere the app has looked.
- *
- * ## And the separators
- *
- * A byline that joins its artists with a word rather than a comma leaves that
- * word in the middle of the line looking exactly like a name that was never
- * linked. Which word it is depends on the locale and changes between requests,
- * so none of them is written down here: the text *between* two linked credits
- * is watched and remembered, and a line's leftover is only read as a missing
- * name when it is not one. That is what tells `CBW and Monday Waxie` apart
- * from a track credited to an artist actually called "and".
- *
- * ## Ambiguity
- *
- * Two different channels under one name means two artists share it, and which
- * one a row meant is unknowable from the row. The name is kept, marked as
- * ambiguous, and never used to complete a credit — the reader's own search
- * decides instead, which can ask them.
+ * A name seen with two channels is marked ambiguous and never used to complete a credit.
  */
 object ArtistNameIndex {
     private val channels = ConcurrentHashMap<String, MutableSet<String>>()

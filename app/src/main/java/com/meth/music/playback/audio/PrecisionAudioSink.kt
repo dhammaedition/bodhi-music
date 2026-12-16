@@ -16,47 +16,20 @@ import java.nio.ByteBuffer
 import java.nio.ByteOrder
 
 /**
- * Precision audio sink intercepting decoder PCM buffers before Media3's internal
- * processing pipeline can bypass METH's custom DSP chain.
+ * Audio sink that runs METH's DSP on decoder PCM before Media3's own chain can bypass it.
  *
- * Architecture:
- * - In Precision Mode (for all supported linear PCM sources):
- *   decoder PCM -> PcmBoundary.decode -> AudioBlock (Float32) -> DspChain (Spatial -> EQ -> Transition)
- *   -> PcmBoundary.encode -> delegate [DefaultAudioSink].
- *   Internal DSP precision and AudioTrack output precision are independent:
- *   - Float-capable route ([enableFloatOutput] is true and the delegate opens float natively):
- *     encodes to Float32 PCM -> delegate [DefaultAudioSink] (configured for Float32).
- *   - PCM16-only route ([enableFloatOutput] is false or unsupported by route/hardware):
- *     encodes to PCM16 -> delegate [DefaultAudioSink] (configured for PCM16).
+ *  - Linear PCM: decoder -> [AudioBlock] (Float32) -> DspChain (Spatial, EQ, Transition) -> float or
+ *    PCM16 -> [DefaultAudioSink]. The custom processors are not in the delegate's chain, so nothing
+ *    runs twice; silence skipping and Sonic still work.
+ *  - Passthrough or offload bitstreams go straight to the delegate.
  *
- *   Downstream, custom processors are excluded from [DefaultAudioSink]'s internal processor chain,
- *   guaranteeing ZERO duplicate processing, while SilenceSkipping and Sonic processors remain functional.
+ * Output is only ever float or 16-bit: [DefaultAudioSink] has no 24/32-bit path and silently
+ * downconverts ([resolveTargetEncoding]). Float support is checked with
+ * [AudioSink.SINK_FORMAT_SUPPORTED_DIRECTLY]; `supportsFormat` also says yes to a format it will
+ * transcode.
  *
- * - In Fallback/Legacy Mode (for non-linear PCM sources — a passthrough or offload
- *   bitstream): decoder buffers pass straight through to [DefaultAudioSink]. Nothing
- *   here can process a compressed stream, and nothing here pretends to.
- *
- * ## Output encoding
- *
- * [DefaultAudioSink] has exactly two linear-PCM output encodings: float, and 16-bit.
- * Its `configure` puts `ToInt16PcmAudioProcessor` in the chain for every input
- * encoding whenever float output is off, and `ToFloatPcmAudioProcessor` when it is
- * on. There is no 24-bit or 32-bit AudioTrack path through it, so asking for one
- * gets a silent downconvert rather than what was asked for — which is why
- * [resolveTargetEncoding] only ever answers float or 16-bit, however high-res the
- * route claims to be.
- *
- * Float is checked with [AudioSink.SINK_FORMAT_SUPPORTED_DIRECTLY] rather than
- * `supportsFormat`, which is too weak to be a gate: with float output disabled,
- * `getFormatSupport` rewrites a float format to 16-bit and still answers
- * SUPPORTED_WITH_TRANSCODING, so `supportsFormat` says "yes" about a track it is
- * going to downconvert.
- *
- * Threading & Buffer Contract:
- * - Steady-state execution avoids heap allocations by reusing an audio-thread-owned [AudioBlock]
- *   and a native-order [outputByteBuffer].
- * - Partial delegate consumption is fully supported: when [delegate] returns false, the exact same
- *   [outputByteBuffer] instance is retained and drained on subsequent ticks before accepting new input.
+ * The steady state does not allocate. When the delegate returns false, the same [outputByteBuffer]
+ * is drained before new input is accepted.
  */
 @androidx.annotation.OptIn(UnstableApi::class)
 class PrecisionAudioSink(

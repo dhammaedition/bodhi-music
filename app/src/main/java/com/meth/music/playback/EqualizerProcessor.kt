@@ -19,41 +19,18 @@ import kotlin.math.sqrt
 import kotlin.math.tan
 
 /**
- * 10-band parametric equaliser, tone controls, pre-amp and left/right balance.
+ * 10-band parametric equaliser, tone controls, pre-amp and balance.
  *
- * ## The layout
+ * [EqLayout] fixes the sections: bands 0 and 9 are shelves (60 Hz, 14 kHz), the eight between are
+ * bells. Bass and Treble share the shelf sections, so their gains add. Balance is an output trim and
+ * does not run for mono ([onConfigure]).
  *
- * [EqLayout] fixes the layout of sections. Bands 0 and 9 are shelves (cornered
- * at 60 Hz and 14 kHz); the eight between them are peaking bells. The tone
- * controls (Bass / Treble) share the two shelf sections rather than sitting in
- * series with them, so a curve that touches both adds the two gains together.
+ * Sections are trapezoidal state-variable filters: gain or Q changes do not move the centre, and
+ * they stay stable while parameters move. Slider changes are targets; coefficients glide toward them
+ * every [GLIDE_FRAMES] frames to avoid clicks.
  *
- * Balance is an output trim rather than an extra section, and does not run at
- * all for mono files — see [onConfigure].
- *
- * ## State-variable filters
- *
- * Implemented as two-integrator state-variable sections using the bilinear
- * transform with frequency pre-warping (the standard trapezoidal SVF). Chosen
- * because SVFs decouple frequency from Q — changing gain or bandwidth does not
- * shift the centre — and because their internal states stay bounded under
- * parameter modulation, which lets the user drag a band smoothly without
- * generating transients.
- *
- * ## Gliding
- *
- * Every slider change is a target, not a step. The processor updates its
- * coefficients once per [GLIDE_FRAMES] frames, chasing the target curve
- * smoothly. This turns an abrupt preset switch into a short, inaudible glide
- * instead of a transient that would clip or click.
- *
- * ## Overs
- *
- * The make-up only takes back half of a boost ([EqCurve.preampDb]), so the
- * odd peak can land past full scale. On the float path that is left alone
- * here — a later stage may well turn it back down — and caught at the end of
- * the chain by [LoudnessProcessor]'s limiter, which [isShaping] keeps engaged.
- * The 16-bit path has nowhere to keep it, so it runs its own [PeakLimiter].
+ * The make-up takes back only half of a boost ([EqCurve.preampDb]). On the float path any over is
+ * caught by [LoudnessProcessor]'s limiter ([isShaping]); the 16-bit path runs its own [PeakLimiter].
  */
 @UnstableApi
 class EqualizerProcessor : BaseAudioProcessor() {

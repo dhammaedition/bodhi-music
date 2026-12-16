@@ -11,31 +11,13 @@ import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 
 /**
- * Finds the looping video that belongs behind a track's or a release's cover
- * art — Spotify's Canvas, Apple's motion artwork.
+ * Finds the looping video behind a track's or release's cover art (Spotify's Canvas, Apple's motion
+ * artwork), asking four sources in turn. Spotify goes last by default because it needs the
+ * listener's session cookie and an offscreen WebView (see [SpotifyCanvas]); a setting can put it first.
  *
- * Four sources, asked in turn until one answers. They cover genuinely
- * different ground rather than being four routes to the same catalogue:
- * Apple has the most, Tidal has square covers on a lot of what Apple misses,
- * the community index is the only one that reaches back catalogue, and
- * Spotify has the original Canvas but needs the listener's own session
- * cookie to reach (see [SpotifyCanvas]) and is a free no-op without one.
- * Spotify goes last by default even once it's set up: it's the heaviest of the
- * four to reach (an offscreen WebView, not just a request) and the other three
- * between them already cover most of what it would have answered. The Spotify
- * integration setting can deliberately put it first when its original Canvas
- * is more important to the listener than that lookup cost.
- *
- * Every one of them is a public endpoint belonging to someone else, reached
- * without an account, and all of them will confidently answer a search with
- * the wrong record. So the shape of this is: ask, then re-check the answer
- * against what was asked for ([CanvasArtwork.matches]), and treat any failure
- * — network, parse, mismatch — as simply no canvas. The still art is always
- * underneath, so nothing here can break the player or the album page.
- *
- * Results are cached, misses included: nothing having a canvas is the common
- * case, and without negative caching every revisit would pay for three
- * lookups again to learn the same thing.
+ * All are other people's public endpoints and will confidently answer with the wrong record, so each
+ * answer is re-checked ([CanvasArtwork.matches]) and any failure is simply "no canvas". Results are
+ * cached, misses included, because having no canvas is the common case.
  */
 object CanvasRepository {
 

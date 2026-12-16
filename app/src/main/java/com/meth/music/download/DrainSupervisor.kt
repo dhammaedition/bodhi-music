@@ -5,39 +5,14 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 
 /**
- * Decides how long [DownloadService] lives: when the drain starts, when it is
- * allowed to stop, and what happens to a track that arrives while it is
- * stopping.
+ * Decides how long [DownloadService] lives. Kept free of Android types so the race can be tested.
  *
- * Split out of the service and kept free of Android types for one reason: this
- * is a small state machine around a race, and a race that is only ever reasoned
- * about is a race that comes back. Nothing here touches the platform, so the
- * concurrency can be driven by a test — a fake host that records the start ids
- * it was asked to stop for, and a drain pass the test can hold open while it
- * enqueues more work.
- *
- * ### The race it exists to close
- *
- * The drain finishes when its workers see an empty queue for a grace period.
- * Between that last look and the service actually stopping, a
- * [Downloads.enqueue] may land: it adds the track to the queue and starts the
- * service, which is already on its way out. The old code stopped
- * unconditionally, so whether that track was ever fetched came down to which
- * order two main-thread callbacks happened to run in — and when the service
- * lost, the row sat on "Queued" for the rest of the process, with [Downloads]
- * refusing a second tap because the id was still in its queue.
- *
- * Two separate guards, because there are two separate failure paths:
- *
- *  - **Work in the queue** ([hasWork]) is checked again after the last empty
- *    poll. If something arrived, the drain restarts instead of stopping. The
- *    notification has to be restarted with it, or the new drain runs invisibly
- *    while the shade keeps showing the track before last.
- *  - **A newer start request** is caught by [stopService], which is
- *    `stopSelfResult(lastStartId)` in production. If a start intent with a
- *    higher id beat the stop decision, that call returns false and the service
- *    is still alive — with no drain in it, which is the same stranding by
- *    another route. So a refused stop restarts the drain too.
+ * A [Downloads.enqueue] can land between the workers' last empty poll and the service stopping,
+ * which would leave the row "Queued" for the rest of the process. Two guards:
+ *  - [hasWork] is checked again after the last empty poll; if work arrived, the drain restarts,
+ *    notification included.
+ *  - [stopService] (`stopSelfResult(lastStartId)`) returns false when a newer start request beat
+ *    the stop; the drain restarts then too.
  */
 internal class DrainSupervisor(
     private val scope: CoroutineScope,

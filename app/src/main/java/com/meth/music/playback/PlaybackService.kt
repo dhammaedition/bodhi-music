@@ -5173,32 +5173,13 @@ class PlaybackService : MediaLibraryService() {
         // clears a DASH/HLS MIME left on an upgraded item, which otherwise makes
         // Media3 parse YouTube's WebM bytes as a manifest forever.
         if (fallbackFailedAlternativeToYouTube(item, uri, position, error)) return
-        // Giving up on the *retry*, not on everything below it.
+        // Giving up on the retry must still run everything down to the discard: only the seek-and-prepare at
+        // the end is skipped. [recoveries] is cleared when a track becomes current, and [StreamChoice]
+        // outlives this method by [StreamChoice.TTL_MS], so otherwise pressing play again reused the failed
+        // URL without resolving.
         //
-        // A track that has exhausted its attempts is not finished with.
-        // [recoveries] is cleared the moment any track becomes current, so the
-        // listener who presses play again gets a fresh count — and used to get,
-        // along with it, the exact URL that had just failed three times.
-        // [StreamChoice] outlives this method by [StreamChoice.TTL_MS], and the
-        // resolving factory reads it *before* it resolves anything, so the
-        // replay failed instantly and in silence: no resolve logged, no lookup
-        // attempted, and none of the refusals recorded below ever consulted,
-        // because reaching them means getting as far as resolving. Fifteen
-        // minutes of a track that cannot be played and does not even try, which
-        // to the listener is a track that is permanently broken. Reported as
-        // "sometimes songs don't play even if I've played it before", and the
-        // 1.4 log of one shows it exactly — a selection, five seconds, a 404,
-        // and not one resolver line in between.
-        //
-        // So everything from here to the discard runs either way, and only the
-        // seek-and-prepare at the end is skipped.
-        //
-        // A verdict counts as exhausting the attempts immediately. The resolver
-        // only throws [StreamResolver.PermanentlyUnplayableException] once it has
-        // established that no client, no session and no extraction can serve the
-        // track, so the two further attempts this would otherwise spend are two
-        // more full walks for an answer already in hand — and in the report they
-        // were exactly that, at roughly seventeen youtubei requests each.
+        // A [StreamResolver.PermanentlyUnplayableException] verdict counts as exhausting the attempts:
+        // further tries are full resolver walks for a known answer.
         val verdict = permanentReason(error)
         val givingUp = verdict != null || attempts > MAX_RECOVERIES
         // A track that has never made a sound has *failed to start*, whatever
@@ -5453,41 +5434,17 @@ class PlaybackService : MediaLibraryService() {
     }
 
     /**
-     * Reopens a track whose stream turned out to be a manifest, with the type
-     * declared this time.
+     * Reopens a track whose stream turned out to be a manifest, with the type declared.
      *
-     * The net under everything else in this file that tries not to reach a
-     * manifest through a progressive source — [StreamContainer] has the full
-     * account of why one cannot be played that way and how it happens anyway.
-     * The live path now declines to substitute one at all, but that is only the
-     * `bitchord://watch?v=…` half: a track queued from a module's own search
-     * results plays through `bitchord://source?…`, is resolved by that module
-     * and by nothing else, and has no YouTube copy to start on. For those there
-     * is no choice to make in advance, and this is the only place that can see
-     * what actually came back.
+     * Live substitution already declines manifests, but a `bitchord://source?…` item resolves only
+     * through its module and has no YouTube copy to start on. The served URL is recorded
+     * ([StreamContainer.served]), so this is not guessing from the error code. The virtual URI must also
+     * change, or Media3 updates the progressive source in place and never builds a DASH source.
      *
-     * What makes it safe to act on is that the URL is not in doubt. The
-     * resolving data source records what it served ([StreamContainer.served]),
-     * so this is not an inference from an error code — the error only says
-     * "nothing could read these bytes", and the record says the bytes were an
-     * `.mpd`. Declaring the type is then most of the fix: same resolved URL,
-     * same position, a `DashMediaSource` instead of a progressive one. The
-     * virtual playback URI must also differ, because Media3 otherwise updates
-     * the existing progressive source in place and never asks
-     * [DefaultMediaSourceFactory] to build the DASH source.
+     * The cached manifest bytes are discarded first so segments are not appended to them.
+     * [StreamChoice] is left alone so the reopen gets the same stream.
      *
-     * The cached bytes go first. They are the manifest, written under the
-     * track's ordinary key by the read that failed, and leaving them there
-     * invites the segments that follow to be appended to an index — the seam
-     * this file's [StreamChoice] note is about, reached from a new direction.
-     * [StreamChoice] itself is deliberately left alone: the whole point is to
-     * come back to the *same* stream, and forgetting the pin would send the
-     * reopen off to race for a different one.
-     *
-     * @return false when this is not that situation — no record, nothing
-     *   manifest-shaped, or an item that already declares its type and so has
-     *   failed for some other reason — and the caller should carry on with its
-     *   ordinary stream recovery.
+     * @return false when this is not that case; continue with ordinary recovery.
      */
     private fun replayAsManifest(
         player: ExoPlayer,
@@ -5537,38 +5494,13 @@ class PlaybackService : MediaLibraryService() {
     }
 
     /**
-     * Why a track that has run out of attempts should be left behind, or null
-     * to park on it as the queue used to.
+     * Why a track that is out of attempts should be skipped, or null to stay on it.
      *
-     * Two things get past here.
-     *
-     * A [verdict] always does, unconditionally and exactly as it did before this
-     * function existed: the resolver has established the track cannot be served
-     * by anyone, and a playlist with a run of age-gated or region-locked tracks
-     * in it should walk straight through them.
-     *
-     * Everything else gets past only when the track never made a sound. The
-     * error itself is not consulted — a 403, a dead socket, a codec that will
-     * not initialise and a cache entry that will not open are all, from the
-     * listener's side, the same event: they pressed play and nothing happened.
-     * Waiting for a *classification* of that is what left the queue parked on
-     * tracks whose only sin was an error nobody had taught the service to name.
-     * What is consulted is [neverStarted], because the one failure that must not
-     * move the queue is the one in the middle of a song someone is listening to:
-     * the attempts are spent, the recovery has already put them back where they
-     * were twice, and jumping to the next track at that point would take the
-     * song away rather than rescue it.
-     *
-     * [MAX_CONSECUTIVE_SKIPS] is the floor under the rest. Nothing here can tell
-     * a broken track from a broken network, and offline every track in the queue
-     * fails identically — so without a limit a dropped connection would quietly
-     * walk to the end of the queue, spending a full attempt budget per track,
-     * and hand back a queue the listener no longer recognises. Stopping instead
-     * leaves the error on the player, which is what puts a message on screen,
-     * and leaves the queue where it was. The count only resets when something
-     * actually plays, so a working track anywhere in a bad patch restores the
-     * full allowance. Verdicts are exempt: they are a statement about one track
-     * rather than a guess, and their skipping is behaviour that already works.
+     *  - A [verdict] always skips: nobody can serve the track.
+     *  - Otherwise only a track that never made a sound ([neverStarted]), whatever the error. A failure
+     *    mid-song must not move the queue.
+     *  - [MAX_CONSECUTIVE_SKIPS] caps the rest, because offline every track fails and the queue would
+     *    run to its end. The count resets when something plays. Verdicts are exempt.
      */
     private fun skipReason(
         verdict: String?,
@@ -5808,32 +5740,12 @@ class PlaybackService : MediaLibraryService() {
     }
 
     /**
-     * Goes looking for a better copy of the playing track because the listener
-     * asked for one — the player menu's "Upgrade quality".
+     * The player menu's "Upgrade quality": searches for a better copy of the playing track. It is the
+     * only way to clear a revert to YouTube (see [OriginalVersion]).
      *
-     * The way back from a revert, and the only thing that clears one: a track
-     * pinned to YouTube's own upload is pinned against the automatic path
-     * precisely so a search cannot quietly undo what the listener chose, so the
-     * request to search again has to come from the same place the revert did.
-     * See [OriginalVersion].
-     *
-     * Nothing is replaced here, and that is the whole of the design. The
-     * obvious version of this rebuilt the reverted item as the ordinary,
-     * substitutable entry it would have been queued as, and let the automatic
-     * path take it from there. It worked, and it cost two breaks in the audio
-     * where the feature only justifies one: the rebuild stopped the track and
-     * started it again on the very same YouTube stream, seconds before the
-     * upgrade landed and stopped it a second time. The first of those bought
-     * nothing — nothing better had even been found yet.
-     *
-     * So the item is left exactly as it is and the search runs under it. The
-     * two things standing in the way of that are handled where they live:
-     * [QualityUpgrade.askByHand] exempts a reverted item's rendition marker
-     * from the rule that would otherwise read it as "already upgraded", and
-     * [QualityUpgrade.upgradedUri] drops `direct_youtube` from the URI it
-     * builds, so the swap — when there is something worth swapping to — is
-     * served the copy that was found rather than the one being replaced. The
-     * listener hears one cut, for the change they asked for.
+     * The item is not rebuilt; the search runs under it, so the listener hears one cut at most.
+     * [QualityUpgrade.askByHand] ignores the reverted item's rendition marker, and
+     * [QualityUpgrade.upgradedUri] drops `direct_youtube` from the new URI.
      */
     /** METH: the song whose next swap the listener picked by hand in "Play from" (may be a second one). */
     @Volatile
@@ -6143,30 +6055,14 @@ class PlaybackService : MediaLibraryService() {
     }
 
     /**
-     * Decides whether a track nothing resolved is worth a second look, now that
-     * the decoder has settled enough to say what it is playing.
+     * Decides whether a track nothing resolved deserves a second look, using what the player knows:
+     *  - The codec actually playing. Unknown, or reported for another track ([audioFormatFor]), leaves
+     *    the track un-adopted so the progress sampler asks again; a lossless track is left alone.
+     *  - Downloaded files are never substituted. This path skips the resolver that enforces that, so it
+     *    is checked here.
      *
-     * Two questions that need the player rather than the queue entry:
-     *
-     *  - **What codec is actually coming out.** A cache entry can already hold
-     *    the FLAC a previous session upgraded to, and hunting a lossless copy
-     *    of a track that is already lossless buys a break in the audio for
-     *    nothing. An unknown codec is not read as "lossy": it means the
-     *    renderer has not been configured yet, so the track is left un-adopted
-     *    and the progress sampler asks again a few seconds later. A codec the
-     *    renderer is reporting for *some other track* gets the same treatment,
-     *    and has to, because it is indistinguishable from an answer — see
-     *    [audioFormatFor] for what it cost to read one on trust.
-     *  - **Whether the listener owns the file.** A downloaded track resolves to
-     *    its own copy on disk — see the resolving data source above, which
-     *    answers it before the module race is ever reached, so a download has
-     *    never been a candidate for substitution. Reproduced here because this
-     *    path skips that resolver entirely; without it the second look would
-     *    spend data replacing a file the user deliberately saved.
-     *
-     * @param durationSec the runtime the decoder reports, waited for by the
-     *   caller — needed here to turn the size of the cache entry into a
-     *   bitrate. See [cachedFloor].
+     * @param durationSec the decoder's runtime, used to get a bitrate from the cache entry size
+     *   ([cachedFloor]).
      */
     private suspend fun adoptCachedTrack(mediaId: String, uri: Uri, durationSec: Int?): Boolean {
         val format = withContext(Dispatchers.Main) {
@@ -6198,33 +6094,12 @@ class PlaybackService : MediaLibraryService() {
     }
 
     /**
-     * How good the bytes already on disk are, in the only terms a track nothing
-     * resolved can be measured in.
+     * The quality of the bytes on disk for a track nothing resolved: the decoder's `Format.bitrate`
+     * (MP4/AAC), else cache entry size over runtime (Opus in WebM states none; slightly high, which errs
+     * toward leaving the track alone). Null when neither is available.
      *
-     * Two measurements, in order of directness:
-     *
-     *  - **What the decoder says.** `Format.bitrate` is populated for the
-     *    containers that carry the field, which for what METH plays means
-     *    MP4/AAC — the 320kbps copy a module served last session reports itself
-     *    exactly.
-     *  - **What the cache entry weighs.** Opus in WebM, which is what YouTube
-     *    serves and so what most base entries hold, states no bitrate at all;
-     *    but the rendition's full length is recorded in the cache index, and
-     *    bytes over seconds *is* a bitrate. Slightly high, because container
-     *    overhead counts toward the byte total and not toward the audio — which
-     *    errs toward leaving the track alone, the right direction for a figure
-     *    that decides whether to cut into playing audio.
-     *
-     * Null only when neither is available: an entry whose content length was
-     * never recorded, or a runtime the decoder never reported. That is the old
-     * behaviour of this path, and it is now the exception rather than the rule.
-     *
-     * The codec is deliberately not filled in. [StreamFormat.isLossless] reads
-     * it, and a name carried over from the decoder's mime type would have to be
-     * translated to be recognised — where being wrong means claiming a cached
-     * stream is already lossless and abandoning the upgrade. Only the bitrate
-     * is wanted here; [QualityUpgrade.adoptUnresolved] settles the lossless
-     * question separately, from the mime type itself.
+     * The codec is deliberately not filled in: a wrong name could make [StreamFormat.isLossless] abandon
+     * the upgrade. [QualityUpgrade.adoptUnresolved] decides lossless separately.
      */
     private fun cachedFloor(uri: Uri, format: Format, durationSec: Int?): StreamFormat? {
         format.bitrate.takeIf { it != Format.NO_VALUE && it > 0 }?.let {
@@ -6311,40 +6186,11 @@ class PlaybackService : MediaLibraryService() {
             return
         }
 
-        // There used to be an unconditional five-second hold here, keyed off the
-        // track's own position, so that an upgrade arriving with the first note
-        // could not cut the song a millisecond in. Its own reasoning said it was
-        // "almost always already past by now", and that turned out to be the
-        // whole story: by the time this line is reached the search, the stream
-        // lookup and the audition have all run, and the audition alone spends
-        // seconds on the network. So the guard was not usually deciding to wait
-        // — it was adding its five seconds to whatever the swap had already
-        // cost, on exactly the tracks that had been quickest to find a better
-        // copy. Removed rather than shortened: it is the crossfade grace below
-        // that protects the case an upgrade can genuinely spoil, and it does so
-        // by asking whether a transition actually happened rather than assuming
-        // one might have.
+        // Never cut into a crossfade in flight: `replaceMediaItem` rebuilds the session player's source and
+        // breaks the blend. Bounded so a stuck flag cannot block the upgrade for ever.
         //
-        // Never cut into a crossfade in flight. `replaceMediaItem` tears the
-        // session player's source down and rebuilds it — CrossfadeController
-        // is either syncing its tail player's position against that same
-        // source (arming), riding a ~90ms handoff between the two (lapping),
-        // or ramping volume off the incoming track's own position (fading),
-        // and all three read a session-player discontinuity as either an
-        // unrecognised seek (bail, with an audible ramp-out) or a progress
-        // calculation reset to whatever position the new source opens at.
-        // Either way the blend breaks rather than merely waits.
-        //
-        // Bounded so a stuck flag can never leave the upgrade waiting forever;
-        // past the timeout this falls through to the same check made again,
-        // authoritatively, below — so an unusually long-running crossfade
-        // still gets one more look rather than being forced through.
-        //
-        // This loop is only the coarse wait. [crossfade] is read again inside
-        // the `withContext` below with no suspension between that read and
-        // `replaceMediaItem` — both run on the same single-threaded Main
-        // dispatcher [scope] does — so that second check is the one this
-        // logic actually depends on for correctness, not this one.
+        // This loop is only the coarse wait. The check that matters is the second read of [crossfade] inside
+        // the `withContext` below, with no suspension between it and `replaceMediaItem` (both on Main).
         var waitedForCrossfade = 0L
         while (withContext(Dispatchers.Main) { crossfade?.isTransitioning() } == true &&
             waitedForCrossfade < UPGRADE_CROSSFADE_WAIT_TIMEOUT_MS
@@ -6527,42 +6373,16 @@ class PlaybackService : MediaLibraryService() {
     }
 
     /**
-     * Proves the upgraded stream on a second, silent player before a note of
-     * the one playing is touched.
+     * Proves the upgraded stream on a second, silent player before the playing one is touched.
      *
-     * This is the difference between a swap that is heard and one that is not.
-     * `replaceMediaItem` + `prepare` tears the old source down first and builds
-     * the new one from nothing: a connection to the CDN, a container header, a
-     * range request for wherever the seek lands, a decoder configured, and only
-     * then audio. Measured on this device that ran to about a second of silence
-     * every time, and the whole of it was spent doing work that had no reason to
-     * wait for the music to stop.
+     * A direct `replaceMediaItem` + `prepare` gave about a second of silence, and a bad URL was only
+     * found after the cut. The audition player opens the same URI at the listener's position and fills
+     * the same cache entry ([QualityUpgrade.MARKER] keeps it apart from the old rendition), so the swap
+     * is just a decoder init and a failure costs nothing. See [watchUpgrade], the backstop.
      *
-     * So it doesn't. A throwaway player opens the same upgraded URI, seeked to
-     * where the listener is, and fills the *same on-disk cache entry* the real
-     * player will read from — [QualityUpgrade.MARKER] keys that entry apart from
-     * the rendition being replaced, which is what makes this safe. When the swap
-     * finally happens the bytes are already local, the container is already
-     * known to parse, and what is left is a decoder init. The old stream plays
-     * through all of it.
+     * `playWhenReady` is false: renderers decode, but no AudioTrack opens and no audio focus is taken.
      *
-     * The second thing it buys is that a failed upgrade stops costing anything.
-     * Every way this can go wrong — a dead URL, a 403, a truncated body, a
-     * catalogue that matched the wrong cut of the song, a source that promised
-     * FLAC and serves Opus — now happens to a player nobody is listening to, and
-     * the answer is simply that no swap occurs. Before, all of them were
-     * discovered *after* the audio had been cut, and cost a break, several
-     * seconds of silence in `STATE_BUFFERING`, and a second break putting the
-     * old stream back. See [watchUpgrade], which is now the backstop for this
-     * rather than the first line of defence.
-     *
-     * Silent by construction rather than by volume: with `playWhenReady` false
-     * the renderers are enabled and decode — which is all the proof needed —
-     * but nothing is started and no second `AudioTrack` is ever opened. It takes
-     * no audio focus and backs no session, so nothing else in the app can see it.
-     *
-     * @return how far into the track the upgrade is buffered and ready, or null
-     *   if it never got there.
+     * @return how far into the track the upgrade is buffered, or null if it never got there.
      */
     private suspend fun auditionUpgrade(
         mediaId: String,
@@ -6902,45 +6722,15 @@ class PlaybackService : MediaLibraryService() {
     }
 
     /**
-     * Resolves a YouTube-queued track by racing the higher-ranked modules
-     * against YouTube itself, and handing whatever the modules are still doing
-     * to [QualityUpgrade] if YouTube gets there first.
+     * Resolves a YouTube-queued track by racing the higher-ranked modules against YouTube, handing any
+     * module lookup still running to [QualityUpgrade] if YouTube wins.
      *
-     * Nobody gets a head start. An earlier version gave the modules six
-     * seconds of silence to answer in before the fallback was even *asked*
-     * for, on the reasoning that a module answering inside that window plays
-     * with no seam in it. What that actually bought, on every track the
-     * modules were slow on, was six seconds of nothing followed by a YouTube
-     * client walk starting from cold — the wait and the seam, rather than one
-     * or the other. Starting both at once removes the first of those: the
-     * track begins as soon as *anything* can serve it.
+     * Both start at once so the track begins as soon as anything can serve it; a head start for the
+     * modules meant seconds of silence on every slow track. The YouTube walk is coalesced and cached
+     * ([StreamResolver.resolve]), so a discarded one still warms the URL.
      *
-     * The speculative resolve this reinstates was dropped once before, for a
-     * real reason — it is several round trips to `youtubei.googleapis.com`
-     * competing for the same radio and connection pool as the lookup beside
-     * it, and on a track the modules do have, that work is thrown away. What
-     * changed is that it is no longer speculative: YouTube is now the expected
-     * outcome for anything the modules don't answer quickly, so its walk is on
-     * the critical path rather than hedging one. It is also coalesced and
-     * cached — see [StreamResolver.resolve] — so even a discarded walk warms
-     * the URL this track will want if the upgrade later falls through.
-     *
-     * A module that wins the race outright still wins the track, which is the
-     * one thing worth keeping from the old head start: the lossless copy plays
-     * from the first note and there is no swap at all. That is a narrower
-     * window than it sounds, and deliberately so — read-ahead warms the
-     * YouTube URL for the queue (see [AudioCache.prefetchQueue]), so on a
-     * track that was read ahead the fallback answers in milliseconds and
-     * almost always wins. The swap is the ordinary path now; playing from the
-     * first note is the prize for a module quick enough to beat a cached URL.
-     *
-     * A lookup that loses is not cancelled. It is handed over still running,
-     * because it is not wrong, only late, and the thing it is about to return
-     * is exactly the stream that would have played seamlessly had it been
-     * quicker. It finishes on its own time and the track swaps up to it
-     * mid-song, which is the trade this whole path exists to make: a short
-     * break in the audio, in exchange for the listener hearing something now
-     * rather than waiting in silence for the good copy.
+     * A module that wins outright plays with no swap. The losing lookup is not cancelled: it is only
+     * late, and the track swaps up to its stream mid-song.
      */
     private suspend fun resolveWithModulePriority(
         videoId: String,
@@ -8038,33 +7828,15 @@ class PlaybackService : MediaLibraryService() {
     private var lengthCheckedUri: String? = null
 
     /**
-     * Puts a YouTube-queued track back on YouTube when the addon copy it
-     * started on decodes to the wrong length — the check the upgrade path's
-     * audition makes before any swap, made here for a copy that played from
-     * the first note with no audition behind it.
+     * Puts a YouTube-queued track back on YouTube when the addon copy it started on decodes to the wrong
+     * length: the check the upgrade audition makes, for a copy that played with no audition. It catches
+     * 30-second previews and different cuts that [SourceResolver.directStream] could not measure.
      *
-     * What it catches is what the catalogue cannot see: an addon's 30-second
-     * preview, or a different cut, behind a row that claimed the right
-     * runtime. [SourceResolver.directStream] already refuses what it can
-     * measure up front — rows of the wrong length, files too small to hold the
-     * track — and this is the guarantee behind it, since a server that will
-     * not say how big its file is gets past that.
+     * The bar is "Track length tolerance" plus one second of rounding, against the queue row's runtime
+     * (or the one [DirectSourceGate] looked up). Cached bytes of unknown origin may be YouTube's own, so
+     * they are refused only when they hold under half the track.
      *
-     * The bar is the listener's "Track length tolerance", the same one the
-     * audition and [SourceResolver.upgradeFor] use, measured against the
-     * runtime the queue row carried (or the one [DirectSourceGate] looked up
-     * for a row that carried none). A second is added for rounding, because
-     * that runtime is whole seconds and the decoder's is not.
-     *
-     * Only a copy known to be an addon's is held to the tolerance. Bytes
-     * already on disk from an earlier session have no record of who served
-     * them, and may be YouTube's own, whose length can sit a few seconds off
-     * its listing; those are refused only when they hold under half the
-     * track, which is a preview played back from the cache and nothing else.
-     *
-     * Ticked from [driveDirectWindow], so it runs whether or not Direct Source
-     * Stream is on: an addon that wins the ordinary race plays without an
-     * audition too.
+     * Ticked from [driveDirectWindow], so it also covers an addon winning the ordinary race.
      */
     private fun checkSubstituteLength(exoPlayer: ExoPlayer) {
         val item = exoPlayer.currentMediaItem ?: return
@@ -8312,47 +8084,15 @@ class PlaybackService : MediaLibraryService() {
     }
 
     /**
-     * Buffers as far ahead as a whole track rather than a rolling window.
+     * Buffers a whole track ahead, not a rolling window. The data source writes through to
+     * [AudioCache], so how far the player loads is how much reaches disk. The byte ceiling governs; the
+     * duration is set past any song.
      *
-     * Media3's audio default stops loading at 13 buffer segments — around 830kB,
-     * or 40 seconds of a 160kbps stream — and everything past that is fetched
-     * only as playback consumes it. Since the data source writes through to
-     * [AudioCache], how far ahead the player loads is also how much of the
-     * track ends up on disk, and a seek past the buffered part is the one that
-     * has to wait on the network.
-     *
-     * This matters for the track playback *starts* on. Everything after it is
-     * on disk in full before it is reached, read ahead while it was still the
-     * queued track — a first track has had no such chance.
-     *
-     * The byte ceiling is what governs; the duration is set past any song so
-     * that it never becomes the binding constraint.
-     *
-     * Two further departures from the defaults, both about how long the
-     * listener waits for sound:
-     *
-     *  - **Back buffer.** Media3 keeps nothing behind the playhead, so a seek
-     *    *backwards* drops the buffer and reloads, while a seek forwards lands
-     *    in samples already held. Half a minute of history closes that gap for
-     *    the seek people actually make — nudging back a few seconds to catch a
-     *    lyric — and it is deliberately no longer than that. The byte ceiling
-     *    above counts *everything* the player holds, history included, so a
-     *    back buffer wide enough to keep a whole track would spend the entire
-     *    read-ahead budget on audio already heard: past the ceiling, loading
-     *    stops, and since every second played moves a second from the front of
-     *    the buffer to the back, the total never falls again and it never
-     *    restarts. Read-ahead collapses and the track stalls every couple of
-     *    seconds for the rest of its length. Seeking further back than this
-     *    window is a disk read anyway, not a network one — [AudioCache] has
-     *    written every byte already played.
-     *  - **Thresholds to (re)start playback.** The defaults — 2.5s of audio
-     *    before starting, 5s before resuming after a rebuffer — are sized for
-     *    streaming video over a network that might stall again. Here the bytes
-     *    are usually already on disk, so those seconds are spent waiting on a
-     *    buffer that fills instantly and are simply dead air after a seek.
-     *    Resuming is given more room than starting: a stall means the network
-     *    is genuinely struggling, and coming back with a second of audio in
-     *    hand only buys the next stall.
+     *  - Back buffer: half a minute, so a short seek back needs no reload. No more, because the byte
+     *    ceiling counts history too: a large back buffer fills the budget, loading stops for good and
+     *    the track stalls.
+     *  - Start and resume thresholds are lower than Media3's video-sized defaults, because bytes are
+     *    usually on disk already. Resume gets more room than start.
      */
     private fun farBufferingLoadControl() = DefaultLoadControl.Builder()
         .setBufferDurationsMs(
@@ -9715,31 +9455,14 @@ class PlaybackService : MediaLibraryService() {
     }
 
     /**
-     * What the MediaSession, and so every control surface, actually talks to.
+     * What the MediaSession, and so every control surface, talks to.
      *
-     * Two behaviours are grafted onto the player here rather than left to
-     * ExoPlayer's defaults:
+     *  - Back restarts the track. The default notification binds its previous button to
+     *    `COMMAND_SEEK_TO_PREVIOUS_MEDIA_ITEM`, which skips unconditionally, so it is redirected.
+     *  - A skip cancels the crossfade: told to move on, the old song must stop.
      *
-     * **Back restarts the track.** ExoPlayer already implements
-     * restart-then-skip in [Player.seekToPrevious], gated on
-     * `maxSeekToPreviousPosition`. External surfaces don't use it:
-     * [DefaultMediaNotificationProvider] binds its previous button to
-     * `COMMAND_SEEK_TO_PREVIOUS_MEDIA_ITEM`, which skips unconditionally. So
-     * that command is redirected rather than left to behave differently
-     * depending on which back button was pressed.
-     *
-     * **A skip cancels the crossfade.** Blending is for a track running out,
-     * not for one being changed: told to move on, the listener wants the song
-     * they were on to stop, not to keep playing over the one they asked for.
-     * So every skip tells [CrossfadeController] to drop whatever is in flight
-     * and then moves the queue plainly.
-     *
-     * Command availability is deliberately untouched — mutating it through a
-     * [ForwardingPlayer] means intercepting listener callbacks too. The one
-     * consequence is the first track of a queue, where ExoPlayer withholds
-     * `COMMAND_SEEK_TO_PREVIOUS_MEDIA_ITEM` for want of a previous item: back
-     * stays inert on those surfaces, exactly as it already was. In the app it
-     * restarts, since that path asks for `COMMAND_SEEK_TO_PREVIOUS`.
+     * Command availability is left alone (changing it through a [ForwardingPlayer] means intercepting
+     * listener callbacks), so back stays inert on external surfaces for the first track of a queue.
      */
     private class SessionPlayer(
         player: Player,
@@ -11539,29 +11262,9 @@ class PlaybackService : MediaLibraryService() {
         const val UPGRADE_AFTER_CROSSFADE_MS = 5_000L
 
         /**
-         * How long a replacement gets to report a length before it is
-         * disbelieved.
-         *
-         * This is silence, not patience: the swap has already cut the audio,
-         * and the track sits in `STATE_BUFFERING` for the whole of it before
-         * the old stream comes back. It was cut from eight seconds to two and
-         * a half on the strength of "a replacement that works reports its
-         * length in well under a tenth of this" — which was true of what the
-         * swap landed on at the time, and is not true of a FLAC. Measured
-         * here, an upgrade to a 16-bit Qobuz stream was still buffering its
-         * first chunk when the window closed:
-         *
-         * ```
-         *   upgrade reverted: replacement reports -9223372036854775807ms
-         *     against 259141ms (state=2, buffered=5002ms)
-         * ```
-         *
-         * — a working FLAC thrown away for being slower to open than a lossy
-         * MP4, which is the one thing this feature exists to fetch. The
-         * failure the short window was protecting against is caught by state
-         * now rather than by the clock (see [watchUpgrade]), so the ceiling
-         * only bounds the genuinely stuck case, and can afford to be long
-         * enough for a large file over a phone connection.
+         * How long a replacement gets to report a length before it is disbelieved. Long enough for a large
+         * FLAC to open on a phone connection: at 2.5s working upgrades were reverted. Real failures are
+         * caught by player state (see [watchUpgrade]), so this only bounds a stuck open.
          */
         const val UPGRADE_PROVE_MS = 30_000L
         const val UPGRADE_PROVE_STEP_MS = 200L

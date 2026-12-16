@@ -1666,29 +1666,14 @@ object Downloads {
     }
 
     /**
-     * The stream to keep for [track] from a configured source, with how to file
-     * it — or null, which is not a failure, just YouTube's turn.
+     * The stream to keep for [track] from a configured source, or null, meaning YouTube's turn.
+     * Usually bit-exact; [SourceResolver.forDownload] may return the best lossy copy that beats
+     * YouTube's AAC.
      *
-     * Usually a bit-exact one; not always. [SourceResolver.forDownload] falls
-     * back to the best lossy copy any enabled source holds when nothing has the
-     * recording losslessly, and only gives up on the sources entirely when what
-     * they offer would not beat YouTube's own AAC. Which of those happened is
-     * the resolver's business — from here it is a URL and a codec either way.
+     * The time bound is handed to the resolver, not wrapped round it, so running out of time keeps the
+     * answers already in hand. Each candidate must pass [keepable] before it can win.
      *
-     * Bounded, because a module search waits on every backend it has (see
-     * `ModuleSource.SEARCH_PATIENT_MS`) and does that once per query the matcher
-     * offers. The bound is handed *to* the resolver rather than wrapped round
-     * it: wrapped, running out of time threw away every answer already in hand
-     * along with the slow one, and a JioSaavn 320 found in the first second
-     * went to YouTube's Opus because an addon was still thinking.
-     *
-     * Whether a candidate can become a file at all is [keepable]'s question,
-     * and the resolver asks it of every candidate before one may win — see
-     * [SourceResolver.forDownload]'s `keep`.
-     *
-     * @param quality pinned by [run] for the whole of this track. Passed on to
-     *   the resolver rather than left to it, so that the twenty seconds this may
-     *   spend searching cannot be a window in which the setting changes and the
+     * @param quality pinned by [run] for the whole track, so a setting change mid-search cannot make the
      *   two halves of one decision disagree.
      */
     private suspend fun fromSources(track: Song, quality: DownloadQuality): Kept? {
@@ -1877,44 +1862,15 @@ object Downloads {
     }
 
     /**
-     * How long the source lookup may hold a download up before it goes to
-     * YouTube regardless.
+     * How long the source lookup may hold a download before it goes to YouTube.
      *
-     * **This has to clear `ModuleSource.SEARCH_PATIENT_MS`, and for a long time
-     * it didn't.** It was 20s against a patient window of 25s, which made the
-     * arithmetic decide the outcome: [SourceResolver.forDownload] asks every
-     * source with `waitForAll = true`, that flag buys each module the full 25s
-     * patient window, and this timeout fired five seconds before the window it
-     * was waiting on could even close. Every track whose modules were not
-     * unusually quick came back null — not "no source has it", but "nobody was
-     * asked for long enough" — and null here means YouTube. So a Lossless
-     * setting reliably produced YouTube's AAC, and it looked like a bulk-only
-     * fault because it *was* one: a single download runs with the engines to
-     * itself and lands inside 20s, while four workers sharing three interpreter
-     * engines per module (`QuickJsExecutor.ENGINES_PER_MODULE`) do not.
+     * Must clear `ModuleSource.SEARCH_PATIENT_MS` (25s). At 20s every module slower than usual was
+     * reported as "no source has it", so Lossless downloads produced YouTube's AAC, especially in bulk
+     * where four workers share three engines per module. 85s covers one patient search, the matcher's up
+     * to three queries and [streamBest]'s `STREAM_ATTEMPTS`.
      *
-     * Sized off what it actually bounds, therefore, rather than off the playback
-     * timeout it used to be matched to. One patient search is 25s, the matcher
-     * offers up to three queries (`TrackMatcher.queries` — the third only for a
-     * kana title, in the other script), and [streamBest] may then open up to
-     * `STREAM_ATTEMPTS` stream endpoints on the winner. Eighty-five seconds
-     * covers a slow-but-working index; it is still finite, because the
-     * alternative is the queue stalled per track on modules that simply do not
-     * have the recording.
-     *
-     * The comparison with playback is no longer the right one and is worth
-     * stating plainly: `PlaybackService.SUBSTITUTE_TIMEOUT_MS` is short because
-     * a listener is staring at a paused player. Nothing is waiting here, the
-     * answer becomes a permanent file, and re-fetching it later costs the whole
-     * download again.
-     *
-     * It bounds the lossy half of that lookup too, which is why
-     * [SourceResolver.forDownload] runs both halves at once rather than in
-     * turn: a fast source queued behind a slow one would spend this budget
-     * waiting for a module and never be asked.
-     *
-     * The resolver keeps to it itself (`budgetMs`), deciding on whatever has
-     * answered when it runs out — see [fromSources] for why that matters.
+     * Not matched to `PlaybackService.SUBSTITUTE_TIMEOUT_MS`: no listener is waiting here. The resolver
+     * enforces it itself (`budgetMs`), see [fromSources].
      */
     private const val SOURCE_LOOKUP_MS = 85_000L
 

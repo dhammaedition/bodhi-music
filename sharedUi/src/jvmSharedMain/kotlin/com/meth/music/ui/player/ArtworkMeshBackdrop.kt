@@ -63,33 +63,16 @@ import kotlin.math.roundToInt
 import kotlin.random.Random
 
 /**
- * The artwork's own colours, upside down and reduced to a mesh, for the player
- * to stand on.
+ * The artwork's colours as a mesh for the player to stand on, without a quantiser:
+ * [MeshGradientBackground] picks the "interesting" colours, so a mostly black cover with a red stripe
+ * came out red and in no particular place.
  *
- * [MeshGradientBackground] answers a different question: it asks the quantiser
- * what colours a sleeve is *about* and paints four blobs of them. That is why a
- * cover that is nine-tenths black with a red stripe came out as a red screen —
- * the quantiser reports red because red is the interesting answer, and nothing
- * downstream knows how little of the picture it was. It also has no idea *where*
- * in the frame that red was.
+ * The sleeve is averaged into a [MESH_GRID] square. The row at the seam stays; everything below is
+ * flipped and rotated sideways ([rotatedBelowSeam]), so colours and proportions survive without
+ * reading as a reflection.
  *
- * This is the other approach: no quantiser at all. The sleeve is averaged into a
- * [MESH_GRID] square of means; the row against the seam is kept in place, and
- * everything below it is flipped and then rotated sideways — see
- * [rotatedBelowSeam]. What the backdrop holds is the cover's own colours,
- * roughly in the cover's own proportions (nine-tenths black stays nine-tenths
- * black) and with each cell's neighbours exactly what they were in the source,
- * but not lined up in the cover's own *position*: a flip on its own reads as a
- * reflection on any cover with real structure to it — a face, a horizon, a
- * logo — however coarse the grid, because the layout still lines up column for
- * column with what's on screen above it. The rotation is what actually breaks
- * that column-for-column match; the coarseness just keeps any one cell from
- * being recognisable on its own.
- *
- * Held as a tiny bitmap rather than a list of colours because that is exactly
- * what the hardware wants: one [DrawScope.drawImage] with bilinear filtering
- * interpolates the whole mesh in the sampler. The alternative — a blob per cell,
- * as the old backdrop draws — would be thirty-six full-screen radial gradients.
+ * Held as a tiny bitmap so one bilinear [DrawScope.drawImage] draws the whole mesh, instead of
+ * dozens of full-screen gradients.
  */
 @Immutable
 class ArtworkMesh internal constructor(internal val image: ImageBitmap)
@@ -819,33 +802,12 @@ private fun meshOf(source: ImageBitmap, seed: Int): ArtworkMesh? {
 }
 
 /**
- * Every row but row 0 — the seam row [meshOf] keeps literal, for the
- * no-visible-join reason [ArtworkMeshBackdrop] documents — rotated sideways
- * by the same random amount, and mirrored left-to-right half the time.
+ * Rotates every row except row 0 (the seam row [meshOf] keeps literal) sideways by one random
+ * amount, and mirrors it half the time, so the flip does not read as a reflection.
  *
- * The flip alone reads as a mirror on a cover with any real layout to it: a
- * face, a logo, a horizon line reappears upside down in the same columns it
- * left off in, and that symmetry is what makes the backdrop look like a
- * reflection rather than a colour field. An earlier version broke that by
- * shuffling every cell below the seam independently, which also broke the
- * *mesh*: a photo's neighbouring regions are usually close in colour, and a
- * random per-cell permutation puts wildly different cells next to each other
- * far more often than the photo itself ever did, so the smooth blend between
- * them read as a patchwork of small blended islands — a mosaic — rather than
- * the two or three broad blobs a real mesh gradient has.
- *
- * A cyclic shift doesn't have that problem: every cell keeps the exact
- * neighbours it started with, just carried around the row, so whatever
- * gradient existed between them survives untouched. What moves is *where on
- * screen* that gradient sits — which is exactly enough to stop the column
- * directly under the artwork's face or logo from being the same column that
- * face or logo was in above it, without inventing a single new boundary
- * between colours that weren't adjacent in the source.
- *
- * Seeded rather than re-rolled on every call: the same artwork should land in
- * the same arrangement each time it's read, or a canvas clip refreshing this
- * once a second (see `MESH_REFRESH_MS`) would show its layout visibly turning
- * underneath its own colours instead of just changing hue.
+ * A cyclic shift, not a per-cell shuffle: each cell keeps its neighbours, so the gradients survive
+ * instead of turning into a mosaic. Seeded, so the same artwork always gets the same arrangement and
+ * a refreshing canvas clip does not rearrange itself.
  */
 private fun IntArray.rotatedBelowSeam(cols: Int, rows: Int, seed: Int): IntArray {
     if (rows <= 1) return this

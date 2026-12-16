@@ -134,30 +134,10 @@ internal object LyricsTag {
     private const val MAX_LRC_CHARS = 64_000
 
     /**
-     * How long the lookup may hold a finished download up.
+     * How long the lyrics lookup may hold a finished download up. [Downloads] starts it before the
+     * transfer, so it is usually done by tagging time; bulk downloads are the case that needs this long.
      *
-     * Usually nothing: [Downloads] starts this before the transfer, so by the
-     * time there are bytes to tag the answer has normally been waiting a while.
-     * This is the ceiling for the case where it hasn't — a short track on a fast
-     * connection, or a service that has stopped answering — and it is finite
-     * because the alternative is a saved file the user can see in the queue,
-     * complete, held back on a lyric server.
-     *
-     * Note that it bounds the *wait*, not the request. Cancelling a download
-     * mid-lookup cannot interrupt a blocking socket read, so the queue still
-     * waits out whichever HTTP call is in flight (its own timeouts, not this
-     * one) before it moves on. The same is true of the lossless search this
-     * sits beside — see `Downloads.SOURCE_LOOKUP_MS`.
-     *
-     * Widened from fifteen seconds, which was sized on the assumption in the
-     * paragraph above — that the transfer has usually been paying for this
-     * already by the time anyone waits on it. On a bulk download that
-     * assumption doesn't hold twice over: four workers are racing four lyric
-     * providers apiece over one connection, and a lossless transfer that lands
-     * in a few seconds gives the lookup almost none of the head start it was
-     * budgeted. Tracks were finishing with the lookup still outstanding, which
-     * from outside is a queue that saved lyrics for some songs and not others.
-     * Whatever this costs is paid once; the file is kept.
+     * It bounds the wait, not the request: a blocking HTTP call in flight still runs to its own timeout.
      */
     private const val LOOKUP_MS = 30_000L
 }

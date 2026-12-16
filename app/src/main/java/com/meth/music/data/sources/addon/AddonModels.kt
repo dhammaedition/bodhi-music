@@ -346,39 +346,14 @@ data class AddonStream(
         }
 
     /**
-     * The transport the addon declares, normalised, or null when it says the
-     * URL is the audio itself — or says nothing at all.
+     * The transport the addon declares, normalised, or null when the URL is the audio itself or nothing
+     * is said.
      *
-     * Three fields are consulted, and the third is the one that matters in
-     * practice. [manifest] is what the spec defines. [mediaType] is not in the
-     * spec but the reference web client reads it and the addons that send it
-     * mean the same thing.
-     *
-     * [format] is last and is the reason this is not a one-liner. Measured
-     * against a live addon in September 2026, a Tidal Hi-Res track came back
-     * as:
-     *
-     * ```
-     *   {"url": "https://im-fa.manifest.tidal.com/1/manifests/Egk0MTc1OTQ2NzEY…",
-     *    "format": "dash", "quality": "Tidal · Hi-Res FLAC (DASH)",
-     *    "streamQuality": "[Tidal] HI_RES_LOSSLESS"}
-     * ```
-     *
-     * — no `manifest` field, no `codec`, no `container`, and a URL carrying no
-     * `.mpd` for anything downstream to sniff. The only statement that it is a
-     * manifest at all is the word `dash` in a field the spec documents as
-     * describing the *audio*. Read it and the track plays through
-     * `DashMediaSource`; ignore it and a DASH document reaches a progressive
-     * extractor, which is the `ERROR_CODE_PARSING_CONTAINER_UNSUPPORTED`
-     * failure [StreamContainer][com.meth.music.playback.StreamContainer]
-     * exists to describe.
-     *
-     * Reading [format] is safe precisely because this normalises rather than
-     * accepts: the field usually holds a codec or a container — `flac`, `mp3`,
-     * `mp4`, all of which the same live addon also returns — and every one of
-     * those falls through to null. Only the two words that can *only* mean a
-     * transport are honoured. `none` is a positive statement of "this is a
-     * file" and maps to null for the same reason, not because it is unknown.
+     * [manifest] is the spec field and [mediaType] is read by the reference web client. [format] is
+     * consulted too because some addons state DASH only there, with no `.mpd` in the URL; ignoring it
+     * sends a DASH document to a progressive extractor (`ERROR_CODE_PARSING_CONTAINER_UNSUPPORTED`, see
+     * [StreamContainer][com.meth.music.playback.StreamContainer]). [format] usually holds a codec or
+     * container, so only words that can only mean a transport are honoured; `none` maps to null.
      */
     val transport: String?
         get() {
