@@ -17,6 +17,7 @@ import java.io.File
  */
 object CrashCatcher {
     private const val FILE = "last_crash.txt"
+    private const val DIAGNOSTIC_FILE = "last_crash_diagnostic.txt"
     private const val MAX_CHARS = 12_000
 
     /** Called first thing in [MethApplication.onCreate]. Keeps Android's own handler after ours. */
@@ -24,6 +25,21 @@ object CrashCatcher {
         val app = context.applicationContext
         val previous = Thread.getDefaultUncaughtExceptionHandler()
         Thread.setDefaultUncaughtExceptionHandler { thread, error ->
+            runCatching {
+                val safe = buildString {
+                    appendLine("Build: ${BuildConfig.VERSION_NAME}")
+                    appendLine(error.javaClass.name)
+                    error.stackTrace.asSequence()
+                        .filter { frame ->
+                            frame.className.startsWith("com.meth.music.") ||
+                                frame.className.startsWith("androidx.media3.") ||
+                                frame.className.startsWith("android.")
+                        }
+                        .take(24)
+                        .forEach { appendLine("  ${it.className}.${it.methodName}:${it.lineNumber}") }
+                }
+                File(app.filesDir, DIAGNOSTIC_FILE).writeText(safe.take(4_000))
+            }
             runCatching {
                 val info = app.packageManager.getPackageInfo(app.packageName, 0)
                 val text = buildString {
@@ -37,6 +53,11 @@ object CrashCatcher {
             previous?.uncaughtException(thread, error)
         }
     }
+
+    internal fun diagnosticReport(context: Context): String? = runCatching {
+        val file = File(context.filesDir, DIAGNOSTIC_FILE)
+        if (file.isFile) file.readText().takeIf { it.isNotBlank() } else null
+    }.getOrNull()
 
     /** Called from [MainActivity.onCreate]: shows the last crash once, then forgets it. */
     fun showIfAny(activity: Activity) {
