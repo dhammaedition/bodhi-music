@@ -1345,6 +1345,10 @@ class PlaybackService : MediaLibraryService() {
             }
         }
 
+        override fun onShuffleModeEnabledChanged(shuffleModeEnabled: Boolean) {
+            player?.takeIf { it.isPlaying }?.let(::prefetchAround)
+        }
+
         override fun onRepeatModeChanged(repeatMode: Int) {
             invalidateQueueUndo()
             val previous = lastRepeatMode
@@ -1376,6 +1380,7 @@ class PlaybackService : MediaLibraryService() {
                 }
                 previous == Player.REPEAT_MODE_ALL -> restoreAutoplayTracks()
             }
+            player?.takeIf { it.isPlaying }?.let(::prefetchAround)
             // Turning repeat-all back off can leave the current item at the end
             // of the queue, which is the same trigger as a normal transition.
             loadAutoplayForCurrentTrack()
@@ -7876,12 +7881,26 @@ class PlaybackService : MediaLibraryService() {
      * tracks is more than it does anything with, but it decides that, not this.
      */
     private fun prefetchAround(player: ExoPlayer) {
+        if (!player.isPlaying) return
         // Direct Source Stream reads ahead from its own window instead — see
         // [driveDirectWindow]. Anything the ordinary read-ahead had running
         // for the old queue is dropped with it.
         if (DirectSourceGate.isActive()) {
-            driveDirectWindow()
             if (preferredPrefetchRequest != null) cancelPrefetch()
+            val next = player.nextMediaItemIndex
+            val candidates = if (next == C.INDEX_UNSET || next == player.currentMediaItemIndex) {
+                emptyList()
+            } else {
+                (next until (next + DirectSourceGate.SCOUT_DEPTH).coerceAtMost(player.mediaItemCount))
+                    .map(player::getMediaItemAt)
+                    .filterNot(MusicOnlyPlayback::wants)
+                    .filter { it.localConfiguration?.uri?.scheme == "bitchord" }
+                    .map { it.toSong() }
+                    .filterNot { it.isVideo }
+                    .map { it.videoId to TrackMatcher.targetOf(it) }
+            }
+            DirectSourceGate.scout(candidates)
+            driveDirectWindow()
             return
         }
         val nextIndex = player.nextMediaItemIndex
@@ -8113,17 +8132,6 @@ class PlaybackService : MediaLibraryService() {
         val current = exoPlayer.currentMediaItem ?: return
         val nextIndex = exoPlayer.nextMediaItemIndex
         if (nextIndex == C.INDEX_UNSET) return
-        // METH: the next few songs' add-on copies are looked up at once (paused or not, right
-        // after a skip too: it is only a search), so Next never has to wait for one.
-        DirectSourceGate.scout(
-            (nextIndex until (nextIndex + DirectSourceGate.SCOUT_DEPTH).coerceAtMost(exoPlayer.mediaItemCount))
-                .map(exoPlayer::getMediaItemAt)
-                .filterNot(MusicOnlyPlayback::wants)
-                .filter { it.localConfiguration?.uri?.scheme == "bitchord" }
-                .map { it.toSong() }
-                .filterNot { it.isVideo }
-                .map { it.videoId to TrackMatcher.targetOf(it) },
-        )
         if (!exoPlayer.isPlaying) return
         if (SystemClock.elapsedRealtime() - lastSeekAt < SEEK_SETTLE_MS) return
         val next = exoPlayer.getMediaItemAt(nextIndex)

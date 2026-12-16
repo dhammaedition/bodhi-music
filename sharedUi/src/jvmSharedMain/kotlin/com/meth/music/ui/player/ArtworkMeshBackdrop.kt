@@ -52,6 +52,7 @@ import com.meth.music.data.model.CARD_ART_PX
 import com.meth.music.data.model.QueueEntryIdentity
 import com.meth.music.data.model.ROW_ART_PX
 import com.meth.music.data.model.artworkAt
+import com.meth.music.ui.rememberIsForeground
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
@@ -120,13 +121,17 @@ internal fun rememberFullArtworkBlurImage(
     currentSelectionOnly: Boolean = false,
 ): ImageBitmap? {
     val context = LocalPlatformContext.current
+    val foreground = rememberIsForeground()
     var loaded by remember { mutableStateOf(imageUrl to (seed ?: cachedFullArtworkBlur(imageUrl))) }
 
-    LaunchedEffect(imageUrl, artPx, prepare, seed) {
-        val image = seed ?: cachedFullArtworkBlur(imageUrl) ?: if (prepare && imageUrl != null) {
-            loadFullArtworkBlur(context, imageUrl, artPx)
-        } else null
-        loaded = imageUrl to image
+    LaunchedEffect(imageUrl, artPx, prepare, seed, foreground) {
+        val cached = seed ?: cachedFullArtworkBlur(imageUrl)
+        if (cached == null && prepare && imageUrl != null) {
+            if (!foreground) return@LaunchedEffect
+            loaded = imageUrl to loadFullArtworkBlur(context, imageUrl, artPx)
+        } else {
+            loaded = imageUrl to cached
+        }
     }
     return if (currentSelectionOnly && loaded.first != imageUrl) cachedFullArtworkBlur(imageUrl) else loaded.second
 }
@@ -333,14 +338,15 @@ internal fun rememberArtworkMesh(
     clipKey: Any? = imageUrl,
 ): ArtworkMesh? {
     val context = LocalPlatformContext.current
+    val foreground = rememberIsForeground()
     // Keep the old single displayed mesh, but scope clip-derived pixels to the
     // clip owner and let the backdrop fade to fallback when a still is missing.
     var mesh by remember(imageUrl, clipKey) {
         mutableStateOf(seed ?: clipMeshFor(clipKey) ?: imageUrl?.let(meshCache::get))
     }
 
-    LaunchedEffect(imageUrl, artPx, clipKey) {
-        if (imageUrl == null || mesh != null) return@LaunchedEffect
+    LaunchedEffect(imageUrl, artPx, clipKey, foreground) {
+        if (!foreground || imageUrl == null || mesh != null) return@LaunchedEffect
         val request = artworkPixelsRequest(context, imageUrl, artPx, MESH_PX)
         // Tried more than once, because this effect is keyed on the artwork and
         // nothing else: a read that fails is not retried by Coil and cannot be
@@ -362,7 +368,8 @@ internal fun rememberArtworkMesh(
         }
     }
 
-    LaunchedEffect(imageUrl, clipKey, canvasFrame) {
+    LaunchedEffect(imageUrl, clipKey, canvasFrame, foreground) {
+        if (!foreground) return@LaunchedEffect
         val frame = canvasFrame ?: return@LaunchedEffect
         // Reject frames that are too dark or uniform — they are almost always
         // the first read after a surface recreation, before ExoPlayer has
