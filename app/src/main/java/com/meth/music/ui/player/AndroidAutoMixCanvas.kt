@@ -3,6 +3,7 @@ package com.meth.music.ui.player
 import android.content.Context
 import android.os.Handler
 import android.os.Looper
+import android.os.SystemClock
 import androidx.media3.exoplayer.ExoPlayer
 import com.meth.music.playback.AutoMixVisualFeed
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -13,6 +14,7 @@ internal object NowPlayingCanvasDecoders {
     private const val MAX_DECODERS = 2
     /** See CanvasArtworkPlayer's DEFERRED_RELEASE_MS: release() blocks main for 40-50ms. */
     private const val DEFERRED_RELEASE_MS = 1_000L
+    private const val MAX_RELEASE_DEFERRAL_MS = 3_000L
     private val inUse = MutableStateFlow(0)
     private val mainHandler = Handler(Looper.getMainLooper())
 
@@ -50,15 +52,17 @@ internal object NowPlayingCanvasDecoders {
                 returnSlot()
             }
             pendingRelease = afterRelease
+            releaseDeadline = SystemClock.elapsedRealtime() + MAX_RELEASE_DEFERRAL_MS
             mainHandler.postDelayed(::releaseWhenIdle, DEFERRED_RELEASE_MS)
         }
 
         private var pendingRelease: () -> Unit = {}
+        private var releaseDeadline = 0L
 
         // A retired Spotify Canvas or sealed-out standby closes while the mix is still
         // animating. Keep its blocking release() off every frame of that mix.
         private fun releaseWhenIdle() {
-            if (AutoMixVisualFeed.state.value?.mixActive == true) {
+            if (AutoMixVisualFeed.state.value?.mixActive == true && SystemClock.elapsedRealtime() < releaseDeadline) {
                 mainHandler.postDelayed(::releaseWhenIdle, DEFERRED_RELEASE_MS)
                 return
             }

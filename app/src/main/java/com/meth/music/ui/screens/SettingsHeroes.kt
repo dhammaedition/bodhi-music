@@ -37,6 +37,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.rotate
+import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
@@ -57,6 +58,7 @@ import com.meth.music.download.Downloads
 import com.meth.music.extension.ExtensionHost
 import com.meth.music.playback.AudioCache
 import com.meth.music.ui.icons.SfIcons
+import com.meth.music.ui.rememberIsForeground
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
@@ -106,30 +108,30 @@ private fun SoundHero() {
     val wifi by AppSettings.audioQualityWifi.collectAsStateWithLifecycle()
     val cellular by AppSettings.audioQualityCellular.collectAsStateWithLifecycle()
     val accent = MaterialTheme.colorScheme.primary
-    val wave = rememberInfiniteTransition(label = "soundHero")
-    val phase by wave.animateFloat(
-        0f, 1f,
-        infiniteRepeatable(tween(2400, easing = FastOutSlowInEasing), RepeatMode.Reverse),
-        label = "soundPhase",
-    )
+    val reduceMotion by AppSettings.reduceAnimation.collectAsStateWithLifecycle()
+    val phase = if (rememberIsForeground() && !reduceMotion) {
+        rememberInfiniteTransition(label = "soundHero").animateFloat(
+            0f, 1f,
+            infiniteRepeatable(tween(2400, easing = FastOutSlowInEasing), RepeatMode.Reverse),
+            label = "soundPhase",
+        )
+    } else null
     HeroCard {
         Column {
-            Row(
-                Modifier.fillMaxWidth().height(56.dp),
-                horizontalArrangement = Arrangement.spacedBy(5.dp),
-                verticalAlignment = Alignment.Bottom,
-            ) {
-                // A loudness curve that sways: low and high ends down, the middle up.
-                val shape = listOf(0.35f, 0.6f, 0.9f, 1f, 0.8f, 0.65f, 0.75f, 0.55f, 0.4f, 0.3f)
-                shape.forEachIndexed { i, h ->
-                    val sway = if (i % 2 == 0) phase else 1f - phase
-                    val height = (h * (0.75f + 0.25f * sway)).coerceIn(0.15f, 1f)
-                    Box(
-                        Modifier
-                            .weight(1f)
-                            .fillMaxHeight(height)
-                            .clip(RoundedCornerShape(4.dp))
-                            .background(accent.copy(alpha = 0.35f + 0.6f * h)),
+            Canvas(Modifier.fillMaxWidth().height(56.dp)) {
+                val gap = 5.dp.toPx()
+                val barWidth = ((size.width - gap * (soundHeroBars.size - 1)) / soundHeroBars.size)
+                    .coerceAtLeast(0f)
+                val corner = CornerRadius(4.dp.toPx())
+                val fraction = phase?.value ?: 0.5f
+                soundHeroBars.forEachIndexed { index, amplitude ->
+                    val sway = if (index % 2 == 0) fraction else 1f - fraction
+                    val height = size.height * (amplitude * (0.75f + 0.25f * sway)).coerceIn(0.15f, 1f)
+                    drawRoundRect(
+                        color = accent.copy(alpha = 0.35f + 0.6f * amplitude),
+                        topLeft = Offset(index * (barWidth + gap), size.height - height),
+                        size = Size(barWidth, height),
+                        cornerRadius = corner,
                     )
                 }
             }
@@ -142,6 +144,8 @@ private fun SoundHero() {
         }
     }
 }
+
+private val soundHeroBars = floatArrayOf(0.35f, 0.6f, 0.9f, 1f, 0.8f, 0.65f, 0.75f, 0.55f, 0.4f, 0.3f)
 
 // ---- Playback ---------------------------------------------------------------
 

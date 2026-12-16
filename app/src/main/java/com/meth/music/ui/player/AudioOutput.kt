@@ -93,10 +93,12 @@ internal fun rememberAndroidAudioOutputs(): List<AudioOutputDevice> {
         lifecycle.addObserver(resumeObserver)
 
         val handler = android.os.Handler(android.os.Looper.getMainLooper())
-        // Now, and again once the framework has caught up with itself.
+        val refreshAfterSettle = Runnable { refresh() }
+        // A route change may arrive as both device callbacks and broadcasts.
         fun refreshSoon() {
             refresh()
-            SETTLE_MS.forEach { delay -> handler.postDelayed(::refresh, delay) }
+            handler.removeCallbacks(refreshAfterSettle)
+            SETTLE_MS.forEach { delay -> handler.postDelayed(refreshAfterSettle, delay) }
         }
 
         val deviceCallback = object : AudioDeviceCallback() {
