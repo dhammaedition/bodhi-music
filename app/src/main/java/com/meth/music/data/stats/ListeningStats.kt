@@ -1,6 +1,7 @@
 package com.meth.music.data.stats
 
 import android.content.Context
+import android.util.AtomicFile
 import android.util.Log
 import com.meth.music.data.model.Song
 import kotlinx.coroutines.CoroutineScope
@@ -16,6 +17,7 @@ import kotlinx.coroutines.withContext
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 import java.io.File
+import java.io.FileNotFoundException
 import java.time.Instant
 import java.time.LocalDate
 import java.time.YearMonth
@@ -90,6 +92,10 @@ object ListeningStats {
      */
     private val writer = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private val writeLock = Mutex()
+    private var restoreGeneration = 0L
+
+    private data class PendingWrite(val key: String, val bucket: StoredBucket, val generation: Long)
+    private val previousDirectory get() = File(directory.parentFile, "$DIRECTORY.previous")
 
     /**
      * Bumped by every completed write and every import, so [summary] can tell
@@ -111,6 +117,7 @@ object ListeningStats {
 
     fun init(context: Context) {
         directory = File(context.filesDir, DIRECTORY)
+        if (!directory.exists() && previousDirectory.exists()) previousDirectory.renameTo(directory)
         // Other devices' months, added in by [summary]; see PeerListening.
         PeerListening.init(context)
         // Opening a month means reading and parsing it, and the first thing to
@@ -249,22 +256,22 @@ object ListeningStats {
      * than re-serialising a month every time a track ticks over.
      */
     fun flush() {
-        pending()?.let { (key, snapshot) -> writer.launch { write(key, snapshot) } }
+        pending()?.let { snapshot -> writer.launch { write(snapshot) } }
     }
 
     /** As [flush], for a caller that is about to read back what it wrote. */
     private suspend fun flushAndAwait() {
-        pending()?.let { (key, snapshot) -> writer.launch { write(key, snapshot) }.join() }
+        pending()?.let { snapshot -> writer.launch { write(snapshot) }.join() }
     }
 
     /** The open month as bytes-to-be, or null when nothing has changed. */
-    private fun pending(): Pair<String, StoredBucket>? {
+    private fun pending(): PendingWrite? {
         if (!ready) return null
         return synchronized(lock) {
             if (!dirty) return null
             val bucket = open ?: return null
             dirty = false
-            bucket.key to bucket.snapshot()
+            PendingWrite(bucket.key, bucket.snapshot(), restoreGeneration)
         }
     }
 
@@ -280,16 +287,20 @@ object ListeningStats {
      * Written aside and renamed, so a kill mid-write leaves the previous
      * month rather than a truncated one.
      */
-    private suspend fun write(key: String, snapshot: StoredBucket) = writeLock.withLock {
+    private suspend fun write(snapshot: PendingWrite) = writeLock.withLock {
+        if (snapshot.generation != restoreGeneration) return@withLock
+        val key = snapshot.key
         runCatching {
             directory.mkdirs()
-            val file = File(directory, "$key.json")
-            val temporary = File(directory, "$key.json.tmp")
-            temporary.writeText(json.encodeToString(StoredBucket.serializer(), snapshot))
-            if (!temporary.renameTo(file)) {
-                // renameTo will not replace on some filesystems; the delete is
-                // the only thing standing between that and a .tmp per flush.
-                if (file.delete() && temporary.renameTo(file)) Unit else temporary.delete()
+            val atomic = AtomicFile(File(directory, "$key.json"))
+            val bytes = json.encodeToString(StoredBucket.serializer(), snapshot.bucket).toByteArray(Charsets.UTF_8)
+            val output = atomic.startWrite()
+            try {
+                output.write(bytes)
+                atomic.finishWrite(output)
+            } catch (failure: Exception) {
+                atomic.failWrite(output)
+                throw failure
             }
             version++
         }.onFailure { Log.w(TAG, "Could not write listening bucket $key", it) }
@@ -302,8 +313,8 @@ object ListeningStats {
         // The month rolled over mid-session. Whatever the last one still held
         // has to reach disk before it is dropped on the floor.
         open?.let { previous ->
-            val stale = previous.snapshot()
-            writer.launch { write(previous.key, stale) }
+            val stale = PendingWrite(previous.key, previous.snapshot(), restoreGeneration)
+            writer.launch { write(stale) }
         }
         val loaded = read(key) ?: StoredBucket(month = key)
         return OpenBucket.of(key, loaded).also {
@@ -424,9 +435,10 @@ object ListeningStats {
         if (!ready) return emptyList()
         val files = directory.listFiles() ?: return emptyList()
         return files.mapNotNull { file ->
-            file.name.removeSuffix(".json").takeIf { it != file.name }
+            val name = file.name.removeSuffix(".bak")
+            name.removeSuffix(".json").takeIf { it != name }
                 ?.let { runCatching { YearMonth.parse(it) }.getOrNull() }
-        }.sorted()
+        }.distinct().sorted()
     }
 
     /**
@@ -452,11 +464,15 @@ object ListeningStats {
     val peerRevision: StateFlow<Int> = _peerRevision.asStateFlow()
 
     private fun read(key: String): StoredBucket? {
-        val file = File(directory, "$key.json")
-        if (!file.exists()) return null
-        return runCatching { json.decodeFromString(StoredBucket.serializer(), file.readText()) }
-            .onFailure { Log.w(TAG, "Discarding unreadable listening bucket $key", it) }
-            .getOrNull()
+        val file = AtomicFile(File(directory, "$key.json"))
+        return try {
+            file.openRead().bufferedReader().use { json.decodeFromString(StoredBucket.serializer(), it.readText()) }
+        } catch (_: FileNotFoundException) {
+            null
+        } catch (failure: Exception) {
+            Log.w(TAG, "Discarding unreadable listening bucket $key", failure)
+            null
+        }
     }
 
     // ── Housekeeping ────────────────────────────────────────────────────────
@@ -473,7 +489,7 @@ object ListeningStats {
         val existing = months()
         if (existing.size > KEEP_MONTHS) {
             existing.take(existing.size - KEEP_MONTHS).forEach {
-                File(directory, "$it.json").delete()
+                AtomicFile(File(directory, "$it.json")).delete()
             }
         }
         val bucket = open ?: return
@@ -531,22 +547,40 @@ object ListeningStats {
      * onto a new device, and two copies of the same month added together would
      * silently double every number on the page with no way to tell afterwards.
      */
-    fun importAll(buckets: List<StoredBucket>) {
+    suspend fun importAll(buckets: List<StoredBucket>) {
         if (!ready) return
-        synchronized(lock) {
-            open = null
-            dirty = false
-            directory.listFiles()?.forEach { it.delete() }
-            directory.mkdirs()
-            version++
-            cached = null
-            buckets.forEach { bucket ->
-                val key = runCatching { YearMonth.parse(bucket.month).toString() }.getOrNull()
-                    ?: return@forEach
-                runCatching {
-                    File(directory, "$key.json")
-                        .writeText(json.encodeToString(StoredBucket.serializer(), bucket))
-                }.onFailure { Log.w(TAG, "Could not import bucket $key", it) }
+        writeLock.withLock {
+            val staged = File(directory.parentFile, "$DIRECTORY.restore")
+            try {
+                check(!staged.exists() || staged.deleteRecursively())
+                check(staged.mkdirs())
+                val months = mutableSetOf<YearMonth>()
+                buckets.forEach { bucket ->
+                    val month = YearMonth.parse(bucket.month)
+                    require(months.add(month)) { "Duplicate listening month: $month" }
+                    File(staged, "$month.json").writeText(json.encodeToString(StoredBucket.serializer(), bucket))
+                }
+                synchronized(lock) {
+                    val previous = previousDirectory
+                    if (previous.exists()) {
+                        if (directory.exists()) check(previous.deleteRecursively())
+                        else check(previous.renameTo(directory))
+                    }
+                    val hadHistory = directory.exists()
+                    if (hadHistory) check(directory.renameTo(previous))
+                    if (!staged.renameTo(directory)) {
+                        if (hadHistory) previous.renameTo(directory)
+                        error("Could not replace listening history")
+                    }
+                    restoreGeneration++
+                    open = null
+                    dirty = false
+                    version++
+                    cached = null
+                }
+                previousDirectory.deleteRecursively()
+            } finally {
+                staged.deleteRecursively()
             }
         }
     }

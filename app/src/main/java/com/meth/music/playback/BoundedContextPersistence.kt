@@ -70,12 +70,13 @@ object BoundedContextPersistence {
     }
     private var pending: State? = null
 
-    /** Bumped by every clear and synchronous write, so an older queued write is dropped. */
+    /** A write keeps its generation while encoding, so only the newest snapshot can commit. */
     private var generation = 0L
 
     fun save(state: State) {
         synchronized(this) {
             val queued = pending != null
+            generation++
             pending = state
             if (queued) return
         }
@@ -96,12 +97,14 @@ object BoundedContextPersistence {
     }
 
     fun saveImmediately(state: State) {
-        synchronized(this) {
-            generation += 1
+        val startedAt = synchronized(this) {
             pending = null
+            ++generation
         }
         val encoded = encode(state) ?: return
-        synchronized(this) { write(state, encoded).commit() }
+        synchronized(this) {
+            if (startedAt == generation) write(state, encoded).commit()
+        }
     }
 
     private fun write(state: State, encoded: String): SharedPreferences.Editor =
