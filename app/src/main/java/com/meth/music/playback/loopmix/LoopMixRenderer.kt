@@ -39,33 +39,39 @@ class LoopMixRenderer(val sampleRate: Int) : AutoCloseable {
         val level: Float,
     )
 
+    @Synchronized
     fun setDeck(index: Int, deck: DeckSetup) = nativeSetDeck(
         handle, index, deck.left, deck.right, deck.regionStart, deck.loopStart, deck.loopEnd, deck.releaseAt,
         deck.knotFrames, deck.knotPositions, deck.runOn, deck.stopAt, deck.preroll, deck.level,
     )
 
     /** Automation over mix seconds: [KIND_GAIN] (linear), [KIND_LOW_DB] (250 Hz shelf), [KIND_HIGH_PASS_HZ]. */
+    @Synchronized
     fun setEnvelope(index: Int, kind: Int, times: DoubleArray, values: FloatArray, exponential: Boolean = false) =
         nativeSetEnvelope(handle, index, kind, times, values, exponential)
 
+    @Synchronized
     fun prepare() = nativePrepare(handle)
 
     /** The earliest mix frame anything renders at; negative, before t0. */
+    @Synchronized
     fun firstFrame(): Long = nativeFirstFrame(handle)
 
     /** Renders [frames] stereo frames from mix frame [frame] into [interleaved] at frame [offset]. */
+    @Synchronized
     fun render(frame: Long, interleaved: FloatArray, offset: Int, frames: Int) =
         nativeRender(handle, frame, interleaved, offset, frames)
 
     /** Fade [index] out over 25 ms once it plays track second [trackSeconds] after its release. */
+    @Synchronized
     fun setFadeOut(index: Int, trackSeconds: Double) = nativeSetFadeOut(handle, index, trackSeconds)
 
     /** Track seconds [index] played at the end of the last rendered block. */
+    @Synchronized
     fun heard(index: Int): Double = nativeHeard(handle, index)
 
     override fun close() {
-        val h = handle
-        handle = 0L
+        val h = synchronized(this) { handle.also { handle = 0L } }
         if (h != 0L) nativeDestroy(h)
     }
 
@@ -90,7 +96,7 @@ class LoopMixRenderer(val sampleRate: Int) : AutoCloseable {
         @JvmStatic private external fun nativeSetEnvelope(
             handle: Long, index: Int, kind: Int, times: DoubleArray, values: FloatArray, exponential: Boolean,
         )
-        @JvmStatic private external fun nativePrepare(handle: Long)
+        @JvmStatic private external fun nativePrepare(handle: Long): Boolean
         @JvmStatic private external fun nativeFirstFrame(handle: Long): Long
         @JvmStatic private external fun nativeRender(handle: Long, frame: Long, interleaved: FloatArray, offset: Int, frames: Int)
         @JvmStatic private external fun nativeSetFadeOut(handle: Long, index: Int, trackSeconds: Double)

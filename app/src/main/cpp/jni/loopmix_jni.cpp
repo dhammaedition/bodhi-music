@@ -82,9 +82,15 @@ Java_com_meth_music_playback_loopmix_LoopMixRenderer_nativeSetEnvelope(
   envelope->exponential = exponential;
 }
 
-JNIEXPORT void JNICALL
+JNIEXPORT jboolean JNICALL
 Java_com_meth_music_playback_loopmix_LoopMixRenderer_nativePrepare(JNIEnv*, jclass, jlong handle) {
-  if (handle != 0) From(handle)->prepare();
+  if (handle == 0) return JNI_FALSE;
+  try {
+    From(handle)->prepare();
+    return JNI_TRUE;
+  } catch (const std::bad_alloc&) {
+    return JNI_FALSE;
+  }
 }
 
 JNIEXPORT jlong JNICALL

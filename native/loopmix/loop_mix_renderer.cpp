@@ -12,6 +12,8 @@ namespace {
 
 /** Filter coefficients are recomputed at most this often; gains ramp per sample. */
 constexpr int kControlFrames = 64;
+constexpr int kRenderBlockFrames = 4096;
+constexpr int kMaxInputPerOutput = 8;
 /** The incoming deck's last fade, to its own player: identical audio crossed this fast is heard as one. */
 constexpr double kFadeSeconds = 0.025;
 constexpr double kPi = 3.14159265358979323846;
@@ -111,11 +113,13 @@ double Deck::knotRate(double t) const {
 Renderer::Renderer(int sampleRate) : sampleRate_(sampleRate) {}
 
 void Renderer::prepare() {
+  int inputCapacity = kRenderBlockFrames * kMaxInputPerOutput;
   for (Deck& deck : decks_) {
     // The cheaper preset with its computation spread evenly: the mix is
     // written well ahead of the speaker, so latency costs nothing, and an even
     // load keeps the playback thread's blocks short.
     deck.stretch.presetCheaper(2, float(sampleRate_), true);
+    inputCapacity = std::max(inputCapacity, deck.stretch.seekLength());
     deck.started = false;
     deck.finished = deck.left.empty() || deck.knotTimes.size() < 2;
     deck.shelf.bypass();
@@ -123,6 +127,12 @@ void Renderer::prepare() {
     deck.shelfDb = 0;
     deck.highPassFreq = 0;
   }
+  inLeft_.resize(inputCapacity);
+  inRight_.resize(inputCapacity);
+  outLeft_.resize(kRenderBlockFrames);
+  outRight_.resize(kRenderBlockFrames);
+  mixLeft_.resize(kRenderBlockFrames);
+  mixRight_.resize(kRenderBlockFrames);
 }
 
 int64_t Renderer::firstFrame() const {
@@ -136,16 +146,16 @@ int64_t Renderer::firstFrame() const {
 }
 
 void Renderer::render(int64_t frame, float* interleaved, int frames) {
-  if (int(mixLeft_.size()) < frames) {
-    mixLeft_.resize(frames);
-    mixRight_.resize(frames);
-  }
-  std::fill(mixLeft_.begin(), mixLeft_.begin() + frames, 0.f);
-  std::fill(mixRight_.begin(), mixRight_.begin() + frames, 0.f);
-  for (Deck& deck : decks_) renderDeck(deck, frame, frames);
-  for (int i = 0; i < frames; ++i) {
-    interleaved[2 * i] = mixLeft_[i];
-    interleaved[2 * i + 1] = mixRight_[i];
+  for (int offset = 0; offset < frames;) {
+    const int count = std::min(kRenderBlockFrames, frames - offset);
+    std::fill_n(mixLeft_.begin(), count, 0.f);
+    std::fill_n(mixRight_.begin(), count, 0.f);
+    for (Deck& deck : decks_) renderDeck(deck, frame + offset, count);
+    for (int i = 0; i < count; ++i) {
+      interleaved[2 * (offset + i)] = mixLeft_[i];
+      interleaved[2 * (offset + i) + 1] = mixRight_[i];
+    }
+    offset += count;
   }
 }
 
@@ -172,10 +182,6 @@ void Renderer::renderDeck(Deck& deck, int64_t frame, int frames) {
     deck.heardPos = deck.knotHeard(frameStart);
     deck.readPos = deck.heardPos + inLatency + rate * outLatency;
     const int seekLength = deck.stretch.seekLength();
-    if (int(inLeft_.size()) < seekLength) {
-      inLeft_.resize(seekLength);
-      inRight_.resize(seekLength);
-    }
     const int64_t first = int64_t(std::llround(deck.readPos)) - seekLength;
     for (int i = 0; i < seekLength; ++i) {
       const int64_t index = deck.sampleAt(first + i);
@@ -208,11 +214,7 @@ void Renderer::renderDeck(Deck& deck, int64_t frame, int frames) {
   }
   const double readEnd = heardEnd + inLatency + rateEnd * outLatency;
   int inputSamples = int(std::floor(readEnd - deck.readPos));
-  inputSamples = std::clamp(inputSamples, 0, frames * 8);
-  if (int(inLeft_.size()) < inputSamples) {
-    inLeft_.resize(inputSamples);
-    inRight_.resize(inputSamples);
-  }
+  inputSamples = std::clamp(inputSamples, 0, frames * kMaxInputPerOutput);
   const int64_t readFrom = int64_t(deck.readPos);
   for (int i = 0; i < inputSamples; ++i) {
     const int64_t index = deck.sampleAt(readFrom + i);
@@ -221,10 +223,6 @@ void Renderer::renderDeck(Deck& deck, int64_t frame, int frames) {
   }
   deck.readPos += inputSamples;
 
-  if (int(outLeft_.size()) < frames) {
-    outLeft_.resize(frames);
-    outRight_.resize(frames);
-  }
   float* input[2] = {inLeft_.data(), inRight_.data()};
   float* output[2] = {outLeft_.data(), outRight_.data()};
   deck.stretch.process(input, inputSamples, output, frames);

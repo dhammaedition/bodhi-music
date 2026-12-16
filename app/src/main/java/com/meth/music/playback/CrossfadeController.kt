@@ -2783,27 +2783,31 @@ class CrossfadeController(
         )
         loopBuildJob = scope.launch {
             val began = SystemClock.elapsedRealtime()
-            val session = withContext(Dispatchers.Default) {
-                runCatching {
-                    LoopMixSession.build(plan, outItem.mediaId, inItem.mediaId, sampleRate, inLevel) { side, from, to ->
-                        if (side == LoopMix.Side.OUT) {
-                            loopRegion(outItem, durationMs, from, to, sampleRate)
-                        } else {
-                            loopRegion(inItem, nextDurationMs, from, to, sampleRate)
+            var unclaimed: LoopMixSession? = null
+            try {
+                val session = withContext(Dispatchers.Default) {
+                    runCatching {
+                        LoopMixSession.build(plan, outItem.mediaId, inItem.mediaId, sampleRate, inLevel) { side, from, to ->
+                            if (side == LoopMix.Side.OUT) {
+                                loopRegion(outItem, durationMs, from, to, sampleRate)
+                            } else {
+                                loopRegion(inItem, nextDurationMs, from, to, sampleRate)
+                            }
                         }
-                    }
-                }.onFailure { Log.w(TAG, "loop build failed", it) }.getOrNull()
+                    }.onFailure { Log.w(TAG, "loop build failed", it) }.getOrNull()
+                        .also { unclaimed = it }
+                }
+                if (phase != Phase.LOOP_ARMING || outgoing !== out) return@launch
+                if (session == null) {
+                    loopFallBack("the decks would not build")
+                    return@launch
+                }
+                Log.d(TAG, "loop decks built in ${SystemClock.elapsedRealtime() - began}ms")
+                armLoop(session, out, into, nextIndex, outPort, inPort)
+                unclaimed = null
+            } finally {
+                unclaimed?.close()
             }
-            if (phase != Phase.LOOP_ARMING || outgoing !== out) {
-                session?.close()
-                return@launch
-            }
-            if (session == null) {
-                loopFallBack("the decks would not build")
-                return@launch
-            }
-            Log.d(TAG, "loop decks built in ${SystemClock.elapsedRealtime() - began}ms")
-            armLoop(session, out, into, nextIndex, outPort, inPort)
         }
     }
 
