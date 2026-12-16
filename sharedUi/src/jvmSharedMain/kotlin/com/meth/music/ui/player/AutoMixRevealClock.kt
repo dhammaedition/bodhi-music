@@ -6,9 +6,12 @@ import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.withFrameNanos
 import com.meth.music.playback.AutoMixVisualPhase
 import com.meth.music.playback.AutoMixVisualState
+import com.meth.music.ui.rememberIsForeground
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 
 /**
  * A display-frame clock for the AutoMix reveal. The controller publishes the audio
@@ -19,6 +22,7 @@ import kotlinx.coroutines.flow.map
  */
 internal object AutoMixRevealClock {
     private val frame = mutableLongStateOf(0L)
+    private val owner = Mutex()
     private var shownGeneration = Long.MIN_VALUE
     private var shown = 0f
 
@@ -41,8 +45,13 @@ internal object AutoMixRevealClock {
         state != null && state.phase == AutoMixVisualPhase.MIXING && state.artworkWindow != null &&
             state.artworkProgress < 1f
 
-    suspend fun tick() {
-        while (true) withFrameNanos { frame.longValue = it }
+    // The mini and full players can coexist during a layout transition.
+    suspend fun tick() = owner.withLock {
+        try {
+            while (true) withFrameNanos { frame.longValue = it }
+        } finally {
+            frame.longValue = 0L
+        }
     }
 }
 
@@ -50,7 +59,9 @@ internal object AutoMixRevealClock {
 @Composable
 internal fun AutoMixRevealClockEffect() {
     val feed = PlayerPlatform.host.autoMixVisualState ?: return
-    LaunchedEffect(feed) {
+    val foreground = rememberIsForeground()
+    LaunchedEffect(feed, foreground) {
+        if (!foreground) return@LaunchedEffect
         feed.map { AutoMixRevealClock.revealing(it) }.distinctUntilChanged().collectLatest { running ->
             if (running) AutoMixRevealClock.tick()
         }
