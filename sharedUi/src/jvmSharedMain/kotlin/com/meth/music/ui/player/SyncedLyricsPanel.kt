@@ -30,8 +30,6 @@ fun SyncedLyricsPanel(
         isPlaying = isPlaying,
         onSeekToLine = onSeekToLine,
         controlsOpen = true,
-        onRevealControls = {},
-        onHideControls = {},
         centerFocus = centerFocus,
         modifier = modifier,
     )
