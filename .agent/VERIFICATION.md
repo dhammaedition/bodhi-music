@@ -7,5 +7,5 @@
 - Baseline GitHub release workflow passed at `d2bd120` ([run 49742898093](https://github.com/zblehbleh/Meth/actions/runs/49742898093)).
 - Local SDK mapping: app and extension build against the stock API 37.0 platform in a disposable Gradle init script. Repository SDK settings are unchanged. Local Java truststore includes the workspace proxy CA.
 - Android unit suite through `56c264c`: 1,570 passed, one Genius case skipped. Extension debug suite: 67 passed. Debug APK built, verified using APK Signature Scheme v2 and contains the arm64-v8a native ABI. Packaged `spotify.kxt` passed ZIP integrity.
-- Shared JVM rerun through `f207559`: 230 shared and 119 sharedUi tests passed with zero failures or skips.
+- Shared JVM rerun through `99a30ba`: 230 shared and 119 sharedUi tests passed with zero failures or skips.
 - Full local release, lint and extension release mapping checks remain in progress. Device runtime and full Settings audit remain open.

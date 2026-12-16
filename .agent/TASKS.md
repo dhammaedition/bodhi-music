@@ -9,8 +9,8 @@
 | REVERA-001 | IN_PROGRESS | Read source at `6d76eee`. Adapted CDN range checks in `0267575`. See UPSTREAM.md for scope and remaining auth/identity work. |
 | HOME-001 | IMPLEMENTED_UNVERIFIED | Keep `562bc10` paging changes. Verify request ownership with errors and rapid navigation. |
 | INTRO-001 | IMPLEMENTED_UNVERIFIED | `0b36cf0` uses the 1080p source for the existing Mixkit clip, adds a poster and releases the decoder on end/error. File decoded cleanly. Device lifecycle check pending. |
-| POWER-001 | IN_PROGRESS | `dff99a7` gates ambient/reveal clocks on foreground and uses one reveal owner. `ab9eab0` bounds radio calls, `0b36cf0` ends the intro decoder. `f207559` limits queue ring and quality badge motion. Device baselines and whole-app audit pending. |
-| UI-001 | IN_PROGRESS | `dff99a7` isolates slider drawing state, adds slider accessibility actions and caches mesh palettes. `6f809b8` retains queue scroll bounds during deck collapse and caches fade brushes. Screen placement, remaining settings and rendered-device audit pending. |
+| POWER-001 | IN_PROGRESS | `dff99a7` gates ambient/reveal clocks on foreground and uses one reveal owner. `ab9eab0` bounds radio calls, `0b36cf0` ends the intro decoder. `99a30ba` limits queue ring and quality badge motion. Device baselines and whole-app audit pending. |
+| UI-001 | IN_PROGRESS | `dff99a7` isolates slider drawing state, adds slider accessibility actions and caches mesh palettes. `7fcc033` retains queue scroll bounds during deck collapse and caches fade brushes. Screen placement, remaining settings and rendered-device audit pending. |
 | CODE-001 | TODO | Review Kotlin source sets, native boundaries, dependency footprint and hot-path allocation. |
 | UPSTREAM-001 | IN_PROGRESS | Adapted BitChord’s queue scroll fix. Review remaining compatible correctness and performance candidates after local gates. |
 | VERIFY-001 | IN_PROGRESS | Run regression/build/lint gates; capture release-mode device frame, energy, memory, playback and size baselines. |

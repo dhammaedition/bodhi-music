@@ -8,7 +8,7 @@
 
 | Revision | Scope | Disposition |
 | --- | --- | --- |
-| BitChord `65a3688f` | Shared player queue inset and drag bounds | Adapted in `6f809b8` with reduced motion and cached fade brushes. Shared unit suite passed. Device queue drag/fling pending. |
+| BitChord `65a3688f` | Shared player queue inset and drag bounds | Adapted in `7fcc033` with reduced motion and cached fade brushes. Shared unit suite passed. Device queue drag/fling pending. |
 | BitChord `84e796cd`, `11b6b6d1` | Keep-screen-on preference and localization | Outside this batch; holding the display awake does not address reported drain. |
 | BitChord `624e84b9`, `2a4f1014` | Queue repeat retention change and its upstream revert | Left out; no independent reason to change METH’s repeat behavior. |
 | BitChord `7eeef7b7`, `b942e13c` | TV build and karaoke architecture | Outside the playback and Android performance repairs. |
