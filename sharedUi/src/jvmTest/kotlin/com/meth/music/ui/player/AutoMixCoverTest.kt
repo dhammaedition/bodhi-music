@@ -20,6 +20,15 @@ import kotlin.test.assertTrue
 
 class AutoMixCoverTest {
     @Test
+    fun fullBleedFollowsThePreferenceInPortrait() {
+        assertTrue(useFullBleedArtwork(enabled = true, landscape = false, video = false))
+        assertFalse(useFullBleedArtwork(enabled = false, landscape = false, video = false))
+        assertFalse(useFullBleedArtwork(enabled = true, landscape = true, video = false))
+        assertFalse(useFullBleedArtwork(enabled = true, landscape = false, video = true))
+    }
+
+
+    @Test
     fun incomingStillUsesTheSettledSquareOrBannerInsteadOfTheOutgoingSleeve() {
         for (fullBleed in listOf(false, true)) {
             val end = if (fullBleed) 1f else 0f

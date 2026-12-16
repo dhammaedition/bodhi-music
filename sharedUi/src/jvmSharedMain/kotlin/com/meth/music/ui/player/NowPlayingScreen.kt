@@ -460,7 +460,7 @@ internal val PLAYER_MAX_WIDTH = 560.dp
  * The width from which the player counts as tablet-sized: its backdrop is
  * the full-cover blur in every state, legacy mesh or not, and Settings keeps
  * the full-bleed artwork switch listed — see
- * [fullBleedArtworkAvailable].
+ * [useFullBleedArtwork].
  *
  * 700dp is the figure the docked-player layout used to call "tablet sized"
  * (a 360dp page beside a 340dp pane). That layout is gone; the number stays,
@@ -642,27 +642,9 @@ private fun WhileShown(shown: () -> Boolean, content: @Composable () -> Unit) {
     if (shown()) content()
 }
 
-/**
- * Whether the full-bleed artwork switch is worth listing in Settings for a
- * window this wide. Public so the settings sheet can leave the switch out
- * entirely where it would do nothing.
- *
- * A window narrow enough that the player fills it is where the setting
- * acts: edge to edge there means the artwork *is* the screen. The tablet
- * half is left from the docked player, whose phone-width pane ran the
- * artwork edge to edge too; with the pane gone the portrait player no
- * longer goes full bleed at these widths, but the switch is still listed
- * there, unchanged, until that is decided on its own.
- */
-fun fullBleedArtworkAvailable(windowWidth: Dp): Boolean =
-    playerFillsWindow(windowWidth) || tabletSizedPlayer(windowWidth)
-
-/**
- * Whether a player given the whole of a window this wide is still narrow enough
- * to run its artwork edge to edge.
- */
-private fun playerFillsWindow(windowWidth: Dp): Boolean =
-    windowWidth <= PLAYER_MAX_WIDTH + PLAYER_GUTTER * 2
+/** Full-screen artwork uses the portrait player, including on upright tablets. */
+internal fun useFullBleedArtwork(enabled: Boolean, landscape: Boolean, video: Boolean): Boolean =
+    enabled && !landscape && !video
 
 /**
  * Whether the player is tablet-sized — see [TABLET_PLAYER_MIN_WIDTH].
@@ -960,7 +942,7 @@ fun NowPlayingScreen(
     lyricsUnavailable: Boolean,
     lyricsOffsetOpen: Boolean,
     onDismissLyricsOffset: () -> Unit,
-    /** The width of the window the player is in — see [fullBleedArtworkAvailable]. */
+    /** The width of the window the player is in — see [useFullBleedArtwork]. */
     windowWidth: Dp,
     /**
      * The window's height, alongside [windowWidth] — needed for exactly one
@@ -1060,7 +1042,7 @@ fun NowPlayingScreen(
     // Square video thumbnails: the picture takes the sleeve's own slot, cropped
     // to it, in place of the full-width box at the video's shape.
     val squareVideo = videoMode && VideoThumbnails.square
-    val fullCanvasWindow = playerFillsWindow(windowWidth)
+    val fullCanvasWindow = (windowWidth <= PLAYER_MAX_WIDTH + PLAYER_GUTTER * 2)
     val fullBleedArt by PlayerSettings.fullBleedArtwork.collectAsStateWithLifecycle()
     val sessionCanvas = rememberCanvasArtwork(song)?.takeUnless { videoMode }
         ?.nowPlayingRendition(fullCanvasWindow)
@@ -1575,29 +1557,9 @@ fun NowPlayingScreen(
             )
         }
     }
-    // Full-bleed is a phone idiom. What the width has to rule out is a player
-    // running a foot wider than the column of controls under it — edge to edge
-    // meaning "a picture, and separately some controls" rather than "the
-    // artwork *is* the player".
-    //
-    // One question for the still cover and the clip both, rather than two that
-    // could disagree — and they did, twice over. Dissolving a TextureView's
-    // bottom edge needs a RenderEffect, so below API 31 the clip was held in its
-    // sleeve while the cover behind it went edge to edge, and the artwork
-    // changed shape the moment a clip arrived. In the other direction the clip
-    // ignored [fullBleedArt] entirely, so turning the setting off still left a
-    // clip running the full screen. CanvasArtworkPlayer masks itself on every
-    // API level now, and both layers answer to this.
-    val spotifyCanvasOnPhone = canvas?.source == CanvasSource.SPOTIFY &&
-        playerFillsWindow(windowWidth)
-    // Spotify Canvas is the player background on a phone, independent of the
-    // still-art full-bleed preference. Other providers and static artwork keep
-    // answering to that preference exactly as before.
-    // A music video sits in the card's place at its own 16:9, never full bleed.
-    val heroMode = !videoMode && (
-        spotifyCanvasOnPhone ||
-            (fullBleedArt && playerFillsWindow(windowWidth))
-        )
+    val heroMode = useFullBleedArtwork(fullBleedArt, sideways, videoMode)
+    val spotifyCanvasOnPhone = heroMode && canvas?.source == CanvasSource.SPOTIFY &&
+        windowWidth <= PLAYER_MAX_WIDTH + PLAYER_GUTTER * 2
 
     // Whether there's a still image to blow out — a placeholder tile is a card
     // or it is nothing, and going full-bleed with one would just tint the top

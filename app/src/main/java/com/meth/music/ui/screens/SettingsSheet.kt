@@ -176,7 +176,6 @@ import com.meth.music.data.settings.AppFont
 import com.meth.music.data.settings.PlayerTheme
 import com.meth.music.data.stats.Backup
 import com.meth.music.playback.AudioCache
-import com.meth.music.ui.player.fullBleedArtworkAvailable
 import kotlinx.coroutines.launch
 import kotlin.math.roundToInt
 import java.util.Locale
@@ -192,7 +191,6 @@ import java.util.Locale
 @Composable
 fun SettingsScreen(
     /** The window's width, for the gates that depend on it. */
-    windowWidth: Dp,
     signedIn: Boolean,
     account: Account?,
     onSignIn: () -> Unit,
@@ -1210,26 +1208,20 @@ fun SettingsScreen(
                     modifier = Modifier.padding(start = ROW_INSET, end = ROW_INSET, bottom = 14.dp),
                 )
             }
-            // Left out where the player won't honour it: a window too wide for
-            // the player to fill and too narrow to stand a page beside it keeps
-            // the sleeve either way. A docked pane is a phone's width, so it does
-            // honour it — see [fullBleedArtworkAvailable].
-            if (fullBleedArtworkAvailable(windowWidth)) {
-                val fullScreenCoverArtTitle = stringResource(R.string.full_screen_cover_art)
-                row(fullScreenCoverArtTitle, "artwork", "player") {
-                    SettingsRow(
-                        icon = SfIcons.Fullscreen,
-                        title = fullScreenCoverArtTitle,
-                        subtitle = stringResource(R.string.full_screen_cover_art_subtitle),
-                        trailing = {
-                            IosSwitch(
-                                checked = fullBleedArtwork,
-                                onCheckedChange = AppSettings::setFullBleedArtwork,
-                            )
-                        },
-                        onClick = { AppSettings.setFullBleedArtwork(!fullBleedArtwork) },
-                    )
-                }
+            val fullScreenCoverArtTitle = stringResource(R.string.full_screen_cover_art)
+            row(fullScreenCoverArtTitle, "artwork", "player") {
+                SettingsRow(
+                    icon = SfIcons.Fullscreen,
+                    title = fullScreenCoverArtTitle,
+                    subtitle = stringResource(R.string.full_screen_cover_art_subtitle),
+                    trailing = {
+                        IosSwitch(
+                            checked = fullBleedArtwork,
+                            onCheckedChange = AppSettings::setFullBleedArtwork,
+                        )
+                    },
+                    onClick = { AppSettings.setFullBleedArtwork(!fullBleedArtwork) },
+                )
             }
             val animatedCoverArtTitle = stringResource(R.string.animated_cover_art)
             // Carries the keywords of the rows that only appear once it is on,

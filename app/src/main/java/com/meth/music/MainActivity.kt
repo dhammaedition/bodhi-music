@@ -3411,7 +3411,6 @@ private fun MethApp(
                                 section = (pageRoute as? AppRoute.SettingsSection)?.category,
                                 onOpenSection = { navigator.push(AppRoute.SettingsSection(it)) },
                                 onOpenChoice = { navigator.push(AppRoute.SettingsChoice(it)) },
-                                windowWidth = windowWidth,
                                 signedIn = signedIn,
                                 account = account,
                                 onSignIn = {
