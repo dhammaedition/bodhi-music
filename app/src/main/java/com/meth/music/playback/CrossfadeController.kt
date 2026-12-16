@@ -584,6 +584,9 @@ class CrossfadeController(
     private val lockErrors = DoubleArray(LOCK_SAMPLES)
     private var lockCount = 0
 
+    /** Phase-lock nudges made in the blend in flight; capped at [MAX_NUDGES]. */
+    private var lockNudges = 0
+
     /** [beatAt]'s answer — seconds past the last beat, and that beat's length — without allocating. */
     private val beatScratch = DoubleArray(2)
 
@@ -1839,6 +1842,7 @@ class CrossfadeController(
         fadeStartedAt = SystemClock.elapsedRealtime()
         nudgeUntil = 0L
         lockCount = 0
+        lockNudges = 0
         outClock.reset()
         inClock.reset()
         // The incoming player's clock is still settling off its start.
@@ -3852,6 +3856,12 @@ class CrossfadeController(
         }
         // Once the outgoing track is on its way out its beat stops mattering.
         if (progress >= LOCK_UNTIL || now < lockQuietUntil) return
+        // METH: the lock pulls the beats together at the start and then lets go. Every nudge is a
+        // speed change on audio that is already audible, and each one is a seam in the
+        // time-stretch; a long blend used to take one every second or so until 90% of the way
+        // through, heard as crackling vocals and the incoming song lurching. Two tracks at the
+        // same rate stay together once locked, so the start is where the lock earns its keep.
+        if (lockNudges >= MAX_NUDGES || now - fadeStartedAt > LOCK_WINDOW_MS) return
         if (!out.isPlaying || !into.isPlaying) {
             lockCount = 0
             return
@@ -3879,6 +3889,7 @@ class CrossfadeController(
         }
         if (factor <= 1f && median < 0) return
         into.setPlaybackSpeed(base * factor)
+        lockNudges++
         nudgeUntil = now + (abs(median) / (base * abs(factor - 1f)) * 1000).roundToLong().coerceIn(1L, MAX_NUDGE_MS)
     }
 
@@ -4286,8 +4297,18 @@ class CrossfadeController(
         /** Phase readings per decision; the median of these is what gets corrected. */
         const val LOCK_SAMPLES = 5
 
-        /** Under this the two beats are together as far as anyone can hear. */
-        const val LOCK_DEADBAND_SECONDS = 0.008
+        /**
+         * Under this the two beats are together as far as anyone can hear. METH: was 8ms, about
+         * as large as the jitter in a player's reported position, so the lock kept correcting
+         * noise; two hits under ~15ms apart are heard as one.
+         */
+        const val LOCK_DEADBAND_SECONDS = 0.015
+
+        /** METH: the most phase-lock nudges in one blend — see [holdPhase]. */
+        const val MAX_NUDGES = 4
+
+        /** METH: how long after the blend starts the phase lock may still nudge — see [holdPhase]. */
+        const val LOCK_WINDOW_MS = 8_000L
 
         /** After a nudge: long enough for the audio already buffered to play out at the new speed. */
         const val LOCK_SETTLE_MS = 400L
