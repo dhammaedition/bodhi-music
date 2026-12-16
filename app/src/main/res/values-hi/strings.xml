@@ -1580,4 +1580,12 @@
         <item quantity="one">%1$s बार चला</item>
         <item quantity="other">%1$s बार चला</item>
     </plurals>
+    <string name="diagnostics_support">सहायता</string>
+    <string name="diagnostics_export">डायग्नोस्टिक्स एक्सपोर्ट करें</string>
+    <string name="diagnostics_export_subtitle">समस्या हल करने के लिए रिपोर्ट सेव या शेयर करें</string>
+    <string name="diagnostics_export_summary">रिपोर्ट में ऐप वर्शन, डिवाइस मॉडल, ऑडियो सेटिंग, हाल की गड़बड़ियों के प्रकार और पिछले क्रैश का स्टैक होता है। खाते की जानकारी, सुनने का इतिहास और कच्चे लॉग संदेश शामिल नहीं होते।</string>
+    <string name="diagnostics_share">रिपोर्ट शेयर करें</string>
+    <string name="diagnostics_save">रिपोर्ट सेव करें</string>
+    <string name="diagnostics_saved">डायग्नोस्टिक्स सेव हो गए</string>
+    <string name="diagnostics_export_failed">डायग्नोस्टिक्स एक्सपोर्ट नहीं हो सके</string>
 </resources>

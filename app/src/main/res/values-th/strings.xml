@@ -1557,4 +1557,12 @@
     <plurals name="replay_year_played_times">
         <item quantity="other">เล่น %1$s ครั้ง</item>
     </plurals>
+    <string name="diagnostics_support">การสนับสนุน</string>
+    <string name="diagnostics_export">ส่งออกข้อมูลวินิจฉัย</string>
+    <string name="diagnostics_export_subtitle">บันทึกหรือแชร์รายงานเพื่อแก้ไขปัญหา</string>
+    <string name="diagnostics_export_summary">รายงานมีเวอร์ชันแอป รุ่นอุปกรณ์ การตั้งค่าเสียง ประเภทข้อผิดพลาดล่าสุด และสแต็กของการขัดข้องครั้งล่าสุด ไม่รวมรายละเอียดบัญชี ประวัติการฟัง และข้อความบันทึกดิบ</string>
+    <string name="diagnostics_share">แชร์รายงาน</string>
+    <string name="diagnostics_save">บันทึกรายงาน</string>
+    <string name="diagnostics_saved">บันทึกข้อมูลวินิจฉัยแล้ว</string>
+    <string name="diagnostics_export_failed">ส่งออกข้อมูลวินิจฉัยไม่ได้</string>
 </resources>

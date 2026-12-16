@@ -1624,4 +1624,12 @@
         <item quantity="many">Прослушано %1$s раз</item>
         <item quantity="other">Прослушано %1$s раза</item>
     </plurals>
+    <string name="diagnostics_support">Поддержка</string>
+    <string name="diagnostics_export">Экспорт диагностики</string>
+    <string name="diagnostics_export_subtitle">Сохраните или отправьте отчёт для поиска неполадок</string>
+    <string name="diagnostics_export_summary">В отчёт входят версия приложения, модель устройства, настройки звука, типы недавних ошибок и стек последнего сбоя. Данные аккаунта, история прослушивания и необработанные сообщения журнала не включаются.</string>
+    <string name="diagnostics_share">Поделиться отчётом</string>
+    <string name="diagnostics_save">Сохранить отчёт</string>
+    <string name="diagnostics_saved">Диагностика сохранена</string>
+    <string name="diagnostics_export_failed">Не удалось экспортировать диагностику</string>
 </resources>

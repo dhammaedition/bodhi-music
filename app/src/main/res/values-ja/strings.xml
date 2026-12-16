@@ -1552,4 +1552,12 @@
     <plurals name="replay_year_played_times">
         <item quantity="other">%1$s回再生</item>
     </plurals>
+    <string name="diagnostics_support">サポート</string>
+    <string name="diagnostics_export">診断情報を書き出す</string>
+    <string name="diagnostics_export_subtitle">トラブルシューティング用のレポートを保存または共有します</string>
+    <string name="diagnostics_export_summary">レポートには、アプリのバージョン、端末のモデル、オーディオ設定、最近のエラーの種類、直近のクラッシュのスタックトレースが含まれます。アカウント情報、再生履歴、生のログメッセージは含まれません。</string>
+    <string name="diagnostics_share">レポートを共有</string>
+    <string name="diagnostics_save">レポートを保存</string>
+    <string name="diagnostics_saved">診断情報を保存しました</string>
+    <string name="diagnostics_export_failed">診断情報を書き出せませんでした</string>
 </resources>

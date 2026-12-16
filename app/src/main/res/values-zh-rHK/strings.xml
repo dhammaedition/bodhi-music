@@ -1551,4 +1551,12 @@
     <plurals name="replay_year_played_times">
         <item quantity="other">播放 %1$s 次</item>
     </plurals>
+    <string name="diagnostics_support">支援</string>
+    <string name="diagnostics_export">匯出診斷資料</string>
+    <string name="diagnostics_export_subtitle">儲存或分享用作排解問題的報告</string>
+    <string name="diagnostics_export_summary">報告包含應用程式版本、裝置型號、音訊設定、最近的錯誤類型和上次當機的堆疊。不包含帳戶資料、收聽紀錄和原始記錄訊息。</string>
+    <string name="diagnostics_share">分享報告</string>
+    <string name="diagnostics_save">儲存報告</string>
+    <string name="diagnostics_saved">已儲存診斷資料</string>
+    <string name="diagnostics_export_failed">無法匯出診斷資料</string>
 </resources>
