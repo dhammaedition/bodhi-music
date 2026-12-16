@@ -94,9 +94,8 @@ It is built on, and contains code from:
   Genius. Switch them off in the song's story.
 
 ## Mixkit (welcome screen video)
-- The video behind the welcome screen (`app/src/main/res/raw/meth_welcome_bg.mp4`) is cut from
-  six free clips from Mixkit (https://mixkit.co, clips 51741, 463, 4440, 51134, 51742, 51117),
-  used under the Mixkit Free License. The clips themselves are not offered on their own.
+- The welcome clip and poster are edited from Mixkit clip 51134, “Woman takes her headphones to listen to music.”
+- The source is used under the [Mixkit Stock Video Free License](https://mixkit.co/license/#videoFree). [Source clip](https://mixkit.co/free-stock-video/woman-takes-her-headphones-to-listen-to-music-51134/)
 
 BitChord's README credits the lyrics providers and other projects it relies on;
 those credits apply here too.
