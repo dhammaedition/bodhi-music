@@ -12,6 +12,7 @@ import okhttp3.RequestBody.Companion.toRequestBody
 import okhttp3.Response
 import okhttp3.WebSocket
 import okhttp3.WebSocketListener
+import java.io.IOException
 import java.security.SecureRandom
 
 /*
@@ -30,7 +31,18 @@ internal object OkHttpEngineHttp : Http {
         request.headers.forEach { (name, value) -> if (name != "content-type") builder.header(name, value) }
         // OkHttp would add "content-type" from the body's type; a body without one goes without.
         com.meth.music.data.Http.client.newCall(builder.build()).execute().use { r ->
-            HttpResponse(r.code, r.headers.toMultimap().mapValues { it.value.joinToString(",") }, r.body?.bytes() ?: ByteArray(0))
+            val responseBody = r.body
+            val maxBytes = request.maxResponseBytes
+            val bytes = if (responseBody == null) {
+                ByteArray(0)
+            } else if (maxBytes == null) {
+                responseBody.bytes()
+            } else {
+                val source = responseBody.source()
+                if (source.request(maxBytes + 1)) throw IOException("CDN response exceeded the requested range")
+                source.readByteArray()
+            }
+            HttpResponse(r.code, r.headers.toMultimap().mapValues { it.value.joinToString(",") }, bytes)
         }
     }
 }

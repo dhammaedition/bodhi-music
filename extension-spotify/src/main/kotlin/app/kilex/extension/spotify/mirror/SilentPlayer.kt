@@ -5,9 +5,9 @@ import com.meth.music.data.TrackLog
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.channels.Channel
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
+import java.io.IOException
 import java.util.UUID
 
 /**
@@ -198,21 +198,40 @@ internal class SilentPlayer(private val http: Http, private val scope: Coroutine
 
     /** One range from the CDN, trying storage-resolve's URLs in order. */
     private suspend fun fetch(media: PlayableMedia, range: LongRange): ByteArray {
-        var last: Throwable? = null
+        val expected = range.last - range.first + 1
+        if (range.first < 0 || expected !in 1L..8_388_608L) throw IOException("Invalid CDN segment size")
+        var last: IOException? = null
         for (url in media.cdnUrls) {
-            val t0 = System.currentTimeMillis()
-            val r = runCatching {
-                http.request(HttpRequest("GET", url, media.cdnHeaders + ("range" to "bytes=${range.first}-${range.last}")))
-            }.onFailure { last = it }.getOrNull() ?: continue
-            if (r.status == 206 || r.status == 200) {
-                fetchMs += System.currentTimeMillis() - t0
-                totalBytes += r.body.size
-                return r.body
+            val started = System.currentTimeMillis()
+            try {
+                val response = http.request(
+                    HttpRequest(
+                        "GET",
+                        url,
+                        media.cdnHeaders + ("range" to "bytes=${range.first}-${range.last}"),
+                        maxResponseBytes = expected,
+                    ),
+                )
+                val rangeHeader = response.headers.entries
+                    .firstOrNull { it.key.equals("Content-Range", ignoreCase = true) }?.value
+                val span = rangeHeader?.substringBefore('/')?.trim()
+                val wanted = "bytes ${range.first}-${range.last}"
+                val correctRange = when (response.status) {
+                    206 -> span.equals(wanted, ignoreCase = true)
+                    200 -> range.first == 0L
+                    else -> false
+                }
+                if (!correctRange || response.body.size.toLong() != expected) {
+                    throw IOException("CDN returned an incomplete or mismatched segment (${response.status})")
+                }
+                fetchMs += System.currentTimeMillis() - started
+                totalBytes += response.body.size
+                return response.body
+            } catch (failure: IOException) {
+                last = failure
             }
-            last = IllegalStateException("CDN ${r.status}")
         }
-        delay(1_000)
-        throw last ?: IllegalStateException("no CDN URL")
+        throw last ?: IOException("No CDN URL for this segment")
     }
 
     /** Opens a Widevine session in privacy mode and gets its licence; Android provisions the CDM first if it must. */
