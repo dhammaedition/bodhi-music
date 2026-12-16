@@ -709,6 +709,23 @@ object InnertubeParser {
         return PlaylistShelfPage(songs, suggested, token)
     }
 
+    /** Read an album's track shelf without adding tracks from recommendation shelves. */
+    fun parseAlbumShelf(root: JsonElement): PlaylistShelfPage? {
+        val contents = root.o("contents") ?: return null
+        val sections = contents.o("twoColumnBrowseResultsRenderer").o("secondaryContents")
+            ?: contents
+        val credit = pageCredit(root)
+        for (shelf in collectRenderers(sections, "musicShelfRenderer")) {
+            val tracks = shelf.a("contents").orEmpty()
+                .mapNotNull { parseResponsiveListItem(it.o("musicResponsiveListItemRenderer"), credit) }
+                .distinctBy { it.videoId }
+            if (tracks.isNotEmpty()) {
+                return PlaylistShelfPage(tracks, emptyList(), continuationToken(shelf))
+            }
+        }
+        return null
+    }
+
     /** One page of saved library cards, plus the token for the next page. */
     data class LibraryItemPage(val items: List<ShelfItem>, val continuation: String?)
 

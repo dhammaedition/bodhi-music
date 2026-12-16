@@ -818,7 +818,7 @@ object YtMusicRepository {
     suspend fun browseSongs(browseId: String): Result<SongPage> = call("browse:$browseId") {
         val response = Innertube.browse(browseId)
         val page = if (browseId.startsWith("MPREb")) {
-            albumPageOf(response)
+            albumPageOf(browseId, response)
         } else {
             pageOf(response)
         }
@@ -842,10 +842,24 @@ object YtMusicRepository {
      * Only when that playlist is actually the better listing — see
      * [albumPlaylistOf]. Otherwise the album's own rows stand.
      */
-    private suspend fun albumPageOf(albumResponse: JsonObject): SongPage {
-        val metadata = pageOf(albumResponse)
+    private suspend fun albumPageOf(browseId: String, albumResponse: JsonObject): SongPage {
+        val albumShelf = InnertubeParser.parseAlbumShelf(albumResponse)
+            ?: InnertubeParser.parsePlaylistShelf(albumResponse)
+        val header = InnertubeParser.parseBrowseHeader(albumResponse)
+        fun withAlbum(songs: List<Song>) = songs.map { song ->
+            song.copy(albumId = song.albumId ?: browseId, albumName = song.albumName ?: header?.title)
+        }
+        val metadata = SongPage(
+            songs = withAlbum(albumShelf?.songs.orEmpty()),
+            continuation = albumShelf?.continuation,
+            library = InnertubeParser.parseLibraryState(albumResponse),
+            header = header,
+            description = InnertubeParser.parseDescription(albumResponse),
+        )
         val playlist = albumPlaylistOf(albumResponse, metadata.songs.size) ?: return metadata
-        return pageOf(playlist).copy(
+        val fullPage = pageOf(playlist)
+        return fullPage.copy(
+            songs = withAlbum(fullPage.songs),
             library = metadata.library,
             header = metadata.header,
             description = metadata.description,
@@ -878,9 +892,9 @@ object YtMusicRepository {
             Log.w(TAG, "album playlist $playlistId failed, keeping album rows: ${e.message}")
             return null
         }
-        val shelf = InnertubeParser.parsePlaylistShelf(response)
-        val rows = (shelf?.songs ?: InnertubeParser.collectSongsDeep(response)).size
-        val more = (shelf?.continuation ?: InnertubeParser.continuationToken(response)) != null
+        val shelf = InnertubeParser.parsePlaylistShelf(response) ?: return null
+        val rows = shelf.songs.size
+        val more = shelf.continuation != null
         if (rows < albumRows && !more) {
             Log.w(TAG, "album playlist $playlistId has $rows rows vs album's $albumRows, keeping album rows")
             return null
@@ -974,11 +988,14 @@ object YtMusicRepository {
     private suspend fun songsPaged(browseId: String): List<Song> {
         val out = LinkedHashMap<String, Song>()
         var response = Innertube.browse(browseId)
-        if (browseId.startsWith("MPREb")) {
-            val albumRows = InnertubeParser.collectSongsDeep(response).size
-            albumPlaylistOf(response, albumRows)?.let { response = it }
-        }
         var page = 1
+        if (browseId.startsWith("MPREb")) {
+            val album = albumPageOf(browseId, response)
+            album.songs.forEach { out[it.videoId] = it }
+            val token = album.continuation ?: return out.values.toList()
+            response = fetchContinuationPage(token) ?: return out.values.toList()
+            page++
+        }
         // Named by the first page alone; see [InnertubeParser.podcastShow].
         val show = InnertubeParser.podcastShow(response)
         while (true) {
@@ -989,9 +1006,18 @@ object YtMusicRepository {
             (shelf?.songs ?: InnertubeParser.collectSongsDeep(response, show)).forEach { out[it.videoId] = it }
             val token = shelf?.continuation ?: InnertubeParser.continuationToken(response)
             if (token == null || page++ >= MAX_PAGES) break
-            response = runCatching { Innertube.browseContinuation(token) }.getOrNull() ?: break
+            response = fetchContinuationPage(token) ?: break
         }
         return out.values.toList()
+    }
+
+    private suspend fun fetchContinuationPage(token: String): JsonObject? = try {
+        Innertube.browseContinuation(token)
+    } catch (cancelled: CancellationException) {
+        throw cancelled
+    } catch (failure: Exception) {
+        Log.w(TAG, "Could not read the next browse page", failure)
+        null
     }
 
     /**

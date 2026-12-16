@@ -255,34 +255,16 @@ object TrackMatcher {
             // the only way through the wider window. Exact title/version plus
             // a shared artist is strong enough; a different artist still gets
             // the ordinary 30-second ceiling below.
-            allowVideoDrift = creditedArtist != null,
+            allowVideoDrift = creditedArtist != null && creditedArtist > 0,
         ) ?: return null
         val artist = creditedArtist
-        // The credits don't merely differ in spelling, they name different
-        // people — and sometimes that is because they are describing the
-        // same recording from different ends of it. Film catalogues are
-        // full of this: YouTube Music files "Jhak Maar Ke" under Pritam,
-        // who *wrote* it, while every store files it under Neeraj
-        // Shridhar, who *sang* it. Neither is wrong and nothing in either
-        // credit hints at the other, so a matcher that insists on an
-        // overlap refuses the correct track every time.
-        //
-        // What breaks the tie is length. Two recordings that share an
-        // exact title and agree on their runtime to the second are the
-        // same master; a cover, a remix or a re-recording essentially
-        // never lands there — of the four candidates for that track, the
-        // remix ran 241s and the acoustic cover 66s against the 233s being
-        // played. So an exact runtime is allowed to stand in for a shared
-        // credit, and *only* an exact one: with no runtime on either side
-        // there is nothing corroborating anything, and the strict refusal
-        // stands. The match still scores below a genuine credit match, so
-        // it never wins where a properly-credited copy exists.
-        // A music video's runtime includes visuals and therefore cannot
-        // vouch for a catalogue row credited to completely different
-        // people. This exact exception is what admitted the 3:30 Lovely
-        // track for Yo Yo Honey Singh's 3:31 "Brown Rang" video.
+        // A film soundtrack can credit the composer in one catalogue and the
+        // performer in another. A matching release, exact title, and runtime
+        // are the minimum evidence for substituting such a recording.
             ?: CREDITS_DISAGREE.takeIf {
-                !target.isVideo && withinSeconds(candidate, target, CREDIT_OVERRIDE_SEC)
+                !target.isVideo && wanted.core == got.core &&
+                    albumScore(target.album, candidate.albumName) > 0 &&
+                    withinSeconds(candidate, target, CREDIT_OVERRIDE_SEC)
             }
             ?: return null
         val explicit = explicitScore(target.isExplicit, candidate.isExplicit) ?: return null
