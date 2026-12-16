@@ -591,6 +591,12 @@ fun SettingsScreen(
                     ),
                 )
             }
+            SearchableSettingsGroup(search, header = stringResource(R.string.diagnostics_support)) {
+                val diagnosticsTitle = stringResource(R.string.diagnostics_export)
+                row(diagnosticsTitle, "report", "bug", "crash", "logs", "diagnostics", "support") {
+                    DiagnosticsSetting()
+                }
+            }
             // Pages that are not a category answer a search here.
             if (searching) SearchableSettingsGroup(search, header = stringResource(R.string.meth_set_h_sharing)) {
                 // Sits with the account rather than with Playback: a party is up to

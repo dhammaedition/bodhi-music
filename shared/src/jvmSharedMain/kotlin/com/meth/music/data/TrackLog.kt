@@ -104,37 +104,37 @@ object TrackLog {
     fun d(tag: String, message: String, about: String? = working.get()) {
         val safe = redactSensitive(message)
         echo?.invoke('D', tag, safe, null)
-        record('D', safe, about)
+        record('D', safe, about, tag)
     }
 
     fun i(tag: String, message: String, about: String? = working.get()) {
         val safe = redactSensitive(message)
         echo?.invoke('I', tag, safe, null)
-        record('I', safe, about)
+        record('I', safe, about, tag)
     }
 
     fun w(tag: String, message: String, about: String? = working.get()) {
         val safe = redactSensitive(message)
         echo?.invoke('W', tag, safe, null)
-        record('W', safe, about)
+        record('W', safe, about, tag)
     }
 
     fun w(tag: String, message: String, error: Throwable, about: String? = working.get()) {
         val safe = redactSensitive(message)
         echo?.invoke('W', tag, safe, error)
-        record('W', withTrace(message, error), about)
+        record('W', withTrace(message, error), about, tag, error)
     }
 
     fun e(tag: String, message: String, about: String? = working.get()) {
         val safe = redactSensitive(message)
         echo?.invoke('E', tag, safe, null)
-        record('E', safe, about)
+        record('E', safe, about, tag)
     }
 
     fun e(tag: String, message: String, error: Throwable, about: String? = working.get()) {
         val safe = redactSensitive(message)
         echo?.invoke('E', tag, safe, error)
-        record('E', withTrace(message, error), about)
+        record('E', withTrace(message, error), about, tag, error)
     }
 
     /**
@@ -169,7 +169,14 @@ object TrackLog {
      */
     fun about(id: String?): CoroutineContext = working.asContextElement(id)
 
-    private class Line(val at: Long, val level: Char, val text: String, val track: String?)
+    private class Line(
+        val at: Long,
+        val level: Char,
+        val text: String,
+        val track: String?,
+        val tag: String,
+        val failureType: String?,
+    )
 
     private val lines = ArrayDeque<Line>()
 
@@ -182,14 +189,14 @@ object TrackLog {
      * limit that counts them the same either wastes memory or throws away the
      * history that matters.
      */
-    private fun record(level: Char, message: String, about: String?) {
+    private fun record(level: Char, message: String, about: String?, tag: String, error: Throwable? = null) {
         val text = if (message.length > MAX_LINE_CHARS) {
             message.take(MAX_LINE_CHARS) + "…(${message.length - MAX_LINE_CHARS} more)"
         } else {
             message
         }
         synchronized(lines) {
-            lines.addLast(Line(System.currentTimeMillis(), level, text, about))
+            lines.addLast(Line(System.currentTimeMillis(), level, text, about, tag, error?.javaClass?.simpleName))
             held += text.length
             while (held > MAX_HELD_CHARS && lines.isNotEmpty()) {
                 held -= lines.removeFirst().text.length
@@ -198,6 +205,33 @@ object TrackLog {
     }
 
     // ── Reading ─────────────────────────────────────────────────────────────
+
+    private val PLAYBACK_ERROR = Regex("""\bERROR_CODE_[A-Z0-9_]{2,64}\b""")
+
+    /** Recent warning/error categories and exception types, without messages or media identifiers. */
+    fun diagnosticEvents(): List<String> {
+        val now = System.currentTimeMillis()
+        val snapshot = synchronized(lines) { lines.toList() }
+        return snapshot.filter { (it.level == 'W' || it.level == 'E') && now - it.at in 0..PREVIOUS_MAX_MS }
+            .takeLast(80)
+            .map { line ->
+                val component = when {
+                    line.tag.contains("spotify", ignoreCase = true) -> "Music extension"
+                    line.tag.contains("crossfade", ignoreCase = true) ||
+                        line.tag.contains("automix", ignoreCase = true) -> "AutoMix"
+                    line.tag.contains("resolve", ignoreCase = true) ||
+                        line.tag.contains("stream", ignoreCase = true) -> "Source resolver"
+                    else -> "App/playback"
+                }
+                listOfNotNull(
+                    "${(now - line.at) / 1000}s ago",
+                    line.level.toString(),
+                    component,
+                    line.failureType,
+                    PLAYBACK_ERROR.find(line.text)?.value,
+                ).joinToString(" | ")
+            }
+    }
 
     /**
      * Wall-clock times at which each track became the current one.

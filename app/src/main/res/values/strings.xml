@@ -1447,4 +1447,12 @@
     <string name="replay_year_summary_minutes">Minutes listened</string>
     <string name="replay_year_mute">Mute the story</string>
     <string name="replay_year_unmute">Unmute the story</string>
+    <string name="diagnostics_support">Support</string>
+    <string name="diagnostics_export">Export diagnostics</string>
+    <string name="diagnostics_export_subtitle">Save or share a report for troubleshooting</string>
+    <string name="diagnostics_export_summary">The report includes your app version, device model, audio settings, recent error types, and the last crash stack. Account details, listening history, and raw log messages are excluded.</string>
+    <string name="diagnostics_share">Share report</string>
+    <string name="diagnostics_save">Save report</string>
+    <string name="diagnostics_saved">Diagnostics saved</string>
+    <string name="diagnostics_export_failed">Couldn’t export diagnostics</string>
 </resources>
