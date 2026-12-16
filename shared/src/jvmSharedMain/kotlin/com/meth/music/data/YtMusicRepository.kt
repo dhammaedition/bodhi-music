@@ -856,14 +856,8 @@ object YtMusicRepository {
             header = header,
             description = InnertubeParser.parseDescription(albumResponse),
         )
-        val playlist = albumPlaylistOf(albumResponse, metadata.songs.size) ?: return metadata
-        val fullPage = pageOf(playlist)
-        return fullPage.copy(
-            songs = withAlbum(fullPage.songs),
-            library = metadata.library,
-            header = metadata.header,
-            description = metadata.description,
-        )
+        val playlist = albumPlaylistOf(albumResponse, metadata.songs) ?: return metadata
+        return metadata.copy(songs = withAlbum(playlist.songs), continuation = playlist.continuation)
     }
 
     /**
@@ -882,7 +876,10 @@ object YtMusicRepository {
      * playlist, and 233 once that is followed. So the album's rows win only
      * when the playlist has fewer *and* nothing more to page.
      */
-    private suspend fun albumPlaylistOf(albumResponse: JsonObject, albumRows: Int): JsonObject? {
+    private suspend fun albumPlaylistOf(
+        albumResponse: JsonObject,
+        albumSongs: List<Song>,
+    ): InnertubeParser.PlaylistShelfPage? {
         val playlistId = InnertubeParser.parseAlbumPlaylistId(albumResponse) ?: return null
         val response = try {
             Innertube.browse("VL${playlistId.removePrefix("VL")}")
@@ -893,13 +890,11 @@ object YtMusicRepository {
             return null
         }
         val shelf = InnertubeParser.parsePlaylistShelf(response) ?: return null
-        val rows = shelf.songs.size
-        val more = shelf.continuation != null
-        if (rows < albumRows && !more) {
-            Log.w(TAG, "album playlist $playlistId has $rows rows vs album's $albumRows, keeping album rows")
-            return null
-        }
-        return response
+        // Reject a linked shelf that cannot corroborate an existing album row.
+        val albumIds = albumSongs.mapTo(HashSet()) { it.videoId }
+        if (albumIds.isNotEmpty() && shelf.songs.none { it.videoId in albumIds }) return null
+        if (shelf.songs.size < albumSongs.size && shelf.continuation == null) return null
+        return shelf
     }
 
     /** The page [SongPage.continuation] points at. */

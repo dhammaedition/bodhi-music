@@ -22,3 +22,6 @@
 - Settings: each search target subscriber emits only when its own selection changes. Reduced motion replaces the multi-pulse highlight with a static one. Subrows advertise one switch action and have a 48 dp minimum touch target.
 - Native/DSP: LoopMix moves render scratch sizing to setup, brackets large native renders into bounded blocks and serializes renderer access with handle disposal. A cancelled handoff closes its unclaimed session. USB and exclusive transport JNI write paths were inspected for direct-buffer bounds. Native routes, alignment and audible behavior still require device verification.
 - Spotify auth: a generation check prevents bearer and client token responses arriving after invalidation from repopulating the expired account state. Refresh still uses the existing authorized account path.
+
+- Home pagination can complete before the coroutine launch returns. Assigning a lazy job before starting it lets its own cleanup clear the loading state. An echoed continuation token ends paging after the current append.
+- Listening backups now wait for previously queued month writes, and snapshots write in enqueue order. The album resolver retains official rows when the linked playlist cannot corroborate any known track.
