@@ -16,11 +16,13 @@ import org.junit.Test
 class BoundedContextPersistenceTest {
 
     private lateinit var prefs: FakeSharedPreferences
+    private lateinit var progress: FakeSharedPreferences
 
     @Before
     fun setUp() {
         prefs = FakeSharedPreferences()
-        BoundedContextPersistence.initForTesting(prefs)
+        progress = FakeSharedPreferences()
+        BoundedContextPersistence.initForTesting(prefs, progress)
     }
 
     @Test
@@ -290,10 +292,17 @@ class BoundedContextPersistenceTest {
         BoundedContextPersistence.saveImmediately(state)
         BoundedContextPersistence.savePlaybackState("stale", 99_000L)
         assertEquals(1_000L, requireNotNull(BoundedContextPersistence.load()).positionMs)
+        val snapshotFile = prefs.getAll().toMap()
         BoundedContextPersistence.savePlaybackState("current", 2_000L)
         assertEquals(2_000L, requireNotNull(BoundedContextPersistence.load()).positionMs)
+        // A position sample must not touch the file that holds the context list.
+        assertEquals(snapshotFile, prefs.getAll().toMap())
+        // A newer snapshot retires the older sample.
+        BoundedContextPersistence.saveImmediately(state)
+        assertEquals(1_000L, requireNotNull(BoundedContextPersistence.load()).positionMs)
         BoundedContextPersistence.clearImmediately()
         assertTrue(prefs.getAll().isEmpty())
+        assertTrue(progress.getAll().isEmpty())
         assertNull(BoundedContextPersistence.load())
     }
 
@@ -383,7 +392,7 @@ class BoundedContextPersistenceTest {
         durationText = "3:21",
     )
 
-    private class FakeSharedPreferences : SharedPreferences {
+    internal class FakeSharedPreferences : SharedPreferences {
         private val data = mutableMapOf<String, Any?>()
 
         override fun getAll(): Map<String, *> = HashMap(data)

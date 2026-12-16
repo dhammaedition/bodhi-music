@@ -5,24 +5,38 @@ import android.content.SharedPreferences
 import com.meth.music.data.model.Song
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
+import kotlin.random.Random
 
 /**
  * A bounded queue snapshot for restoring playback after process death.
  *
  * Queue contents are serialized only when Media3 reports that the playlist
- * changed. The frequently changing index and position are stored separately as
- * primitives, so progress sampling never walks or serializes the song list.
+ * changed. Progress goes to a second, tiny file: SharedPreferences rewrites a
+ * whole file on every change, so it must not share one with the queue. A
+ * revision written with each queue says whether that progress belongs to it.
  */
 object LastPlayed {
 
     class Snapshot(val songs: List<Song>, val index: Int, val positionMs: Long)
 
     private lateinit var prefs: SharedPreferences
+    private lateinit var progress: SharedPreferences
     private val json = Json { ignoreUnknownKeys = true }
 
     fun init(context: Context) {
         prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+        progress = context.getSharedPreferences(PROGRESS_PREFS_NAME, Context.MODE_PRIVATE)
     }
+
+    /** Test-only dependency injection; production uses [init]. */
+    internal fun initForTesting(testPrefs: SharedPreferences, testProgress: SharedPreferences) {
+        prefs = testPrefs
+        progress = testProgress
+    }
+
+    private fun progressIsCurrent(): Boolean =
+        progress.contains(KEY_REVISION) &&
+            progress.getLong(KEY_REVISION, 0L) == prefs.getLong(KEY_REVISION, 0L)
 
     internal fun window(size: Int, index: Int): IntRange {
         if (size <= 0) return IntRange.EMPTY
@@ -45,9 +59,12 @@ object LastPlayed {
         val encoded = runCatching {
             json.encodeToString(StoredQueue.serializer(), stored)
         }.getOrNull() ?: return
-        prefs.edit()
-            .putString(KEY_QUEUE, encoded)
+        val editor = prefs.edit()
+        // The new revision retires the progress file, so carry its position over.
+        if (progressIsCurrent()) editor.putLong(KEY_POSITION, progress.getLong(KEY_POSITION, 0L))
+        editor.putString(KEY_QUEUE, encoded)
             .putInt(KEY_INDEX, safeIndex - bounds.first)
+            .putLong(KEY_REVISION, Random.nextLong())
             .apply()
     }
 
@@ -73,13 +90,15 @@ object LastPlayed {
             .putString(KEY_QUEUE, encoded)
             .putInt(KEY_INDEX, safeIndex - bounds.first)
             .putLong(KEY_POSITION, positionMs.coerceAtLeast(0L))
+            .putLong(KEY_REVISION, Random.nextLong())
             .commit()
     }
 
     /** Update only cheap scalar state; this performs no queue conversion or JSON work. */
     fun savePlaybackState(index: Int, positionMs: Long) {
         if (!prefs.contains(KEY_QUEUE)) return
-        prefs.edit()
+        progress.edit()
+            .putLong(KEY_REVISION, prefs.getLong(KEY_REVISION, 0L))
             .putInt(KEY_INDEX, index.coerceAtLeast(0))
             .putLong(KEY_POSITION, positionMs.coerceAtLeast(0L))
             .apply()
@@ -91,13 +110,14 @@ object LastPlayed {
             ?: return null
         if (stored.tracks.isEmpty()) return null
         val songs = stored.tracks.map(StoredTrack::toSong)
-        val index = if (prefs.contains(KEY_INDEX)) {
-            prefs.getInt(KEY_INDEX, 0)
+        val scalars = if (progressIsCurrent()) progress else prefs
+        val index = if (scalars.contains(KEY_INDEX)) {
+            scalars.getInt(KEY_INDEX, 0)
         } else {
             stored.legacyIndex ?: 0
         }
-        val positionMs = if (prefs.contains(KEY_POSITION)) {
-            prefs.getLong(KEY_POSITION, 0L)
+        val positionMs = if (scalars.contains(KEY_POSITION)) {
+            scalars.getLong(KEY_POSITION, 0L)
         } else {
             stored.legacyPositionMs ?: 0L
         }
@@ -110,11 +130,13 @@ object LastPlayed {
 
     fun clear() {
         prefs.edit().clear().apply()
+        progress.edit().clear().apply()
     }
 
     /** Remove a stale queue before another one is installed. */
     fun clearImmediately() {
         prefs.edit().clear().commit()
+        progress.edit().clear().commit()
     }
 
     @Serializable
@@ -203,6 +225,8 @@ object LastPlayed {
 
     private const val KEEP_AHEAD = 50
     private const val PREFS_NAME = "bitchord_last_played"
+    private const val PROGRESS_PREFS_NAME = "bitchord_last_played_position"
+    private const val KEY_REVISION = "revision"
     private const val KEY_QUEUE = "queue"
     private const val KEY_INDEX = "index"
     private const val KEY_POSITION = "position"
