@@ -62,6 +62,53 @@ object ExtensionPlayback {
     }
 
     /**
+     * METH: the Spotify copy of a YouTube Music song, searched now, as a queue entry that plays
+     * Spotify's audio. Used only when YouTube Music lists a song but refuses to play it (a region
+     * block on an album it still shows, for one): without this the queue skipped the whole album.
+     * Keeps the song's own title, artist and artwork, so the row looks the same in the queue.
+     * Null when the extension can't play now or Spotify has no copy close enough to be the same
+     * recording (see [sameRecording]).
+     */
+    suspend fun spotifyCopy(song: Song): Song? {
+        if (song.isVideo || song.localUri != null || isDirect(song)) return null
+        val config = SourceRegistry.extensionAudio()?.takeIf { it.enabled } ?: return null
+        if (ExtensionSource.audioExtension() == null) return null
+        val target = TrackMatcher.targetOf(song)
+        val query = TrackMatcher.queries(target).firstOrNull() ?: return null
+        val found = runCatching {
+            ExtensionSource(config).picked().search(query, limit = SPOTIFY_COPY_ROWS, target = target)
+        }.getOrNull().orEmpty()
+        val hit = sameRecording(found, target) ?: return null
+        val trackId = SourceRegistry.parseTrackKey(hit.videoId)?.second ?: return null
+        return song.copy(
+            videoId = hit.videoId,
+            externalId = trackId,
+            durationText = song.durationText ?: hit.durationText,
+        )
+    }
+
+    /**
+     * The search row that is the same recording as [target], or null. Strict on purpose: this
+     * plays something in place of the song the listener picked, with no audition first, so a
+     * loose match would play a different song under the right title. The best-ranked row must
+     * share an artist with the song and, when both lengths are known, be within
+     * [SPOTIFY_COPY_DRIFT_SEC] seconds of it.
+     */
+    internal fun sameRecording(found: List<Song>, target: TrackMatcher.Target): Song? {
+        val best = TrackMatcher.best(found, target) ?: return null
+        if (target.artist.isNotBlank() && !TrackMatcher.sharesArtist(target.artist, best.artist)) return null
+        val lengthKnown = target.durationSec != null && TrackMatcher.secondsOf(best.durationText) != null
+        if (lengthKnown && !TrackMatcher.withinSeconds(best, target, SPOTIFY_COPY_DRIFT_SEC)) return null
+        return best
+    }
+
+    /** How many Spotify search rows [spotifyCopy] weighs. */
+    private const val SPOTIFY_COPY_ROWS = 10
+
+    /** How far apart in seconds a Spotify copy and the YouTube song may be and still match. */
+    private const val SPOTIFY_COPY_DRIFT_SEC = 5
+
+    /**
      * How long the player waits for a Spotify song on a Free account: Spotify may play an ad
      * first (heard in full), and the song starts after it.
      */

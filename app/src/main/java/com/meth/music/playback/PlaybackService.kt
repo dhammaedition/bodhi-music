@@ -5256,6 +5256,9 @@ class PlaybackService : MediaLibraryService() {
                 // the outside that is indistinguishable from a hung app — which
                 // is what the report describes and what "it was stuck on my
                 // phone too" means. Moving on is the only honest answer.
+                //
+                // METH: unless Spotify has it — see [rescueOnSpotify].
+                if (rescueOnSpotify(mediaId, item, uri, position)) return@launch
                 skipReason(verdict, error, neverStarted, attempts)?.let { reason ->
                     withContext(Dispatchers.Main) { skipPastUnplayable(mediaId, reason) }
                 }
@@ -5841,6 +5844,48 @@ class PlaybackService : MediaLibraryService() {
 
     /** METH: Spotify songs already sent to their YouTube Music copy after failing (once each). */
     private val spotifyRescued = java.util.Collections.newSetFromMap(java.util.concurrent.ConcurrentHashMap<String, Boolean>())
+
+    /** METH: YouTube songs already sent to their Spotify copy after YouTube refused them (once each). */
+    private val youtubeRescued = java.util.Collections.newSetFromMap(java.util.concurrent.ConcurrentHashMap<String, Boolean>())
+
+    /**
+     * METH: the other half of the Spotify-to-YouTube rescue in [recoverFrom]. A YouTube song that
+     * YouTube will not play — listed but region-blocked, or out of retries — is looked up on
+     * Spotify, when the extension can play, and its Spotify copy takes its place at the same
+     * second. Reported as Drake's "Views": every track showed, none played, and the queue skipped
+     * through the whole album, while Spotify played all of it.
+     *
+     * Once per song, so a song on neither service still moves on. Returns false when there is no
+     * rescue to try or Spotify has no copy, and the caller skips as before.
+     */
+    private suspend fun rescueOnSpotify(mediaId: String, item: MediaItem, uri: Uri?, position: Long): Boolean {
+        if (uri == null || uri.scheme == "file" || uri.scheme == "content") return false
+        if (uri.authority == "source" || uri.getQueryParameter("v") == null) return false
+        val song = item.toSong()
+        if (song.isVideo || song.localUri != null) return false
+        if (!com.meth.music.data.sources.ExtensionPlayback.installed()) return false
+        if (!youtubeRescued.add(mediaId)) return false
+        val copy = withTimeoutOrNull(PlayFrom.TRY_MS) {
+            withContext(Dispatchers.IO) { com.meth.music.data.sources.ExtensionPlayback.spotifyCopy(song) }
+        }
+        if (copy == null) {
+            TrackLog.i("Kilex", "$mediaId: YouTube can't play \"${song.title}\" and Spotify has no copy", about = mediaId)
+            return false
+        }
+        return withContext(Dispatchers.Main) {
+            val p = this@PlaybackService.player ?: return@withContext false
+            if (p.currentMediaItem?.mediaId != mediaId) return@withContext false
+            val index = p.currentMediaItemIndex
+            TrackLog.w("Kilex", "$mediaId: YouTube can't play \"${song.title}\"; Spotify plays it", about = mediaId)
+            recoveries.remove(mediaId)
+            p.replaceMediaItem(index, copy.toMediaItem())
+            p.seekTo(index, position)
+            // After a failure the player waits in IDLE; playWhenReady is kept, so a paused queue
+            // stays paused.
+            p.prepare()
+            true
+        }
+    }
 
     /**
      * METH: "Play from" one source. YouTube means the original copy. Anything else is looked
