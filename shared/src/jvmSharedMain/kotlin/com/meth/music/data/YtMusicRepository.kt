@@ -1004,7 +1004,7 @@ object YtMusicRepository {
             // shelf so a trailing "Suggested tracks" shelf never joins in.
             val shelf = InnertubeParser.parsePlaylistShelf(response)
             (shelf?.songs ?: InnertubeParser.collectSongsDeep(response, show)).forEach { out[it.videoId] = it }
-            val token = shelf?.continuation ?: InnertubeParser.continuationToken(response)
+            val token = if (shelf != null) shelf.continuation else InnertubeParser.continuationToken(response)
             if (token == null || page++ >= MAX_PAGES) break
             response = fetchContinuationPage(token) ?: break
         }
