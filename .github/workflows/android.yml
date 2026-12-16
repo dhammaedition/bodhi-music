@@ -168,7 +168,7 @@ jobs:
           done
 
           if ! gh release view "$tag" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
-            gh release create "$tag" "$assets_dir"/* --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" \
+            gh release create "$tag" "$assets_dir"/* --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --prerelease \
               --title "METH $version" --notes "Android builds (universal, arm64-v8a, armeabi-v7a) and Myspoti extension."
           else
             gh release upload "$tag" "$assets_dir"/* --repo "$GITHUB_REPOSITORY" --clobber
