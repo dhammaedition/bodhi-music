@@ -139,19 +139,5 @@ class DiscordRPC(
 
     companion object {
         private const val SPOTIFY_CARD_TTL_MS = 60_000L
-
-        fun watchUrl(song: Song): String =
-            "https://music.youtube.com/watch?v=${song.videoId}"
-
-        /**
-         * Resolves template variables in text.
-         * Supported: {song_name}, {artist_name}, {album_name}
-         */
-        fun resolveVariables(text: String, song: Song): String {
-            return text
-                .replace("{song_name}", song.title)
-                .replace("{artist_name}", song.artist)
-                .replace("{album_name}", song.albumName ?: "")
-        }
     }
 }

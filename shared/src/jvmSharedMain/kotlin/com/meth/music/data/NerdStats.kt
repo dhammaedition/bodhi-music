@@ -64,22 +64,6 @@ object NerdStats {
         val mediaId: String? = null,
     ) {
         /**
-         * Whether what arrived is measurably worse than what was promised.
-         *
-         * Only ever true when both figures are known — an absent measurement is
-         * not evidence of a downgrade, and reporting one on that basis would
-         * make the warning worthless the moment it fired on a container that
-         * simply doesn't state its rate.
-         */
-        val downgraded: Boolean
-            get() {
-                val wantedRate = claimed?.sampleRateHz
-                val wantedDepth = claimed?.bitDepth
-                return (wantedRate != null && sampleRateHz != null && sampleRateHz < wantedRate) ||
-                    (wantedDepth != null && bitDepth != null && bitDepth < wantedDepth)
-            }
-
-        /**
          * Whether the decoder is genuinely being fed a lossless codec — the
          * figure the Now Playing screen's "Lossless" badge is gated on, not
          * just what a source promised. [claimed] alone would let a source

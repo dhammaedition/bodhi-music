@@ -243,7 +243,6 @@ import com.meth.music.playback.toDirectYouTubeMediaItem
 import com.meth.music.playback.toggleAutoplay
 import com.meth.music.playback.toggleShuffle
 import com.meth.music.playback.upgradeQuality
-import com.meth.music.playback.revertToOriginal
 import com.meth.music.playback.swapToVersion
 import com.meth.music.playback.smart.VersionAudioAligner
 import com.meth.music.download.DownloadSession
@@ -1467,7 +1466,6 @@ private fun MethApp(
     // and every glass surface on them recompose once per frame for the length of
     // a fold. Keyed on the labels so a locale change still rebuilds it.
     val homeLabel = stringResource(R.string.home)
-    val playLabel = stringResource(R.string.play)
     val exploreLabel = stringResource(R.string.explore)
     val libraryLabel = stringResource(R.string.library)
     val radioLabel = stringResource(R.string.radio)

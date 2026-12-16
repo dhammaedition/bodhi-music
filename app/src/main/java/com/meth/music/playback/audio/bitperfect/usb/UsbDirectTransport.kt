@@ -34,8 +34,6 @@ internal object UsbDirectNative {
     external fun control(handle: Long, input: Boolean, request: Int, value: Int, index: Int, data: ByteArray): ByteArray
     external fun close(handle: Long)
 
-    const val CANDIDATE_INTS = 17
-
     fun encode(plans: List<UsbDescriptors.Plan>): IntArray = plans.flatMap { plan ->
         val a = plan.alternate
         val f = plan.format

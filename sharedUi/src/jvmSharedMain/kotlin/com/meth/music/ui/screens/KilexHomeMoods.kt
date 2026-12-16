@@ -281,20 +281,6 @@ private val CHIP_GAP = 8.dp
 /** How much a held chip lifts. */
 private const val HELD_SCALE = 1.08f
 
-/** The chosen mood's name, large over its picture. */
-@Composable
-internal fun HomeMoodTitle(mood: HomeMood) {
-    Text(
-        text = mood.title,
-        style = MaterialTheme.typography.displaySmall,
-        fontWeight = FontWeight.Bold,
-        color = MaterialTheme.colorScheme.onBackground,
-        maxLines = 1,
-        overflow = TextOverflow.Ellipsis,
-        modifier = Modifier.padding(start = PAGE_GUTTER, end = PAGE_GUTTER, top = 40.dp, bottom = 18.dp),
-    )
-}
-
 /**
  * The picture behind the top of Home. A new one fades in over the old; scrolling lifts it a
  * little slower than the page and fades it out. [blurred] is for a song's artwork standing in

@@ -290,8 +290,6 @@ class TransitionFx {
         const val BACKSPIN = 5
         const val LOOP_ROLL = 6
 
-        /** Effects that only make sense as a song leaves (the rest work both ways). */
-        val OUT_ONLY = setOf(TAPE_STOP, BACKSPIN, LOOP_ROLL)
         private val NEEDS_RING = setOf(TAPE_STOP, BACKSPIN, LOOP_ROLL)
         private const val RING_SECONDS = 12
         private val COMB_TUNING = intArrayOf(1116, 1188, 1277, 1356)

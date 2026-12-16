@@ -686,9 +686,6 @@ data class HomeMood(
     /** Unique in a row of chips, the extension-only ones included. */
     val key: String get() = params.ifBlank { "ext:$extensionId:$extensionMoodId" }
 
-    /** Both services have it: one chip opens both. */
-    val isShared: Boolean get() = params.isNotBlank() && extensionMoodId != null
-
     /** METH: what a dragged order remembers it by: its name, which outlives YouTube's params. */
     val orderKey: String get() = title.trim().lowercase()
 }

@@ -126,10 +126,6 @@ object DjMemory {
         }
     }
 
-    fun extendSession(songs: List<Song>) {
-        session = session + songs.map { it.videoId }
-    }
-
     /**
      * A track finished or was left ([ListeningRecorder]): a DJ song heard for 30 seconds counts
      * as played (left out for a week); one left sooner is a skip, for the song and its artist.

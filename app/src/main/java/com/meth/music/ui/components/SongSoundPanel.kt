@@ -36,17 +36,6 @@ import com.meth.music.ui.player.ThinSlider
 import java.util.Locale
 import kotlin.math.roundToInt
 
-/** METH: the value on the menu's "Speed & pitch" row: a preset's name, or the numbers. */
-@Composable
-internal fun soundValue(sound: SongSound.Sound): String? {
-    presetOf(sound)?.let { return if (it == SongSound.Preset.NORMAL) null else stringResource(it.label()) }
-    return listOfNotNull(
-        speedText(sound.speed),
-        semitoneText(sound.semitones).takeIf { !sound.linked && sound.semitones.roundToInt() != 0 },
-        "${(sound.reverb * 100).roundToInt()}% reverb".takeIf { sound.reverb > 0f },
-    ).joinToString(" · ")
-}
-
 private fun presetOf(sound: SongSound.Sound) = SongSound.Preset.entries.firstOrNull { it.sound == sound }
 
 private fun SongSound.Preset.label() = when (this) {

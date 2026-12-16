@@ -43,29 +43,6 @@ object ListenBrainzManager {
         return post(token, bodyJson, "playing_now") in 200..299
     }
 
-    suspend fun submitFinished(
-        token: String,
-        song: Song?,
-        startMs: Long,
-        endMs: Long,
-        durationMsOverride: Long? = null,
-        primaryArtistOnly: Boolean = false,
-    ): Boolean {
-        if (token.isBlank() || song == null) return false
-        val durationMs = durationMsOverride ?: parseDurationMs(song.durationText)
-        val artist = if (primaryArtistOnly) song.artist.primaryArtist() else song.artist
-        return submitListen(
-            token = token,
-            artist = artist,
-            track = song.title,
-            album = song.albumName,
-            durationSeconds = durationMs.takeIf { it > 0 }?.div(1000)?.toInt(),
-            startMs = startMs,
-            endMs = endMs,
-            listenedAtSeconds = startMs / 1000L,
-        ) in 200..299
-    }
-
     /**
      * Submits one finished listen and reports the HTTP status.
      *
