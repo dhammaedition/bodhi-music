@@ -18,10 +18,21 @@ internal class Resolver(
     private val config: EngineConfig,
     private val env: Environment,
 ) {
-    private val cache = java.util.concurrent.ConcurrentHashMap<String, PlayableMedia>()
+    private val cache = java.util.Collections.synchronizedMap(
+        object : LinkedHashMap<String, PlayableMedia>(16, 0.75f, true) {
+            override fun removeEldestEntry(eldest: MutableMap.MutableEntry<String, PlayableMedia>?): Boolean =
+                size > 64
+        },
+    )
     var spclient: String = ""
 
-    fun cached(fileId: String): PlayableMedia? = cache[fileId]?.takeIf { it.expiresAtMs - 60_000 > env.nowMs() }
+    fun cached(fileId: String): PlayableMedia? = synchronized(cache) {
+        val media = cache[fileId] ?: return@synchronized null
+        if (media.expiresAtMs - 60_000 > env.nowMs()) media else {
+            cache.remove(fileId)
+            null
+        }
+    }
 
     suspend fun resolve(track: SmTrack, filter: Long, lowest: Boolean = false): PlayableMedia {
         val file = chooseFile(track, filter, lowest)
