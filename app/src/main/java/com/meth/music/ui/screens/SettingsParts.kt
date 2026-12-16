@@ -9,6 +9,11 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.semantics.ProgressBarRangeInfo
+import androidx.compose.ui.semantics.disabled
+import androidx.compose.ui.semantics.progressBarRangeInfo
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.setProgress
 import androidx.compose.ui.input.pointer.positionChange
 import kotlin.math.abs
 import androidx.compose.animation.core.spring
@@ -35,6 +40,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.ui.Alignment
@@ -271,10 +277,9 @@ internal fun MeterSlider(
         spring(dampingRatio = 0.62f, stiffness = 520f),
         label = "meter",
     )
-    val shown = finger ?: settled
     val lit = MaterialTheme.colorScheme.onBackground
     val idle = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.13f)
-    val pressed = finger != null
+    val pressed by remember { derivedStateOf { finger != null } }
     val capHeight by animateDpAsState(if (pressed) 40.dp else 34.dp, spring(dampingRatio = 0.55f, stiffness = 700f), label = "cap")
     fun snap(f: Float): Float = if (stops >= 2) ((f * (stops - 1)).roundToInt() / (stops - 1f)) else f
     Box(
@@ -282,34 +287,54 @@ internal fun MeterSlider(
             .fillMaxWidth()
             .height(48.dp)
             .alpha(if (enabled) 1f else 0.4f)
+            .semantics {
+                progressBarRangeInfo = ProgressBarRangeInfo(
+                    fraction.coerceIn(0f, 1f), 0f..1f, (stops - 2).coerceAtLeast(0),
+                )
+                if (!enabled) disabled()
+                else setProgress { target ->
+                    val next = snap(target.coerceIn(0f, 1f))
+                    if (abs(next - latestValue.value) > 0.0001f) {
+                        latestChange.value(next)
+                        latestFinished.value()
+                        true
+                    } else {
+                        false
+                    }
+                }
+            }
             .then(
                 if (!enabled) Modifier else Modifier.pointerInput(stops) {
                     fun at(x: Float): Float {
                         val pad = 14.dp.toPx()
                         return ((x - pad) / (size.width - 2 * pad).coerceAtLeast(1f)).coerceIn(0f, 1f)
                     }
-                    fun move(f: Float) {
-                        finger = f
-                        val snapped = snap(f)
-                        if (abs(snapped - latestValue.value) > 0.0001f) {
+                    awaitEachGesture {
+                        val down = awaitFirstDown()
+                        var lastSent = latestValue.value
+                        fun move(fraction: Float) {
+                            finger = fraction
+                            val snapped = snap(fraction)
+                            if (abs(snapped - lastSent) <= 0.0001f) return
+                            lastSent = snapped
                             if (stops >= 2) haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                             latestChange.value(snapped)
                         }
-                    }
-                    awaitEachGesture {
-                        val down = awaitFirstDown()
-                        move(at(down.position.x))
-                        while (true) {
-                            val event = awaitPointerEvent()
-                            val change = event.changes.firstOrNull { it.id == down.id } ?: break
-                            if (!change.pressed) break
-                            if (change.positionChange() != Offset.Zero) {
-                                change.consume()
-                                move(at(change.position.x))
+                        try {
+                            move(at(down.position.x))
+                            while (true) {
+                                val event = awaitPointerEvent()
+                                val change = event.changes.firstOrNull { it.id == down.id } ?: break
+                                if (!change.pressed) break
+                                if (change.positionChange() != Offset.Zero) {
+                                    change.consume()
+                                    move(at(change.position.x))
+                                }
                             }
+                            latestFinished.value()
+                        } finally {
+                            finger = null
                         }
-                        finger = null
-                        latestFinished.value()
                     }
                 },
             ),
@@ -321,7 +346,7 @@ internal fun MeterSlider(
             val bars = BAR_COUNT
             val gap = width / bars
             val barWidth = gap * 0.55f
-            val capX = pad + width * shown
+            val capX = pad + width * (finger ?: settled)
             val maxH = size.height * 0.62f
             for (i in 0 until bars) {
                 val x = pad + gap * (i + 0.5f)

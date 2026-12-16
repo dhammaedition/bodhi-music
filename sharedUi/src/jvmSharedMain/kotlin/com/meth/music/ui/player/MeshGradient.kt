@@ -6,6 +6,7 @@ import androidx.compose.animation.animateColorAsState
 import androidx.compose.runtime.MonotonicFrameClock
 import androidx.compose.runtime.State
 import com.meth.music.ui.components.MOTION_FRAME_GAP_MS
+import com.meth.music.ui.rememberIsForeground
 import kotlinx.coroutines.CoroutineScope
 import kotlin.coroutines.EmptyCoroutineContext
 import kotlin.coroutines.coroutineContext
@@ -153,17 +154,19 @@ internal fun MeshGradientBackground(
             LegacyAmbientColors(slots, slots.first().dimmed())
         }
     }
-    val tuned = held?.slots ?: palette.tunedSlots()
+    val tuned = remember(held, palette) { held?.slots ?: palette.tunedSlots() }
+    val base = remember(held, tuned) { held?.base ?: tuned.first().dimmed() }
+    val foreground = rememberIsForeground()
 
     // Each colour slot crossfades independently when the track (palette) changes,
     // unless "reduce animation" is on, in which case colours snap straight to target.
-    val colorSpec: AnimationSpec<Color> = if (directStill || reduceAnimation || !animated) snap() else tween(colorFadeMillis)
+    val colorSpec: AnimationSpec<Color> = if (directStill || reduceAnimation || !animated || !foreground) snap() else tween(colorFadeMillis)
     // A continuous mesh is decoration that never rests, so its fades and its
     // drift step at the decorative pace rather than on every vsync — see
     // [SteppedFrameClock].
     val (animatedColors, baseColor) = key(snapKey) {
         val slots = tuned.map { color -> animateMeshColor(color, colorSpec, stepped = continuous) }
-        slots to animateMeshColor(held?.base ?: tuned.first().dimmed(), colorSpec, stepped = continuous)
+        slots to animateMeshColor(base, colorSpec, stepped = continuous)
     }
     val target = remember(mix) {
         mix?.prepared?.palette?.tunedSlots()?.let { LegacyAmbientColors(it, it.first().dimmed()) }
@@ -172,10 +175,10 @@ internal fun MeshGradientBackground(
     // Read in the draw lambda, not here: an Animatable read during draw
     // invalidates only the drawing, leaving composition out of the loop.
     val phase = remember { Animatable(0f) }
-    LaunchedEffect(trackKey, reduceAnimation, continuous, animated, paused, mix, settled) {
+    LaunchedEffect(trackKey, reduceAnimation, continuous, animated, paused, mix, settled, foreground) {
         withSteppedFrames(continuous) { when {
             !animated || reduceAnimation -> phase.snapTo(0f)
-            paused || mix != null || settled -> Unit
+            !foreground || paused || mix != null || settled -> Unit
             // A full turn at a time, restarted rather than looped with an
             // infinite spec: the blobs' speeds are irrational multiples of each
             // other, so the pattern never repeats, and a linear phase keeps the
@@ -331,8 +334,9 @@ fun cyclingMeshPalette(
 ): MeshPalette {
     val reduceAnimation by PlayerSettings.reduceAnimation.collectAsStateWithLifecycle()
     var step by remember { mutableIntStateOf(0) }
-    LaunchedEffect(reduceAnimation, stepMillis, running) {
-        if (reduceAnimation || !running) return@LaunchedEffect
+    val foreground = rememberIsForeground()
+    LaunchedEffect(reduceAnimation, stepMillis, running, foreground) {
+        if (reduceAnimation || !foreground || !running) return@LaunchedEffect
         while (isActive) {
             delay(stepMillis.toLong())
             step++
