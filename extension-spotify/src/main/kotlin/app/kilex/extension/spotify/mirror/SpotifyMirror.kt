@@ -305,7 +305,8 @@ internal object SpotifyMirror {
         val playableUri = if (mirrored == uri) mirroredTrackUri ?: uri else resolveTrackUri(e, uri)
         player.heard.addAll(listOf(uri, playableUri))
         val ready = player.relayed.value?.takeIf {
-            (it.trackUri == uri || it.trackUri == playableUri) && mirrored == uri && e.now.value?.uri == it.trackUri
+            (it.trackUri == uri || it.trackUri == playableUri) && mirrored == uri &&
+                e.now.value?.uri == it.trackUri && it.expiresAtMs > System.currentTimeMillis()
         }
         val media = ready ?: try {
             var heardAd = false
@@ -322,7 +323,10 @@ internal object SpotifyMirror {
                 when (awaitSongOrAd(e, uri, playableUri, since)) {
                     Start.SONG -> {
                         if (!e.awaitLoaded(uri, since, 15_000, playableUri)) break
-                        got = player.relayed.value?.takeIf { it.trackUri == uri || it.trackUri == playableUri }
+                        got = player.relayed.value?.takeIf {
+                            (it.trackUri == uri || it.trackUri == playableUri) &&
+                                it.expiresAtMs > System.currentTimeMillis()
+                        }
                         break
                     }
                     Start.AD -> {
