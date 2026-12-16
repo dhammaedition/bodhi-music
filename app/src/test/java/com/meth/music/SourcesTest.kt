@@ -33,6 +33,26 @@ import kotlin.system.measureTimeMillis
  * error, it plays a different recording under the right title.
  */
 class SourcesTest {
+    @Test
+    fun `extension range ends at a fragment boundary when the read budget allows`() {
+        val file = com.meth.music.playback.RangedStreams.File(
+            listOf("https://cdn.example.com/audio"),
+            com.meth.music.extension.ExtAudioRanges(450_000, listOf(0, 800, 81_000, 159_000, 290_000)),
+        )
+
+        assertEquals(159_000L, file.rangeLength(0, 250_000))
+        assertEquals(50_000L, file.rangeLength(109_000, 150_000))
+        assertEquals(100_000L, file.rangeLength(159_000, 100_000))
+        assertEquals(160_000L, file.rangeLength(290_000, 160_000))
+    }
+
+    @Test
+    fun `extension without a seek table keeps the ordinary range size`() {
+        val file = com.meth.music.playback.RangedStreams.File(listOf("https://cdn.example.com/audio"), null)
+        assertEquals(250_000L, file.rangeLength(0, 250_000))
+        assertNull(file.length)
+    }
+
 
     private companion object {
         /** What the raced fakes below all claim to hold, so the matcher accepts them. */

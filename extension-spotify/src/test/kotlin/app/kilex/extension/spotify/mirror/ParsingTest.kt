@@ -67,6 +67,18 @@ class ParsingTest {
     }
 
     @Test
+    fun missing_cdn_expiry_uses_a_short_cache_lifetime() {
+        val storage = StorageResolveResponse(result = "CDN", cdnUrls = listOf("https://cdn.example.com/audio"))
+        val seektable = parse("seektable.json", SeektableResponse.serializer())
+        val file = ChosenFile("audio", 10, 128_000, "HIGH", null)
+        val track = parse("media-response.json", MediaResponse.serializer()).media.values.first().item
+
+        val media = Resolver.toMedia(track, file, storage, seektable, EngineConfig(), 10_000L)
+
+        assertEquals(130_000L, media.expiresAtMs)
+    }
+
+    @Test
     fun storage_resolve_and_seektable_make_the_playable_media() {
         val sr = parse("storage-resolve.json", StorageResolveResponse.serializer())
         val st = parse("seektable.json", SeektableResponse.serializer())

@@ -8,6 +8,8 @@ import com.meth.music.extension.ListenState
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineExceptionHandler
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.CoroutineStart
+import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
@@ -35,6 +37,8 @@ import java.text.Normalizer
  */
 internal object SpotifyMirror {
     private const val TAG = "KilexSpotify"
+    private const val PREPARED_TRACK_LIMIT = 24
+    private const val PREPARE_TIMEOUT_MS = 10_000L
     private const val IDLE_MS = 60_000L
     private const val SEEK_SLACK_MS = 3_000L
     private const val RELINK_LOOKUP_MS = 2_000L
@@ -189,7 +193,7 @@ internal object SpotifyMirror {
      * played), and the file's links go to METH's player. The clock follows METH from [update].
      */
     /** METH: songs being looked up ahead ([prepare]), by Spotify uri. */
-    private val preparing = java.util.concurrent.ConcurrentHashMap<String, kotlinx.coroutines.Deferred<PlayableMedia?>>()
+    private val preparing = LinkedHashMap<String, Deferred<PlayableMedia?>>(16, 0.75f, true)
 
     /**
      * METH: gets song [id] ready before it is heard: the device is started, the file looked up
@@ -202,21 +206,39 @@ internal object SpotifyMirror {
         runCatching { e.licenceChannel().serviceCertificate() }
     }
 
-    private suspend fun prepared(uri: String): PlayableMedia? {
-        val job = preparing.getOrPut(uri) {
-            scope.async {
-                val e = engine ?: lock.withLock { engine() } ?: return@async null
-                val t0 = System.currentTimeMillis()
-                runCatching { e.prepare(uri) }
-                    .onSuccess { TrackLog.i(TAG, if (it != null) "prepared $uri in ${System.currentTimeMillis() - t0} ms" else "prepare $uri: no file") }
-                    .onFailure { TrackLog.w(TAG, "prepare $uri: ${it.message}") }
-                    .getOrNull()
+    private suspend fun prepared(uri: String): PlayableMedia? = withTimeoutOrNull(PREPARE_TIMEOUT_MS) {
+        repeat(2) {
+            val job = synchronized(preparing) {
+                preparing.getOrPut(uri) {
+                    if (preparing.size >= PREPARED_TRACK_LIMIT) {
+                        val oldest = preparing.entries.firstOrNull { entry -> entry.value.isCompleted }
+                            ?: return@withTimeoutOrNull null
+                        preparing.remove(oldest.key)
+                    }
+                    scope.async(start = CoroutineStart.LAZY) {
+                        val e = engine ?: lock.withLock { engine() } ?: return@async null
+                        try {
+                            withTimeoutOrNull(PREPARE_TIMEOUT_MS) { e.prepare(uri) }
+                        } catch (cancelled: CancellationException) {
+                            throw cancelled
+                        } catch (failure: Exception) {
+                            TrackLog.w(TAG, "prepare $uri: ${failure.message}")
+                            null
+                        }
+                    }
+                }
             }
+            val media = job.await()
+            val now = System.currentTimeMillis()
+            if (media != null && media.expiresAtMs - 60_000 > now) {
+                return@withTimeoutOrNull media
+            }
+            synchronized(preparing) {
+                if (preparing[uri] === job) preparing.remove(uri)
+            }
+            if (media == null || media.expiresAtMs > now) return@withTimeoutOrNull media
         }
-        val media = withTimeoutOrNull(10_000) { job.await() }
-        // A failed or expired lookup is tried afresh next time.
-        if (media == null || media.expiresAtMs - 60_000 < System.currentTimeMillis()) preparing.remove(uri, job)
-        return media
+        null
     }
 
     /**
@@ -249,13 +271,7 @@ internal object SpotifyMirror {
         }
         status = "Playing from Spotify"
         TrackLog.i(TAG, "audio: $uri to METH's player at once (${if (app.kilex.extension.spotify.SpotifyEdits.premium() == true) "Premium" else "Free"}, ${media.format})")
-        return com.meth.music.extension.ExtAudio(
-            urls = media.cdnUrls,
-            headers = media.cdnHeaders,
-            durationMs = media.durationMs,
-            codec = "aac",
-            kbps = media.bitrate.takeIf { it > 0 }?.let { if (it > 1000) it / 1000 else it },
-        )
+        return media.toExtAudio()
     }
 
     suspend fun audio(id: String): com.meth.music.extension.ExtAudio? =
@@ -272,13 +288,7 @@ internal object SpotifyMirror {
         val media = prepared(uri) ?: return null
         heardIds += id
         TrackLog.i(TAG, "file: $uri to METH ahead (nothing played yet, ${media.format})")
-        return com.meth.music.extension.ExtAudio(
-            urls = media.cdnUrls,
-            headers = media.cdnHeaders,
-            durationMs = media.durationMs,
-            codec = "aac",
-            kbps = media.bitrate.takeIf { it > 0 }?.let { if (it > 1000) it / 1000 else it },
-        )
+        return media.toExtAudio()
     }
 
     /**
@@ -344,13 +354,22 @@ internal object SpotifyMirror {
         }
         status = "Playing from Spotify"
         TrackLog.i(TAG, "audio: $uri to METH's player (${media.format})")
-        com.meth.music.extension.ExtAudio(
-            urls = media.cdnUrls,
-            headers = media.cdnHeaders,
-            durationMs = media.durationMs,
-            codec = "aac",
-            kbps = media.bitrate.takeIf { it > 0 }?.let { if (it > 1000) it / 1000 else it },
-        )
+        media.toExtAudio()
+    }
+
+    private fun PlayableMedia.toExtAudio() = com.meth.music.extension.ExtAudio(
+        urls = cdnUrls,
+        headers = cdnHeaders,
+        durationMs = durationMs,
+        codec = "aac",
+        kbps = bitrate.takeIf { it > 0 }?.let { if (it > 1000) it / 1000 else it },
+    ).also { audio ->
+        segments.lastOrNull()?.let { last ->
+            audio.ranges = com.meth.music.extension.ExtAudioRanges(
+                length = last.byteRange.last + 1,
+                fragmentStarts = segments.map { it.byteRange.first },
+            )
+        }
     }
 
     private enum class Start { SONG, AD, AD_HELD, NOTHING }

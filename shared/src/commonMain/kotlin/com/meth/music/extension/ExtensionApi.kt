@@ -320,7 +320,13 @@ data class ExtAudio(
     /** "aac", "mp3"... as the file is. */
     val codec: String = "aac",
     val kbps: Int? = null,
-)
+) {
+    /** Optional seek table for progressive playback. Older extensions can omit it. */
+    var ranges: ExtAudioRanges? = null
+}
+
+@Serializable
+data class ExtAudioRanges(val length: Long, val fragmentStarts: List<Long>)
 
 /** METH: an artist as the service shows it (see [ExtensionService.artist]). */
 @Serializable
