@@ -21,9 +21,12 @@ import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.meth.music.data.settings.AppSettings
 import com.meth.music.ui.theme.methAccent
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
 
 /**
  * METH: search that takes you to the setting, as a Samsung phone's Settings does. A search
@@ -38,18 +41,29 @@ object SettingsJump {
 @OptIn(ExperimentalFoundationApi::class)
 internal fun Modifier.jumpHighlight(key: String?): Modifier = composed {
     if (key == null) return@composed this
-    val target by SettingsJump.target.collectAsStateWithLifecycle()
+    val matches = remember(key) { SettingsJump.target.map { it == key }.distinctUntilChanged() }
+    val selected by matches.collectAsStateWithLifecycle(initialValue = false)
+    val reduceAnimation by AppSettings.reduceAnimation.collectAsStateWithLifecycle()
     val glow = remember { Animatable(0f) }
     val requester = remember { BringIntoViewRequester() }
     var size by remember { mutableStateOf(IntSize.Zero) }
     val haptics = LocalHapticFeedback.current
     val accent = methAccent()
-    LaunchedEffect(target) {
-        if (target != key) return@LaunchedEffect
+    LaunchedEffect(selected, reduceAnimation) {
+        if (!selected) {
+            glow.snapTo(0f)
+            return@LaunchedEffect
+        }
         // Lets the page finish sliding in before it scrolls.
         delay(380)
         val h = size.height.toFloat()
         requester.bringIntoView(Rect(0f, -h * 1.5f, size.width.toFloat(), h * 2.5f))
+        if (reduceAnimation) {
+            glow.snapTo(0.7f)
+            delay(1500)
+            SettingsJump.target.compareAndSet(key, null)
+            return@LaunchedEffect
+        }
         delay(120)
         repeat(3) {
             haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
@@ -59,7 +73,7 @@ internal fun Modifier.jumpHighlight(key: String?): Modifier = composed {
         glow.animateTo(0.7f, tween(200))
         delay(2600)
         glow.animateTo(0f, tween(700))
-        if (SettingsJump.target.value == key) SettingsJump.target.value = null
+        SettingsJump.target.compareAndSet(key, null)
     }
     this
         .onSizeChanged { size = it }
