@@ -58,6 +58,19 @@ jobs:
             rm -f "$legacy_platform/package.xml"
           fi
 
+      # The arm64 FFmpeg decoder is committed; the 32-bit one is built here from
+      # the same pinned source and cached until the script or the JNI file changes.
+      - name: Restore 32-bit FFmpeg decoder
+        id: ffmpeg
+        uses: actions/cache@v4
+        with:
+          path: app/src/main/jniLibs/armeabi-v7a/libffmpegJNI.so
+          key: ffmpeg-armeabi-v7a-${{ hashFiles('native/ffmpeg/**') }}
+
+      - name: Build 32-bit FFmpeg decoder
+        if: steps.ffmpeg.outputs.cache-hit != 'true'
+        run: ABIS=armeabi-v7a ANDROID_NDK="$ANDROID_HOME/ndk/27.0.12077973" bash native/ffmpeg/build.sh
+
       - name: Build APKs and Spotify extension
         env:
           METH_VERSION_NAME: ${{ inputs.version_name }}
@@ -109,41 +122,54 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           release_dir=app/build/outputs/apk/prod/release
-          release_info=$(python3 - "$release_dir/output-metadata.json" <<'PYCODE'
+          debug_dir=app/build/outputs/apk/prod/debug
+          extension=extension-spotify/build/outputs/extension/spotify.kxt
+          assets_dir="$RUNNER_TEMP/meth-assets"
+          mkdir -p "$assets_dir"
+
+          # Copies the signed release APKs under their published names (one per
+          # ABI, and the universal one with no suffix) and prints the version.
+          version=$(python3 - "$release_dir" "$assets_dir" <<'PYCODE'
           import json
           import re
+          import shutil
           import sys
           from pathlib import Path
 
-          [apk] = json.loads(Path(sys.argv[1]).read_text())["elements"]
-          version = apk["versionName"]
+          release_dir, assets_dir = map(Path, sys.argv[1:])
+          apks = json.loads((release_dir / "output-metadata.json").read_text())["elements"]
+          [version] = {apk["versionName"] for apk in apks}
           if not re.fullmatch(r"[0-9]+\.[0-9]+\.[0-9]+", version):
               sys.exit("Invalid release version")
+          names = set()
+          for apk in apks:
+              abis = [f["value"] for f in apk["filters"] if f["filterType"] == "ABI"]
+              name = f"METH-{version}_{abis[0]}.apk" if abis else f"METH-{version}.apk"
+              names.add(name)
+              shutil.copy(release_dir / apk["outputFile"], assets_dir / name)
+          expected = {f"METH-{version}{suffix}.apk" for suffix in ("", "_arm64-v8a", "_armeabi-v7a")}
+          if names != expected:
+              sys.exit(f"Expected {sorted(expected)}, built {sorted(names)}")
           print(version)
-          print(apk["outputFile"])
           PYCODE
           )
-          mapfile -t release_fields <<< "$release_info"
-          version="${release_fields[0]}"
           tag="v$version"
-          debug_apk=app/build/outputs/apk/prod/debug/app-prod-debug.apk
-          release_apk="$release_dir/${release_fields[1]}"
-          extension=extension-spotify/build/outputs/extension/spotify.kxt
+          cp "$debug_dir/app-prod-arm64-v8a-debug.apk" "$assets_dir/Debug-METH-$version-arm64.apk"
+          cp "$extension" "$assets_dir/spotify.kxt"
 
           apksigner="$ANDROID_HOME/build-tools/36.0.0/apksigner"
-          "$apksigner" verify "$debug_apk"
-          "$apksigner" verify "$release_apk"
-          test -s "$extension"
-
-          assets_dir="$RUNNER_TEMP/meth-assets"
-          mkdir -p "$assets_dir"
-          cp "$debug_apk" "$assets_dir/Debug-METH-$version-arm64.apk"
-          cp "$release_apk" "$assets_dir/METH-${version}_arm64-v8a.apk"
-          cp "$extension" "$assets_dir/spotify.kxt"
+          for apk in "$assets_dir"/*.apk; do
+            "$apksigner" verify "$apk"
+          done
+          test -s "$assets_dir/spotify.kxt"
+          # A 32-bit APK without its FFmpeg decoder would lose ALAC and Dolby playback.
+          for apk in "$assets_dir/METH-$version.apk" "$assets_dir/METH-${version}_armeabi-v7a.apk"; do
+            unzip -l "$apk" | grep -q 'lib/armeabi-v7a/libffmpegJNI.so'
+          done
 
           if ! gh release view "$tag" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
             gh release create "$tag" "$assets_dir"/* --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" \
-              --title "METH $version" --notes "ARM64 Android builds and Myspoti extension."
+              --title "METH $version" --notes "Android builds (universal, arm64-v8a, armeabi-v7a) and Myspoti extension."
           else
             gh release upload "$tag" "$assets_dir"/* --repo "$GITHUB_REPOSITORY" --clobber
           fi
