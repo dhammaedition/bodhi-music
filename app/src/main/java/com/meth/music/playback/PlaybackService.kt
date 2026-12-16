@@ -1173,6 +1173,7 @@ class PlaybackService : MediaLibraryService() {
             playStateEpoch.value++
             // The audio controller may use an end-of-item hold to hand off late.
             if (!playWhenReady && reason != Player.PLAY_WHEN_READY_CHANGE_REASON_END_OF_MEDIA_ITEM) {
+                reconnectPlaybackJob?.cancel()
                 crossfade?.cancelAutoMixVisual()
             }
             // Something started the phone's own player while a receiver is the
@@ -1202,6 +1203,7 @@ class PlaybackService : MediaLibraryService() {
             newPosition: Player.PositionInfo,
             reason: Int,
         ) {
+            reconnectPlaybackJob?.cancel()
             playStateEpoch.value++
             val exoPlayer = player ?: return
             if (reason == Player.DISCONTINUITY_REASON_SEEK) {
@@ -1300,6 +1302,7 @@ class PlaybackService : MediaLibraryService() {
          * broken app looks like from the outside.
          */
         override fun onPlayerError(error: PlaybackException) {
+            reconnectPlaybackJob?.cancel()
             crossfade?.cancelAutoMixVisual()
             // The player this fired on, which is by definition the one the
             // session is currently pointed at.
@@ -4955,6 +4958,7 @@ class PlaybackService : MediaLibraryService() {
      * the queue genuinely moves on, not when a track merely re-prepares.
      */
     private val recoveries = mutableMapOf<String, Int>()
+    private var reconnectPlaybackJob: Job? = null
 
     /**
      * The track [recoverFrom] is about to seek-and-prepare, so that the
@@ -5115,6 +5119,25 @@ class PlaybackService : MediaLibraryService() {
                 player.prepare()
                 return
             }
+        }
+        // A disconnected stream cannot be recovered by trying more providers.
+        if (uri != null && uri.scheme != "file" && uri.scheme != "content" &&
+            AppSettings.meteredConnection.value == null && isNetworkFault(error)
+        ) {
+            if (player.playWhenReady) {
+                val itemIndex = player.currentMediaItemIndex
+                reconnectPlaybackJob = scope.launch {
+                    AppSettings.meteredConnection.first { it != null }
+                    if (this@PlaybackService.player === player && player.playWhenReady &&
+                        player.playbackState == Player.STATE_IDLE && player.currentMediaItem == item &&
+                        player.currentMediaItemIndex == itemIndex
+                    ) {
+                        recoveries.remove(mediaId)
+                        player.prepare()
+                    }
+                }
+            }
+            return
         }
         // METH D44: a Spotify song routed to another source that failed plays from Spotify next.
         spotifyRoutes[mediaId]?.takeIf { it.stream != null }?.let {
