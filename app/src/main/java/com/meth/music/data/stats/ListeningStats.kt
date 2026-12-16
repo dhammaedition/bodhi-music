@@ -5,6 +5,7 @@ import android.util.Log
 import com.meth.music.data.model.Song
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -93,6 +94,7 @@ object ListeningStats {
     private val writer = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private val writeLock = Mutex()
     private var restoreGeneration = 0L
+    private var lastWrite: Job? = null
 
     private data class PendingWrite(val key: String, val bucket: StoredBucket, val generation: Long)
     private val previousDirectory get() = File(directory.parentFile, "$DIRECTORY.previous")
@@ -256,22 +258,33 @@ object ListeningStats {
      * than re-serialising a month every time a track ticks over.
      */
     fun flush() {
-        pending()?.let { snapshot -> writer.launch { write(snapshot) } }
+        scheduleFlush()
     }
 
-    /** As [flush], for a caller that is about to read back what it wrote. */
+    /** Includes a write already queued by the playback sampler. */
     private suspend fun flushAndAwait() {
-        pending()?.let { snapshot -> writer.launch { write(snapshot) }.join() }
+        scheduleFlush()?.join()
     }
 
-    /** The open month as bytes-to-be, or null when nothing has changed. */
-    private fun pending(): PendingWrite? {
+    private fun scheduleFlush(): Job? {
         if (!ready) return null
         return synchronized(lock) {
-            if (!dirty) return null
-            val bucket = open ?: return null
-            dirty = false
-            PendingWrite(bucket.key, bucket.snapshot(), restoreGeneration)
+            val bucket = open
+            if (dirty && bucket != null) {
+                dirty = false
+                enqueueWrite(bucket)
+            }
+            lastWrite
+        }
+    }
+
+    /** Called with [lock] held, which orders snapshots before work moves to IO. */
+    private fun enqueueWrite(bucket: OpenBucket) {
+        val snapshot = PendingWrite(bucket.key, bucket.snapshot(), restoreGeneration)
+        val previous = lastWrite
+        lastWrite = writer.launch {
+            previous?.join()
+            write(snapshot)
         }
     }
 
@@ -301,7 +314,12 @@ object ListeningStats {
                 temporary.delete()
             }
             version++
-        }.onFailure { Log.w(TAG, "Could not write listening bucket $key", it) }
+        }.onFailure {
+            synchronized(lock) {
+                if (snapshot.generation == restoreGeneration && open?.key == key) dirty = true
+            }
+            Log.w(TAG, "Could not write listening bucket $key", it)
+        }
     }
 
     /** The bucket for [month], loading or creating it and retiring the last one. */
@@ -310,10 +328,8 @@ object ListeningStats {
         open?.takeIf { it.key == key }?.let { return it }
         // The month rolled over mid-session. Whatever the last one still held
         // has to reach disk before it is dropped on the floor.
-        open?.let { previous ->
-            val stale = PendingWrite(previous.key, previous.snapshot(), restoreGeneration)
-            writer.launch { write(stale) }
-        }
+        if (dirty) open?.let(::enqueueWrite)
+        dirty = false
         val loaded = read(key) ?: StoredBucket(month = key)
         return OpenBucket.of(key, loaded).also {
             open = it
