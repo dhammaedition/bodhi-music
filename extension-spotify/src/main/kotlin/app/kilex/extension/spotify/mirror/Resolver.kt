@@ -61,6 +61,7 @@ internal class Resolver(
     companion object {
         /** Lists tried in order; the Web Player played `file_ids_mp4` when both lists were allowed. */
         private val LISTS = listOf("file_ids_mp4", "file_ids_mp4_dual")
+        private const val UNKNOWN_CDN_TTL_SECONDS = 120L
 
         /**
          * The best audio file the account may play: in [LISTS] order, the highest bitrate whose
@@ -115,7 +116,8 @@ internal class Resolver(
                 widevinePssh = st.pssh["widevine"]?.takeIf { it.isNotEmpty() }?.let { java.util.Base64.getDecoder().decode(it) },
                 durationMs = durationMs,
                 gainDb = file.gainDb,
-                expiresAtMs = cdnExpiry(sr.cdnUrls.first()) ?: (now + sr.ttl * 1000),
+                expiresAtMs = cdnExpiry(sr.cdnUrls.first())
+                    ?: (now + (sr.ttl.takeIf { it > 0 } ?: UNKNOWN_CDN_TTL_SECONDS) * 1000),
             )
         }
 

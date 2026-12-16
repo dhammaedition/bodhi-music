@@ -64,6 +64,7 @@ class ChunkedDataSource(
     private var chunkRemaining = 0L
     private var chunkOpen = false
     private var rangeBytes = chunkBytes
+    private var rangedFile: RangedStreams.File? = null
 
     /** Set when the request can't be improved on, and is simply forwarded. */
     private var passthrough = false
@@ -85,7 +86,9 @@ class ChunkedDataSource(
         upstream = plain
 
         val total = dataSpec.uri.getQueryParameter("clen")?.toLongOrNull()
-        if (total == null && RangedStreams.isRanged(dataSpec.uri.toString())) return openRanged(dataSpec)
+        if (total == null) {
+            RangedStreams.fileFor(dataSpec.uri.toString())?.let { return openRanged(dataSpec, it) }
+        }
         if (total == null) {
             passthrough = true
             chunkOpen = true
@@ -127,15 +130,19 @@ class ChunkedDataSource(
      * so the rest is read range by range as a googlevideo file is. A server that sends the whole
      * file instead is read as it comes.
      */
-    private fun openRanged(dataSpec: DataSpec): Long {
+    private fun openRanged(dataSpec: DataSpec, file: RangedStreams.File): Long {
         passthrough = false
         ranged = true
         upstream = rangedUpstream ?: plain
-        links = RangedStreams.linksFor(dataSpec.uri.toString())
+        rangedFile = file
+        links = RangedStreams.linksFor(file, dataSpec.uri.toString())
         linkIndex = 0
         rangedTotal = null
         rangeBytes = minOf(chunkBytes, RANGED_CHUNK_BYTES)
-        bytesRemaining = if (dataSpec.length == C.LENGTH_UNSET.toLong()) Long.MAX_VALUE else dataSpec.length
+        val requested = if (dataSpec.length == C.LENGTH_UNSET.toLong()) Long.MAX_VALUE else dataSpec.length
+        val available = file.length?.minus(position)?.coerceAtLeast(0L) ?: Long.MAX_VALUE
+        bytesRemaining = minOf(requested, available)
+        if (bytesRemaining == 0L) return 0L
         try {
             openChunk()
         } catch (failure: HttpDataSource.InvalidResponseCodeException) {
@@ -149,7 +156,7 @@ class ChunkedDataSource(
             bytesRemaining = 0L
             return 0L
         }
-        val total = rangedTotal
+        val total = rangedTotal ?: file.length
         if (total == null) {
             // No size given: read the rest as one request, as before.
             closeChunk()
@@ -200,9 +207,11 @@ class ChunkedDataSource(
      * (a short wait between), so one slow or broken server never stops the song.
      */
     private fun openRangedChunk() {
-        val length = minOf(rangeBytes, bytesRemaining)
+        val limit = minOf(rangeBytes, bytesRemaining)
+        val length = rangedFile?.rangeLength(position, limit) ?: limit
         var last: Exception? = null
-        repeat(maxOf(MAX_RANGE_TRIES, links.size)) { attempt ->
+        val maxAttempts = maxOf(MAX_RANGE_TRIES, links.size)
+        repeat(maxAttempts) { attempt ->
             val link = links[linkIndex]
             val spec = requireNotNull(baseSpec).buildUpon()
                 .setUri(android.net.Uri.parse(link))
@@ -228,7 +237,7 @@ class ChunkedDataSource(
                     }
                     if (total != null) rangedTotal = total
                     responseLength = end - position + 1
-                } else if (rangedTotal != null) {
+                } else if (rangedTotal != null || rangedFile?.length != null) {
                     throw java.io.IOException("CDN stopped returning byte ranges")
                 }
 
@@ -243,11 +252,19 @@ class ChunkedDataSource(
             } catch (e: java.io.IOException) {
                 runCatching { upstream.close() }
                 if (cancelled(e)) throw e
-                // The file ends here: nothing to try again.
-                if (e is HttpDataSource.InvalidResponseCodeException && e.responseCode == 416) throw e
+                // Only confirmed EOF can terminate the read. A stale mirror may report 416 sooner.
+                if (e is HttpDataSource.InvalidResponseCodeException && e.responseCode == 416 &&
+                    (rangedTotal ?: rangedFile?.length ?: position) == position &&
+                    e.headerFields.entries.any { (name, values) ->
+                        name.equals("Content-Range", ignoreCase = true) && values.any { value ->
+                            END_OF_FILE_RANGE.matchEntire(value.trim())?.groupValues?.get(1)?.toLongOrNull() == position
+                        }
+                    }
+                ) throw e
                 last = e
                 RangedStreams.penalise(link)
                 TrackLog.w(TAG, "range $position-${position + length - 1} failed on ${spec.uri.host} (try ${attempt + 1}): ${e.message}")
+                if (attempt + 1 >= maxAttempts) return@repeat
                 linkIndex = (linkIndex + 1) % links.size
                 try {
                     Thread.sleep(RETRY_WAIT_MS * (attempt + 1))
@@ -346,6 +363,7 @@ class ChunkedDataSource(
     override fun close() {
         closeChunk()
         baseSpec = null
+        rangedFile = null
         bytesRemaining = 0L
         chunkRemaining = 0L
     }
