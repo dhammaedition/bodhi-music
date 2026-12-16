@@ -1880,8 +1880,6 @@ internal fun LyricsPanel(
     active: Boolean = true,
     onSeekToLine: (Long) -> Unit,
     controlsOpen: Boolean,
-    onRevealControls: () -> Unit,
-    onHideControls: () -> Unit,
     translationProgress: State<Float>? = null,
     /** Reports whether the lyric list is mid-scroll, so the player above it
      * can stand down its own swipe gestures for as long as it is. */
@@ -1957,15 +1955,6 @@ internal fun LyricsPanel(
     // While picking lines, the panel must not auto-scroll — the reader needs
     // the list to stay put so they can tap the lines they want.
     val browsing = browsingByDrag || picking
-    val onBottomHalfTap: () -> Unit = {
-        // A pick has the whole panel to itself: the controls that a tap down
-        // there would pull back in are the player's transport, and it must not
-        // surface under somebody who is choosing lines.
-        if (!picking && !listState.isScrollInProgress) {
-            onRevealControls()
-        }
-    }
-
     val reduceDynamicBlur by PlayerSettings.reduceDynamicBlur.collectAsStateWithLifecycle()
     val lyricsBlur by PlayerSettings.lyricsBlur.collectAsStateWithLifecycle()
     val reduceAnimation by PlayerSettings.reduceAnimation.collectAsStateWithLifecycle()
@@ -1976,32 +1965,13 @@ internal fun LyricsPanel(
     LaunchedEffect(listState) {
         listState.interactionSource.interactions.collect { interaction ->
             if (interaction is DragInteraction.Start) {
-                // Suspends the panel's own following, and nothing more. Which
-                // way the drag is going is what decides the controls now — see
-                // [controlsOnScroll] — and hiding here as well meant a
-                // scroll *up*, the gesture that is supposed to bring them back,
-                // put them away first and then returned them.
+                // Suspends the panel's own following, and nothing more: the
+                // player under the lyrics is shown and hidden only by the
+                // header's full-screen button, never by scrolling.
                 browsingByDrag = true
             }
         }
     }
-
-    // Reading on hides the player; coming back up brings it out again.
-    //
-    // The direction is taken from the drag itself rather than from where the
-    // list ends up, so it answers on the gesture rather than after it. Deltas
-    // arrive a couple of pixels at a time, so they are accumulated and the
-    // total is what crosses [CONTROLS_SCROLL_SLOP] — and the total resets the
-    // moment the finger changes its mind, so a scroll that wanders does not
-    // bank its way to the wrong answer.
-    //
-    // [NestedScrollSource.UserInput] is the whole guard against the panel
-    // hiding the controls by itself: this list scrolls on its own every time a
-    // line lands, and that is not somebody reading on.
-    val controlsOnScroll = rememberPlayerControlsOnScroll(
-        onReveal = { if (!picking) onRevealControls() },
-        onHide = onHideControls,
-    )
 
     val currentLine by rememberUpdatedState(focusLine)
     val activeOnScreen by remember(listState) {
@@ -2129,7 +2099,7 @@ internal fun LyricsPanel(
     }
 
     if (lines.isEmpty()) {
-        val empty = modifier.revealLyricsControlsOnTap(!controlsOpen, onBottomHalfTap)
+        val empty = modifier
         // "None" is a finding, and it is only worth reporting once the lookup
         // has actually come back with it.
         if (looking) {
@@ -2150,13 +2120,7 @@ internal fun LyricsPanel(
         state = listState,
         modifier = modifier
             .bleedHorizontally(PLAYER_GUTTER)
-            .nestedScroll(controlsOnScroll)
             .nestedScroll(keepScroll)
-            // Browsing leaves taps to each lyric row's seek action throughout
-            // the list — and picking leaves them nothing at all: the gesture
-            // below takes taps at the initial pass, so while a pick is open it
-            // would swallow every choice before the row ever saw it.
-            .revealLyricsControlsOnTap(!controlsOpen && !picking, onBottomHalfTap)
             .fadingEdges(),
         // Each row carries GLOW_ROOM of its own inset for the halo, so the
         // list hands that much back — otherwise the lines would sit a glow's

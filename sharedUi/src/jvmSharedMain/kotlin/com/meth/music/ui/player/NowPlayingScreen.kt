@@ -68,6 +68,8 @@ import androidx.compose.material.icons.automirrored.rounded.Undo
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.rounded.Pause
+import androidx.compose.material.icons.rounded.Fullscreen
+import androidx.compose.material.icons.rounded.FullscreenExit
 import androidx.compose.material.icons.rounded.IosShare
 import androidx.compose.material.icons.rounded.MoreHoriz
 import androidx.compose.material3.Icon
@@ -690,7 +692,6 @@ private fun videoFullscreenInPlace(windowWidth: Dp, windowHeight: Dp): Boolean =
     minOf(windowWidth, windowHeight) >= IN_PLACE_VIDEO_FULLSCREEN_MIN_SIDE
 
 /** How long the player stands under the lyrics untouched before standing down. */
-private const val LYRICS_CONTROLS_IDLE_MS = 5_000L
 /** Default Spotify Canvas delay before its optional automatic collapse. */
 private const val SPOTIFY_CANVAS_CONTROLS_IDLE_MS = 5_000L
 /** One shared travel time keeps the deck, credits and stats moving as a unit. */
@@ -1471,23 +1472,6 @@ fun NowPlayingScreen(
     )
 
     val volume = rememberPlayerVolume()
-    // Present when you arrive, out of the way once you are actually reading.
-    //
-    // The panel opens with the player under it so the scrubber and transport
-    // are there to be reached, and this is the other half of that bargain: left
-    // alone for [LYRICS_CONTROLS_IDLE_MS] it stands down and gives the words the
-    // whole screen. Scrolling up brings it back and restarts the wait, since
-    // that write to [lyricsControlsOpen] re-keys this effect.
-    //
-    // Never while a finger is on the scrubber or the volume bar: those are the
-    // two controls that are *being used* while nothing else on screen moves,
-    // and timing out underneath them would take the thing away mid-gesture.
-    LaunchedEffect(lyricsOpen, lyricsControlsOpen, scrub.scrubbing, volume.dragging) {
-        if (lyricsOpen && lyricsControlsOpen && !scrub.scrubbing && !volume.dragging) {
-            delay(LYRICS_CONTROLS_IDLE_MS)
-            lyricsControlsOpen = false
-        }
-    }
     // How collapsed the sleeve is, whichever surface asked for it — one 420ms
     // ease for the queue and the lyrics both.
     val animatedCollapse = animateFloatAsState(
@@ -2659,12 +2643,9 @@ fun NowPlayingScreen(
                                 reduceMotion = lyricsTranslation.reduceMotion,
                                 modifier = panelModifier,
                             ) { particleProgress ->
-                                // [controlsOpen] is a constant `true`: that flag
-                                // exists because the portrait player hides its
-                                // transport behind the lyrics and needs a tap to
-                                // bring it back. Here there is nothing hidden for
-                                // a tap to reveal, and leaving the reveal gesture
-                                // armed would only eat taps meant for the lines.
+                                // [controlsOpen] is a constant `true`: the portrait
+                                // player can hide its transport behind the lyrics,
+                                // and here there is nothing to hide.
                                 LyricsPanel(
                                     lines = lyrics.orEmpty(),
                                     subLines = lyricsTranslation.subLines,
@@ -2674,8 +2655,6 @@ fun NowPlayingScreen(
                                     isPlaying = isPlaying && position.advancing,
                                     onSeekToLine = seekToLyric,
                                     controlsOpen = true,
-                                    onRevealControls = {},
-                                    onHideControls = {},
                                     translationProgress = particleProgress,
                                     canPick = lyricsShareEnabled,
                                     picking = lyricPicker.picking,
@@ -4290,6 +4269,26 @@ fun NowPlayingScreen(
                                 }
                             }
                             Spacer(Modifier.width(10.dp))
+                            // Lyrics full screen is the reader's call: the player under
+                            // the words stays until this tucks it away, and comes back
+                            // only from here too. Never on a timer or a scroll.
+                            if (lyricsOpen && collapseDone && !lyricPicker.picking) {
+                                val lyricsFullScreen = !lyricsControlsOpen
+                                GlassDiscPair(
+                                    hazeState = playerHaze,
+                                    overlayOpen = { overlayOpen.value },
+                                ) {
+                                    CircleGlyph(
+                                        icon = if (lyricsFullScreen) Icons.Rounded.FullscreenExit else Icons.Rounded.Fullscreen,
+                                        contentDescription = stringResource(
+                                            if (lyricsFullScreen) Res.string.lyrics_exit_full_screen else Res.string.lyrics_full_screen,
+                                        ),
+                                        onClick = { lyricsControlsOpen = lyricsFullScreen },
+                                        active = lyricsFullScreen,
+                                    )
+                                }
+                                Spacer(Modifier.width(8.dp))
+                            }
                             // Beside the credits rather than down in the toggle row:
                             // liking is about *this song*, and the row below is about
                             // how the queue plays. Guests get nothing to tap, since
@@ -4405,8 +4404,6 @@ fun NowPlayingScreen(
                                         active = lyricsPanelVisible,
                                         onSeekToLine = seekToLyric,
                                         controlsOpen = lyricsControlsOpen,
-                                        onRevealControls = { lyricsControlsOpen = true },
-                                        onHideControls = { lyricsControlsOpen = false },
                                         translationProgress = particleProgress,
                                         onScrollingChange = { lyricsScrolling = it },
                                         canPick = lyricsShareEnabled,
