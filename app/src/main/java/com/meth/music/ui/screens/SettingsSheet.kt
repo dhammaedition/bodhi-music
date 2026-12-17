@@ -424,6 +424,7 @@ fun SettingsScreen(
     }
     var showListenBrainzTokenDialog by remember { mutableStateOf(false) }
     var showLastfmLoginDialog by remember { mutableStateOf(false) }
+    var spicySettings by remember { mutableStateOf(false) }
     val scrobbleScope = rememberCoroutineScope()
 
     val version = remember(context) {
@@ -1558,6 +1559,16 @@ fun SettingsScreen(
                     onClick = { AppSettings.setGeniusMeanings(!meaningsOn) },
                 )
             }
+            val spicyTitle = stringResource(R.string.meth_spicy_row)
+            row(spicyTitle, "spicy", "lyrics", "animation", "glow", "canvas", "karaoke") {
+                SettingsRow(
+                    icon = SfIcons.Font,
+                    title = spicyTitle,
+                    subtitle = stringResource(R.string.meth_spicy_row_sub),
+                    trailing = { Chevron() },
+                    onClick = { spicySettings = true },
+                )
+            }
         }
 
         if (sourcesExtension != null && shows(SettingsCategory.SERVICES)) SearchableSettingsGroup(search, category = SettingsCategory.SERVICES, header = stringResource(R.string.meth_set_g_who)) {
@@ -2430,6 +2441,10 @@ fun SettingsScreen(
                 }
             },
         )
+    }
+
+    if (spicySettings) {
+        com.meth.music.ui.components.SpicySettingsDialog(onClose = { spicySettings = false })
     }
 
     if (showListenBrainzTokenDialog) {
