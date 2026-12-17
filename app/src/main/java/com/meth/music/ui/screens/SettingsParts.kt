@@ -259,117 +259,21 @@ internal fun MeterSlider(
     enabled: Boolean = true,
     onFinished: () -> Unit = {},
 ) {
-    val haptics = LocalHapticFeedback.current
-    val latestChange = rememberUpdatedState(onChange)
-    val latestFinished = rememberUpdatedState(onFinished)
-    val latestValue = rememberUpdatedState(fraction)
-    // Where the finger is (null when it is not down): the cap follows it, not the snapped value.
-    var finger by remember { mutableStateOf<Float?>(null) }
-    val settled by animateFloatAsState(
-        fraction.coerceIn(0f, 1f),
-        spring(dampingRatio = 0.62f, stiffness = 520f),
-        label = "meter",
+    val steps = (stops - 2).coerceAtLeast(0)
+    val value = fraction.coerceIn(0f, 1f)
+    androidx.compose.material3.Slider(
+        value = value,
+        onValueChange = { raw ->
+            val snapped = if (stops >= 2) ((raw * (stops - 1)).roundToInt() / (stops - 1f)) else raw
+            onChange(snapped.coerceIn(0f, 1f))
+        },
+        onValueChangeFinished = onFinished,
+        enabled = enabled,
+        steps = steps,
+        modifier = modifier,
     )
-    val lit = MaterialTheme.colorScheme.onBackground
-    val idle = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.13f)
-    val pressed by remember { derivedStateOf { finger != null } }
-    val capHeight by animateDpAsState(if (pressed) 40.dp else 34.dp, spring(dampingRatio = 0.55f, stiffness = 700f), label = "cap")
-    fun snap(f: Float): Float = if (stops >= 2) ((f * (stops - 1)).roundToInt() / (stops - 1f)) else f
-    Box(
-        modifier
-            .fillMaxWidth()
-            .height(48.dp)
-            .alpha(if (enabled) 1f else 0.4f)
-            .semantics {
-                progressBarRangeInfo = ProgressBarRangeInfo(
-                    fraction.coerceIn(0f, 1f), 0f..1f, (stops - 2).coerceAtLeast(0),
-                )
-                if (!enabled) disabled()
-                else setProgress { target ->
-                    val next = snap(target.coerceIn(0f, 1f))
-                    if (abs(next - latestValue.value) > 0.0001f) {
-                        latestChange.value(next)
-                        latestFinished.value()
-                        true
-                    } else {
-                        false
-                    }
-                }
-            }
-            .then(
-                if (!enabled) Modifier else Modifier.pointerInput(stops) {
-                    fun at(x: Float): Float {
-                        val pad = 14.dp.toPx()
-                        return ((x - pad) / (size.width - 2 * pad).coerceAtLeast(1f)).coerceIn(0f, 1f)
-                    }
-                    awaitEachGesture {
-                        val down = awaitFirstDown()
-                        var lastSent = latestValue.value
-                        fun move(fraction: Float) {
-                            finger = fraction
-                            val snapped = snap(fraction)
-                            if (abs(snapped - lastSent) <= 0.0001f) return
-                            lastSent = snapped
-                            if (stops >= 2) haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                            latestChange.value(snapped)
-                        }
-                        try {
-                            move(at(down.position.x))
-                            while (true) {
-                                val event = awaitPointerEvent()
-                                val change = event.changes.firstOrNull { it.id == down.id } ?: break
-                                if (!change.pressed) break
-                                if (change.positionChange() != Offset.Zero) {
-                                    change.consume()
-                                    move(at(change.position.x))
-                                }
-                            }
-                            latestFinished.value()
-                        } finally {
-                            finger = null
-                        }
-                    }
-                },
-            ),
-        contentAlignment = Alignment.CenterStart,
-    ) {
-        Canvas(Modifier.fillMaxWidth().height(48.dp)) {
-            val pad = 14.dp.toPx()
-            val width = size.width - 2 * pad
-            val bars = BAR_COUNT
-            val gap = width / bars
-            val barWidth = gap * 0.55f
-            val capX = pad + width * (finger ?: settled)
-            val maxH = size.height * 0.62f
-            for (i in 0 until bars) {
-                val x = pad + gap * (i + 0.5f)
-                // Rising from a third to full height: the level reads at a glance.
-                val h = maxH * (0.3f + 0.7f * (i + 0.5f) / bars)
-                val on = x <= capX
-                drawRoundRect(
-                    color = if (on) lit.copy(alpha = 0.35f + 0.65f * ((i + 0.5f) / bars)) else idle,
-                    topLeft = Offset(x - barWidth / 2, size.height / 2 + maxH / 2 - h),
-                    size = androidx.compose.ui.geometry.Size(barWidth, h),
-                    cornerRadius = androidx.compose.ui.geometry.CornerRadius(barWidth / 2),
-                )
-            }
-            // A tick under each level, so the steps can be seen before touching.
-            if (stops >= 2) for (k in 0 until stops) {
-                val x = pad + width * k / (stops - 1f)
-                drawCircle(if (x <= capX) lit else idle.copy(alpha = 0.5f), radius = 2.dp.toPx(), center = Offset(x, size.height / 2 + maxH / 2 + 6.dp.toPx()))
-            }
-            // The fader cap: a white capsule with a line across it, and a soft shadow.
-            val capW = 14.dp.toPx()
-            val capH = capHeight.toPx()
-            val top = size.height / 2 - capH / 2 - 2.dp.toPx()
-            drawRoundRect(Color.Black.copy(alpha = 0.25f), Offset(capX - capW / 2, top + 2.dp.toPx()), androidx.compose.ui.geometry.Size(capW, capH), androidx.compose.ui.geometry.CornerRadius(capW / 2))
-            drawRoundRect(Color.White, Offset(capX - capW / 2, top), androidx.compose.ui.geometry.Size(capW, capH), androidx.compose.ui.geometry.CornerRadius(capW / 2))
-            drawLine(Color.Black.copy(alpha = 0.35f), Offset(capX - capW * 0.28f, top + capH / 2), Offset(capX + capW * 0.28f, top + capH / 2), strokeWidth = 2.dp.toPx())
-        }
-    }
 }
 
-private const val BAR_COUNT = 28
 
 /** A setting picked on a [StepSlider]: its name and the picked level's name above the dots. */
 @Composable
