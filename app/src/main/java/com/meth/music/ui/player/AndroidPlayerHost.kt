@@ -9,6 +9,7 @@ import android.provider.Settings
 import android.widget.Toast
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.State
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
@@ -308,8 +309,7 @@ class AndroidPlayerHost(context: Context) : PlayerHost {
         return true
     }
 
-    @Composable
-    override fun rememberSpicyLyricsOn(): Boolean = com.meth.music.ui.lyrics.SpicyLinePref.on
+    override val spicyLyricsOn: State<Boolean> get() = com.meth.music.ui.lyrics.SpicyLinePref.onState
 
     override fun setSpicyLyricsOn(on: Boolean) = com.meth.music.ui.lyrics.SpicyLinePref.set(app, on)
 

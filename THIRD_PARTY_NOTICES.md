@@ -115,8 +115,3 @@ their respective owners.
 - https://github.com/iamjosephmj/flinger
 - License: MIT
 - Scroll fling physics for Jetpack Compose, used for list and page scrolling on Android.
-
-## Simple Icons
-- https://simpleicons.org
-- License: CC0 1.0
-- YouTube Music and Spotify brand marks from the Simple Icons set.

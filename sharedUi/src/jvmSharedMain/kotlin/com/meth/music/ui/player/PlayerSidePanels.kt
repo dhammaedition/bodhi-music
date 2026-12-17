@@ -69,7 +69,7 @@ fun LyricsSidePanel(
     val haze = remember { HazeState() }
     var showLyricsProviders by remember { mutableStateOf(false) }
     var spicySettingsOpen by remember { mutableStateOf(false) }
-    val spicyOn = PlayerPlatform.host.rememberSpicyLyricsOn()
+    val spicyOn by PlayerPlatform.host.spicyLyricsOn
 
     Box(modifier) {
         Box(Modifier.fillMaxSize().hazeSource(haze)) {
@@ -98,14 +98,16 @@ fun LyricsSidePanel(
                         onClick = lyricsTranslation.toggleTranslation,
                     )
                 },
-                spicyToggle = {
-                    SpicyToggleButton(
-                        on = spicyOn,
-                        enabled = !lyrics.isNullOrEmpty(),
-                        onClick = { PlayerPlatform.host.setSpicyLyricsOn(!spicyOn) },
-                        onLongClick = { spicySettingsOpen = true },
-                    )
-                },
+                spicyToggle = if (spicyOn) {
+                    {
+                        SpicyToggleButton(
+                            on = spicyOn,
+                            enabled = !lyrics.isNullOrEmpty(),
+                            onClick = { PlayerPlatform.host.setSpicyLyricsOn(true) },
+                            onLongClick = { spicySettingsOpen = true },
+                        )
+                    }
+                } else null,
             ) { panelModifier ->
                 LyricsTranslationMotion(
                     trigger = lyricsTranslation.transition,

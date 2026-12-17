@@ -1,6 +1,7 @@
 package com.meth.music.ui.player
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.State
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.ImageBitmap
@@ -213,9 +214,8 @@ interface PlayerHost {
         modifier: Modifier = Modifier,
     ): Boolean = false
 
-    /** Meth: whether the Spicy canvas renderer is on; read in composition so a toggle recomposes. */
-    @Composable
-    fun rememberSpicyLyricsOn(): Boolean = false
+    /** Meth: whether the Spicy canvas renderer is on; read `.value` in the caller's scope. */
+    val spicyLyricsOn: State<Boolean> get() = NoSpicyLyrics
 
     /** Meth: turns the Spicy canvas renderer on or off. */
     fun setSpicyLyricsOn(on: Boolean) = Unit
@@ -598,3 +598,7 @@ internal fun AudioPipelineDialog(hazeState: HazeState, isPlaying: Boolean, onDis
 
 private val FullVoice: StateFlow<Float> = kotlinx.coroutines.flow.MutableStateFlow(1f)
 private val NoSingMic: StateFlow<Boolean> = kotlinx.coroutines.flow.MutableStateFlow(false)
+
+private val NoSpicyLyrics = object : State<Boolean> {
+    override val value: Boolean = false
+}

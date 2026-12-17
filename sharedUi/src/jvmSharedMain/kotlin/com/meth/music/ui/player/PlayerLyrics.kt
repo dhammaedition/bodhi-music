@@ -1950,7 +1950,8 @@ internal fun LyricsPanel(
     modifier: Modifier = Modifier,
 ) {
     // Empty lyrics keep the classic skeleton and "no lyrics" states below.
-    val spicy = lines.isNotEmpty() && PlayerPlatform.host.SpicyLyrics(
+    val spicyOn by PlayerPlatform.host.spicyLyricsOn
+    val spicy = lines.isNotEmpty() && spicyOn && PlayerPlatform.host.SpicyLyrics(
         lines = lines,
         subLines = subLines,
         positionMs = {

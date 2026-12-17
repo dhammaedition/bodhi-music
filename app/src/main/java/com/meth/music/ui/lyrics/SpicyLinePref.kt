@@ -2,6 +2,7 @@ package com.meth.music.ui.lyrics
 
 import android.content.Context
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.State
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 
@@ -13,17 +14,20 @@ import androidx.compose.runtime.setValue
 object SpicyLinePref {
     private const val KEY = "spicy_lyrics"
 
-    private var state = mutableStateOf(false)
+    private var state = mutableStateOf(true)
 
     /** Whether the canvas renderer is on. Read in a composable: it recomposes when it changes. */
     val on: Boolean by state
+
+    /** The same state, for callers that read it in their own composition scope. */
+    val onState: State<Boolean> get() = state
 
     /** Called once at start with the app context; the stored value wins. */
     fun init(context: Context) {
         // Set through the same state object, never a new one: a composable that read [on] is
         // subscribed to this instance, and replacing it would leave that reader stale (the switch
         // looked dead until something else recomposed).
-        state.value = context.getSharedPreferences("settings_prefs", Context.MODE_PRIVATE).getBoolean(KEY, false)
+        state.value = context.getSharedPreferences("settings_prefs", Context.MODE_PRIVATE).getBoolean(KEY, true)
     }
 
     fun set(context: Context, on: Boolean) {

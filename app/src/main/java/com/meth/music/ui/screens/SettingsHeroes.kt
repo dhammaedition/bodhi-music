@@ -10,6 +10,7 @@ import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -81,24 +82,40 @@ internal val SettingsCategory.lead: Int
         SettingsCategory.NAV_BAR -> R.string.meth_navbar_lead
     }
 
-/** YouTube Music's mark (Simple Icons, CC0). */
+/** YouTube Music's mark: a red disc, a ring and the play triangle. */
 @Composable
 internal fun YouTubeMusicMark(size: Dp = 22.dp) {
-    Image(
-        painter = painterResource(R.drawable.ic_youtube_music),
-        contentDescription = null,
-        modifier = Modifier.size(size),
-    )
+    Canvas(Modifier.size(size)) {
+        val r = this.size.minDimension / 2
+        drawCircle(Color(0xFFFF0000))
+        drawCircle(Color.White, radius = r * 0.6f, style = Stroke(width = r * 0.1f))
+        val p = Path().apply {
+            moveTo(center.x - r * 0.2f, center.y - r * 0.3f)
+            lineTo(center.x + r * 0.32f, center.y)
+            lineTo(center.x - r * 0.2f, center.y + r * 0.3f)
+            close()
+        }
+        drawPath(p, Color.White)
+    }
 }
 
-/** Spotify's mark (Simple Icons, CC0). */
+/** Spotify's mark: a green disc with three arcs. */
 @Composable
 internal fun SpotifyMark(size: Dp = 22.dp) {
-    Image(
-        painter = painterResource(R.drawable.ic_spotify),
-        contentDescription = null,
-        modifier = Modifier.size(size),
-    )
+    Canvas(Modifier.size(size)) {
+        val r = this.size.minDimension / 2
+        drawCircle(Color(0xFF1ED760))
+        val ink = Color(0xFF121212)
+        listOf(Triple(-0.28f, 1.0f, 0.13f), Triple(0.02f, 0.82f, 0.11f), Triple(0.3f, 0.64f, 0.09f)).forEach { (dy, wide, stroke) ->
+            val w = r * wide * 1.3f
+            val y = center.y + r * dy
+            val p = Path().apply {
+                moveTo(center.x - w / 2, y)
+                quadraticTo(center.x, y - r * 0.28f, center.x + w / 2, y + r * 0.06f)
+            }
+            drawPath(p, ink, style = Stroke(width = r * stroke * 1.6f, cap = StrokeCap.Round))
+        }
+    }
 }
 
 /** Both marks, overlapped, for "Both". */

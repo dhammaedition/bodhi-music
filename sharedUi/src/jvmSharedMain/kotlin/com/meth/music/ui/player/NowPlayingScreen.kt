@@ -1209,7 +1209,7 @@ fun NowPlayingScreen(
         mutableStateOf(restoredPlayerScreen == LastPlayerScreen.LYRICS)
     }
     var spicySettingsOpen by remember { mutableStateOf(false) }
-    val spicyOn = PlayerPlatform.host.rememberSpicyLyricsOn()
+    val spicyOn by PlayerPlatform.host.spicyLyricsOn
     var queueControlsOpen by remember { mutableStateOf(true) }
     var queuePaneMounted by remember { mutableStateOf(false) }
     LaunchedEffect(queueSelection.active) {
@@ -2641,14 +2641,16 @@ fun NowPlayingScreen(
                                     onClick = lyricsTranslation.toggleTranslation,
                                 )
                             },
-                            spicyToggle = {
-                                SpicyToggleButton(
-                                    on = spicyOn,
-                                    enabled = !lyrics.isNullOrEmpty(),
-                                    onClick = { PlayerPlatform.host.setSpicyLyricsOn(!spicyOn) },
-                                    onLongClick = { spicySettingsOpen = true },
-                                )
-                            },
+                            spicyToggle = if (spicyOn) {
+                                {
+                                    SpicyToggleButton(
+                                        on = spicyOn,
+                                        enabled = !lyrics.isNullOrEmpty(),
+                                        onClick = { PlayerPlatform.host.setSpicyLyricsOn(true) },
+                                        onLongClick = { spicySettingsOpen = true },
+                                    )
+                                }
+                            } else null,
                             singButton = { SingLyricsButton(enabled = !lyrics.isNullOrEmpty()) },
                         ) { panelModifier ->
                             LyricsTranslationMotion(
@@ -4461,13 +4463,15 @@ fun NowPlayingScreen(
                                             enabled = translateShown && !lyrics.isNullOrEmpty(),
                                             onClick = lyricsTranslation.toggleRomanization,
                                         )
-                                        Spacer(Modifier.width(10.dp))
-                                        SpicyToggleButton(
-                                            on = spicyOn,
-                                            enabled = translateShown,
-                                            onClick = { PlayerPlatform.host.setSpicyLyricsOn(!spicyOn) },
-                                            onLongClick = { spicySettingsOpen = true },
-                                        )
+                                        if (spicyOn) {
+                                            Spacer(Modifier.width(10.dp))
+                                            SpicyToggleButton(
+                                                on = spicyOn,
+                                                enabled = translateShown,
+                                                onClick = { PlayerPlatform.host.setSpicyLyricsOn(true) },
+                                                onLongClick = { spicySettingsOpen = true },
+                                            )
+                                        }
                                     }
                                 }
                                 // METH: Sing, between the two, as Apple Music has its mic.
