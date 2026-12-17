@@ -146,24 +146,12 @@ private fun synthesized(text: String, fromMs: Long, toMs: Long): List<Word> {
  * the renderer (never Compose state), which is what keeps it smooth — the reference's own rule.
  */
 @Composable
-fun SpicyLyricsCanvas(
-    lines: List<LyricLine>,
-    subLines: List<LyricLine>? = null,
-    positionMs: () -> Long,
-    isPlaying: Boolean,
-    onSeek: (Long) -> Unit,
+fun SpicyLyricsBackground(
     coverUrl: String? = null,
-    modifier: Modifier = Modifier,
-    fontSizeScale: Float = 1f,
+    isPlaying: Boolean,
     visible: () -> Boolean = { true },
-    config: RenderConfig = RenderConfig.FULL,
+    modifier: Modifier = Modifier,
 ) {
-    val spicyLines = remember(lines, subLines) { lines.toSpicyLines(subLines) }
-    LaunchedEffect(lines.size, coverUrl, SpicyLook.background) {
-        com.meth.music.data.TrackLog.i("Spicy", "canvas composed lines=${spicyLines.size} background=${SpicyLook.background}")
-        println("SpicyDbg canvas composed lines=${spicyLines.size} background=${SpicyLook.background}")
-    }
-    // The reference's Kawarp: the blurred cover drifting behind the words (a setting).
     val context = LocalContext.current
     val background = SpicyLook.background
     val cover by produceState<Bitmap?>(null, coverUrl, background) {
@@ -179,11 +167,51 @@ fun SpicyLyricsCanvas(
             }
         } else null
     }
+    if (background && cover != null) {
+        DynamicBackgroundView(cover, modifier.fillMaxSize(), animate = isPlaying && visible())
+    }
+}
+
+@Composable
+fun SpicyLyricsCanvas(
+    lines: List<LyricLine>,
+    subLines: List<LyricLine>? = null,
+    positionMs: () -> Long,
+    isPlaying: Boolean,
+    onSeek: (Long) -> Unit,
+    coverUrl: String? = null,
+    modifier: Modifier = Modifier,
+    fontSizeScale: Float = 1f,
+    visible: () -> Boolean = { true },
+    config: RenderConfig = RenderConfig.FULL,
+    showBackground: Boolean = true,
+) {
+    val spicyLines = remember(lines, subLines) { lines.toSpicyLines(subLines) }
+    LaunchedEffect(lines.size, coverUrl, SpicyLook.background) {
+        com.meth.music.data.TrackLog.i("Spicy", "canvas composed lines=${spicyLines.size} background=${SpicyLook.background}")
+        println("SpicyDbg canvas composed lines=${spicyLines.size} background=${SpicyLook.background}")
+    }
+    // The reference's Kawarp: the blurred cover drifting behind the words (a setting).
+    val context = LocalContext.current
+    val background = SpicyLook.background
+    val cover by produceState<Bitmap?>(null, coverUrl, background, showBackground) {
+        value = if (showBackground && background && !coverUrl.isNullOrBlank()) {
+            withContext(Dispatchers.IO) {
+                runCatching {
+                    val request = ImageRequest.Builder(context)
+                        .data(coverUrl)
+                        .allowHardware(false)
+                        .build()
+                    (SingletonImageLoader.get(context).execute(request) as? SuccessResult)?.image?.toBitmap()
+                }.getOrNull()
+            }
+        } else null
+    }
     // Shared with the "back to the line playing" button: the renderer writes which way the sung
     // line lies while it is out of view, and the button sends the view back to it.
     val viewState = remember { LyricsViewState() }
     Box(modifier.fillMaxSize()) {
-        if (cover != null) DynamicBackgroundView(cover, Modifier.matchParentSize(), animate = isPlaying && visible())
+        if (showBackground && cover != null) DynamicBackgroundView(cover, Modifier.matchParentSize(), animate = isPlaying && visible())
         LyricsView(
             lines = spicyLines,
             documentId = "",

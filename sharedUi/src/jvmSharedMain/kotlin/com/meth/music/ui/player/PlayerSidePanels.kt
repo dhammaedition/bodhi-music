@@ -104,7 +104,7 @@ fun LyricsSidePanel(
                         SpicyToggleButton(
                             on = spicyView,
                             enabled = !lyrics.isNullOrEmpty(),
-                            onClick = { PlayerPlatform.host.setSpicyLyricsView(!spicyView) },
+                            onClick = { PlayerPlatform.host.toggleSpicyLyricsView() },
                             onLongClick = { spicySettingsOpen = true },
                         )
                     }

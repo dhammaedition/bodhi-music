@@ -212,7 +212,17 @@ interface PlayerHost {
         coverUrl: String?,
         onSeek: (Long) -> Unit,
         modifier: Modifier = Modifier,
+        showBackground: Boolean = true,
     ): Boolean
+
+    /** The fullscreen drifting cover behind the Spicy lyrics, kept outside the lyric panel's gutters. */
+    @Composable
+    fun SpicyLyricsBackground(
+        coverUrl: String?,
+        isPlaying: Boolean,
+        visible: Boolean,
+        modifier: Modifier = Modifier,
+    ) = Unit
 
     /** Meth: whether the Spicy canvas renderer is on; read `.value` in the caller's scope. */
     val spicyLyricsOn: State<Boolean>
@@ -225,6 +235,9 @@ interface PlayerHost {
 
     /** Meth: switches the player's lyric page between the Spicy canvas and the classic panel. */
     fun setSpicyLyricsView(on: Boolean)
+
+    /** Meth: flips the Spicy view from the current state, so rapid taps cannot cancel each other. */
+    fun toggleSpicyLyricsView() = Unit
 
     /** Meth: the Spicy renderer's settings sheet, opened from the lyrics controls. */
     @Composable

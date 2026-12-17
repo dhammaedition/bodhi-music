@@ -1504,6 +1504,7 @@ fun NowPlayingScreen(
     val collapsePastHalf by remember { derivedStateOf { p() >= 0.5f } }
     val collapseAlmostDone by remember { derivedStateOf { p() >= 0.999f } }
     val collapseDone by remember { derivedStateOf { p() >= 1f } }
+    val spicyPanelVisible = spicyOn && spicyView && lyricsOpen && collapseDone && !lyrics.isNullOrEmpty()
     val queueShowing by remember { derivedStateOf { queueSlide.floatValue > 0.01f } }
 
     // Whether the sleeve has finished getting out of the way, and how far the
@@ -2647,7 +2648,7 @@ fun NowPlayingScreen(
                                     SpicyToggleButton(
                                         on = spicyView,
                                         enabled = !lyrics.isNullOrEmpty(),
-                                        onClick = { PlayerPlatform.host.setSpicyLyricsView(!spicyView) },
+                                        onClick = { PlayerPlatform.host.toggleSpicyLyricsView() },
                                         onLongClick = { spicySettingsOpen = true },
                                     )
                                 }
@@ -3123,6 +3124,17 @@ fun NowPlayingScreen(
                         Modifier.matchParentSize()
                             .graphicsLayer { alpha = spotifyCanvasDim.value }
                             .background(Color.Black),
+                    )
+                }
+
+                // Spicy's drifting cover runs edge to edge behind the chrome, outside the
+                // lyric panel's gutters. The panel draws only the words over it.
+                if (spicyPanelVisible) {
+                    PlayerPlatform.host.SpicyLyricsBackground(
+                        coverUrl = song.thumbnailUrl,
+                        isPlaying = isPlaying && position.advancing,
+                        visible = true,
+                        modifier = Modifier.fillMaxSize(),
                     )
                 }
 
@@ -4432,6 +4444,7 @@ fun NowPlayingScreen(
                                         onTogglePick = lyricPicker.toggle,
                                         coverUrl = song.thumbnailUrl,
                                         modifier = Modifier.fillMaxSize(),
+                                        showSpicyBackground = false,
                                     )
                                 }
 
@@ -4471,7 +4484,7 @@ fun NowPlayingScreen(
                                             SpicyToggleButton(
                                                 on = spicyView,
                                                 enabled = translateShown,
-                                                onClick = { PlayerPlatform.host.setSpicyLyricsView(!spicyView) },
+                                                onClick = { PlayerPlatform.host.toggleSpicyLyricsView() },
                                                 onLongClick = { spicySettingsOpen = true },
                                             )
                                         }

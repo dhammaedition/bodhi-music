@@ -295,6 +295,7 @@ class AndroidPlayerHost(context: Context) : PlayerHost {
         coverUrl: String?,
         onSeek: (Long) -> Unit,
         modifier: Modifier,
+        showBackground: Boolean,
     ): Boolean {
         val on = com.meth.music.ui.lyrics.SpicyLinePref.on
         val view = com.meth.music.ui.lyrics.SpicyLinePref.viewOn
@@ -321,8 +322,25 @@ class AndroidPlayerHost(context: Context) : PlayerHost {
             coverUrl = coverUrl,
             modifier = modifier.fillMaxSize(),
             visible = { visible },
+            showBackground = showBackground,
         )
         return true
+    }
+
+    @Composable
+    override fun SpicyLyricsBackground(
+        coverUrl: String?,
+        isPlaying: Boolean,
+        visible: Boolean,
+        modifier: Modifier,
+    ) {
+        if (!com.meth.music.ui.lyrics.SpicyLinePref.on || !com.meth.music.ui.lyrics.SpicyLinePref.viewOn) return
+        com.meth.music.ui.spicy.SpicyLyricsBackground(
+            coverUrl = coverUrl,
+            isPlaying = isPlaying,
+            visible = { visible },
+            modifier = modifier,
+        )
     }
 
     override val spicyLyricsOn: State<Boolean> get() = com.meth.music.ui.lyrics.SpicyLinePref.onState
@@ -332,6 +350,9 @@ class AndroidPlayerHost(context: Context) : PlayerHost {
     override val spicyLyricsView: State<Boolean> get() = com.meth.music.ui.lyrics.SpicyLinePref.viewOnState
 
     override fun setSpicyLyricsView(on: Boolean) = com.meth.music.ui.lyrics.SpicyLinePref.setView(app, on)
+
+    override fun toggleSpicyLyricsView() =
+        com.meth.music.ui.lyrics.SpicyLinePref.setView(app, !com.meth.music.ui.lyrics.SpicyLinePref.viewOn)
 
     @Composable
     override fun SpicyLyricsSettings(onClose: () -> Unit) =
