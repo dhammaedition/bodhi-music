@@ -29,6 +29,7 @@ extern "C" {
 
 JNIEXPORT jlong JNICALL
 Java_com_meth_music_playback_loopmix_LoopMixRenderer_nativeCreate(JNIEnv*, jclass, jint sampleRate) {
+  if (sampleRate <= 0) return 0;
   return reinterpret_cast<jlong>(new (std::nothrow) Renderer(sampleRate));
 }
 
@@ -45,25 +46,30 @@ Java_com_meth_music_playback_loopmix_LoopMixRenderer_nativeSetDeck(
     jdouble preroll, jfloat level) {
   Deck* deck = DeckOf(handle, index);
   if (deck == nullptr || left == nullptr || right == nullptr) return;
-  const jsize frames = std::min(env->GetArrayLength(left), env->GetArrayLength(right));
-  deck->left.resize(frames);
-  deck->right.resize(frames);
-  env->GetFloatArrayRegion(left, 0, frames, deck->left.data());
-  env->GetFloatArrayRegion(right, 0, frames, deck->right.data());
-  deck->regionStart = regionStart;
-  deck->loopStart = loopStart;
-  deck->loopEnd = loopEnd;
-  deck->releaseAt = releaseAt;
-  if (knotFrames == nullptr || knotPositions == nullptr) return;
-  const jsize knots = std::min(env->GetArrayLength(knotFrames), env->GetArrayLength(knotPositions));
-  deck->knotTimes.resize(knots);
-  deck->knotPositions.resize(knots);
-  env->GetDoubleArrayRegion(knotFrames, 0, knots, deck->knotTimes.data());
-  env->GetDoubleArrayRegion(knotPositions, 0, knots, deck->knotPositions.data());
-  deck->runOn = runOn;
-  deck->stopAt = stopAt;
-  deck->preroll = preroll;
-  deck->level = level;
+  try {
+    const jsize frames = std::min(env->GetArrayLength(left), env->GetArrayLength(right));
+    deck->left.resize(frames);
+    deck->right.resize(frames);
+    env->GetFloatArrayRegion(left, 0, frames, deck->left.data());
+    env->GetFloatArrayRegion(right, 0, frames, deck->right.data());
+    deck->regionStart = regionStart;
+    deck->loopStart = loopStart;
+    deck->loopEnd = loopEnd;
+    deck->releaseAt = releaseAt;
+    if (knotFrames == nullptr || knotPositions == nullptr) return;
+    const jsize knots = std::min(env->GetArrayLength(knotFrames), env->GetArrayLength(knotPositions));
+    deck->knotTimes.resize(knots);
+    deck->knotPositions.resize(knots);
+    env->GetDoubleArrayRegion(knotFrames, 0, knots, deck->knotTimes.data());
+    env->GetDoubleArrayRegion(knotPositions, 0, knots, deck->knotPositions.data());
+    deck->runOn = runOn;
+    deck->stopAt = stopAt;
+    deck->preroll = preroll;
+    deck->level = level;
+  } catch (...) {
+    // A failed copy leaves the deck unfinished; prepare() reports it instead of aborting.
+    deck->finished = true;
+  }
 }
 
 JNIEXPORT void JNICALL
@@ -74,12 +80,17 @@ Java_com_meth_music_playback_loopmix_LoopMixRenderer_nativeSetEnvelope(
   if (deck == nullptr) return;
   Envelope* envelope = kind == 0 ? &deck->gain : kind == 1 ? &deck->lowDb : kind == 2 ? &deck->highPassHz : nullptr;
   if (envelope == nullptr || times == nullptr || values == nullptr) return;
-  const jsize points = std::min(env->GetArrayLength(times), env->GetArrayLength(values));
-  envelope->times.resize(points);
-  envelope->values.resize(points);
-  env->GetDoubleArrayRegion(times, 0, points, envelope->times.data());
-  env->GetFloatArrayRegion(values, 0, points, envelope->values.data());
-  envelope->exponential = exponential;
+  try {
+    const jsize points = std::min(env->GetArrayLength(times), env->GetArrayLength(values));
+    envelope->times.resize(points);
+    envelope->values.resize(points);
+    env->GetDoubleArrayRegion(times, 0, points, envelope->times.data());
+    env->GetFloatArrayRegion(values, 0, points, envelope->values.data());
+    envelope->exponential = exponential;
+  } catch (...) {
+    envelope->times.clear();
+    envelope->values.clear();
+  }
 }
 
 JNIEXPORT jboolean JNICALL
@@ -88,7 +99,7 @@ Java_com_meth_music_playback_loopmix_LoopMixRenderer_nativePrepare(JNIEnv*, jcla
   try {
     From(handle)->prepare();
     return JNI_TRUE;
-  } catch (const std::bad_alloc&) {
+  } catch (...) {
     return JNI_FALSE;
   }
 }
@@ -109,7 +120,11 @@ Java_com_meth_music_playback_loopmix_LoopMixRenderer_nativeRender(
   // Critical access: no copy of the block, and render() itself never calls back into Java.
   auto* data = static_cast<jfloat*>(env->GetPrimitiveArrayCritical(interleaved, nullptr));
   if (data == nullptr) return;
-  From(handle)->render(frame, data + 2 * offsetFrames, frames);
+  try {
+    From(handle)->render(frame, data + 2 * offsetFrames, frames);
+  } catch (...) {
+    std::fill_n(data + 2 * offsetFrames, 2 * frames, 0.f);
+  }
   env->ReleasePrimitiveArrayCritical(interleaved, data, 0);
 }
 

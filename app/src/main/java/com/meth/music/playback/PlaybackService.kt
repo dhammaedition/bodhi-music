@@ -4134,7 +4134,11 @@ class PlaybackService : MediaLibraryService() {
         if (needed <= 0) return
         if (autoplaySeed == current.videoId) return
         autoplaySeed = current.videoId
+        autoplayLoadJob?.cancel()
         autoplayLoadJob = scope.launch {
+            fun releaseSeed() {
+                if (autoplaySeed == current.videoId) autoplaySeed = null
+            }
             var remaining = needed
             var emptyRefreshesRemaining = MAX_AUTOPLAY_EMPTY_REFRESHES
             // Which song seeds the radio: this one first, then — when its radio
@@ -4144,7 +4148,7 @@ class PlaybackService : MediaLibraryService() {
             repeat(MAX_AUTOPLAY_ATTEMPTS) { attempt ->
                 val activePlayer = player ?: return@launch
                 if (attempt > 0 && !activePlayer.playWhenReady) {
-                    autoplaySeed = null
+                    releaseSeed()
                     return@launch
                 }
                 val activeParty = ListenTogether.state.value
@@ -4202,7 +4206,7 @@ class PlaybackService : MediaLibraryService() {
                             )
                             // Nothing was queued, so these are still unheard and
                             // must not be written off as already suggested.
-                            autoplaySeed = null
+                            releaseSeed()
                             return@launch
                         }
                         if (AppSettings.dontRepeatSuggestions.value) sessionSongHistory += resolved
@@ -4236,11 +4240,11 @@ class PlaybackService : MediaLibraryService() {
                 val at = latestPlayer.currentMediaItemIndex
                 if (at < 0 || at != latestPlayer.mediaItemCount - 1 || attempt == MAX_AUTOPLAY_ATTEMPTS - 1) {
                     // A later track, queue edit, or play action can ask again.
-                    autoplaySeed = null
+                    releaseSeed()
                     return@launch
                 }
                 if (!latestPlayer.playWhenReady) {
-                    autoplaySeed = null
+                    releaseSeed()
                     return@launch
                 }
                 if (emptyRefreshesRemaining-- > 0) {
@@ -5121,6 +5125,7 @@ class PlaybackService : MediaLibraryService() {
         ) {
             if (player.playWhenReady) {
                 val itemIndex = player.currentMediaItemIndex
+                reconnectPlaybackJob?.cancel()
                 reconnectPlaybackJob = scope.launch {
                     AppSettings.meteredConnection.first { it != null }
                     if (this@PlaybackService.player === player && player.playWhenReady &&

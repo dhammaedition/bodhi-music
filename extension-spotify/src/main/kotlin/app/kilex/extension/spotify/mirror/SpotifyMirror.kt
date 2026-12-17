@@ -42,6 +42,8 @@ internal object SpotifyMirror {
     private const val IDLE_MS = 60_000L
     private const val SEEK_SLACK_MS = 3_000L
     private const val RELINK_LOOKUP_MS = 2_000L
+    /** A link this close to expiry is treated as expired before it reaches the player. */
+    private const val LINK_EXPIRY_MARGIN_MS = 2_000L
     private const val RETRY_START_MS = 5 * 60_000L
     /** The name METH shows in Spotify Connect (MirrorPlatform). */
     private const val OWN_DEVICE_NAME = "METH"
@@ -306,7 +308,8 @@ internal object SpotifyMirror {
         player.heard.addAll(listOf(uri, playableUri))
         val ready = player.relayed.value?.takeIf {
             (it.trackUri == uri || it.trackUri == playableUri) && mirrored == uri &&
-                e.now.value?.uri == it.trackUri && it.expiresAtMs > System.currentTimeMillis()
+                e.now.value?.uri == it.trackUri &&
+                it.expiresAtMs > System.currentTimeMillis() + LINK_EXPIRY_MARGIN_MS
         }
         val media = ready ?: try {
             var heardAd = false
@@ -325,7 +328,7 @@ internal object SpotifyMirror {
                         if (!e.awaitLoaded(uri, since, 15_000, playableUri)) break
                         got = player.relayed.value?.takeIf {
                             (it.trackUri == uri || it.trackUri == playableUri) &&
-                                it.expiresAtMs > System.currentTimeMillis()
+                                it.expiresAtMs > System.currentTimeMillis() + LINK_EXPIRY_MARGIN_MS
                         }
                         break
                     }

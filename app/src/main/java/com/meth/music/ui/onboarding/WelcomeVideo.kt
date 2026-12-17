@@ -46,19 +46,27 @@ internal fun rememberWelcomeVideo(@RawRes clip: Int, onFinished: () -> Unit): Ex
     }
     val lifecycle = LocalLifecycleOwner.current.lifecycle
     DisposableEffect(player, lifecycle) {
+        var failed = false
         val listener = object : Player.Listener {
             override fun onPlaybackStateChanged(state: Int) {
                 if (state == Player.STATE_ENDED) finish()
             }
 
-            override fun onPlayerError(error: PlaybackException) = finish()
+            override fun onPlayerError(error: PlaybackException) {
+                failed = true
+                finish()
+            }
         }
         player.addListener(listener)
         player.prepare()
+        // Composed while already resumed (a rotation, or returning to the screen): no ON_RESUME
+        // event will arrive, so start here instead of leaving the poster still forever.
+        if (lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)) player.play()
         val watcher = LifecycleEventObserver { _, event ->
             when (event) {
                 Lifecycle.Event.ON_PAUSE -> player.pause()
-                Lifecycle.Event.ON_RESUME -> if (player.playbackState != Player.STATE_ENDED) player.play()
+                Lifecycle.Event.ON_RESUME ->
+                    if (!failed && player.playerError == null && player.playbackState != Player.STATE_ENDED) player.play()
                 else -> Unit
             }
         }
@@ -87,7 +95,7 @@ internal fun VideoCover(
     DisposableEffect(player) {
         val listener = object : Player.Listener {
             override fun onRenderedFirstFrame() {
-                shown = true
+                if (!shown) shown = true
             }
         }
         player.addListener(listener)

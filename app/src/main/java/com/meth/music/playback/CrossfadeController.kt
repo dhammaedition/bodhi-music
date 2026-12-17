@@ -604,6 +604,8 @@ class CrossfadeController(
     private var easeItemIndex = 0
     private var easeMediaId: String? = null
     private var softSpeedJob: Job? = null
+    private var notchGeneration = 0
+    private var notchBaseLevel: Float? = null
 
     /**
      * True while a transition is armed or running.
@@ -3950,6 +3952,8 @@ class CrossfadeController(
         } else {
             softSpeedJob?.cancel()
             softSpeedJob = null
+            notchGeneration++
+            notchBaseLevel = null
             player.volume = 1f
             player.setPlaybackSpeed(AppSettings.playbackSpeed.value)
         }
@@ -3969,8 +3973,11 @@ class CrossfadeController(
             return
         }
         softSpeedJob?.cancel()
+        val generation = ++notchGeneration
+        // A cancelled notch can leave the player's volume part-way down; the next one restores
+        // from the level the player had before any notch, not from that dip.
+        val level = notchBaseLevel ?: player.volume.also { notchBaseLevel = it }
         softSpeedJob = scope.launch {
-            val level = player.volume
             try {
                 for (step in 1..SPEED_NOTCH_STEPS) {
                     player.volume = level * (1f - step.toFloat() / SPEED_NOTCH_STEPS)
@@ -3983,7 +3990,10 @@ class CrossfadeController(
                     delay(SPEED_NOTCH_STEP_MS)
                 }
             } finally {
-                if (player === active() && phase == Phase.IDLE) player.volume = level
+                if (generation == notchGeneration) {
+                    notchBaseLevel = null
+                    if (player === active() && phase == Phase.IDLE) player.volume = level
+                }
             }
         }
     }
