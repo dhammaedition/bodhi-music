@@ -392,6 +392,25 @@ class SpotifyExtension : ExtensionService {
 
     override suspend fun listenStatus(): String? = app.kilex.extension.spotify.mirror.SpotifyMirror.status
 
+    /** METH: the account's real Spotify "Recently played" tracks, newest first. */
+    override suspend fun history(): List<ExtSong>? {
+        if (!SpotifyToken.hasCookie()) return null
+        val page = runCatching { SpotifyGql.recents.recentEntries(0, HISTORY_LIMIT) }.getOrNull() ?: return null
+        return page.items.mapNotNull { entry ->
+            val item = entry.item
+            if (item.kind != app.myspoti.api.MediaKind.TRACK) return@mapNotNull null
+            val id = item.uri.removePrefix(SpotifyRows.TRACK_PREFIX)
+            if (id == item.uri) return@mapNotNull null
+            ExtSong(
+                id = id,
+                title = item.title,
+                artist = item.subtitle.orEmpty(),
+                durationMs = item.durationMs.toInt(),
+                imageUrl = item.images.best(HISTORY_IMAGE_PX)?.url,
+            )
+        }.distinctBy { it.id }
+    }
+
     // METH: Spotify-only songs heard in METH, through the same hidden "METH" device (SpotifyMirror).
     override suspend fun drmAudio(songId: String): com.meth.music.extension.ExtAudio? {
         if (!SpotifyToken.hasCookie()) return null
@@ -443,6 +462,8 @@ class SpotifyExtension : ExtensionService {
         private const val SUGGEST_LIMIT = 8
         private const val SUGGEST_SKIP_MAX = 200
         private const val SEARCH_PREVIEW = 10
+        private const val HISTORY_LIMIT = 50
+        private const val HISTORY_IMAGE_PX = 300
         private const val CARD_PX = 300
         /** Browse categories that aren't music. */
         private val NOT_MUSIC = listOf("podcast", "audiobook", "episode", "show", "comedy", "documentar", "book")

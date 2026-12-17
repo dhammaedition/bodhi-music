@@ -101,6 +101,7 @@ import com.meth.music.data.model.ServiceProfileInfo
 import com.meth.music.ui.screens.SERVICE_LIKED_PREFIX
 import com.meth.music.data.model.UiState
 import com.meth.music.data.model.UserPlaylist
+import com.meth.music.data.model.EntityType
 import com.meth.music.data.model.SearchHistoryEntity
 import com.meth.music.data.settings.SearchHistory
 import com.meth.music.download.Downloads
@@ -4105,20 +4106,38 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
      * history on.
      */
     fun loadHistory() {
-        if (!_signedIn.value) {
-            _history.value = UiState.Error(text(R.string.history_sign_in_required))
-            return
-        }
         val identity = listenerKey()
         _history.value = UiState.Loading
         viewModelScope.launch {
-            val next = YtMusicRepository.history().fold(
-                onSuccess = { songs ->
-                    if (songs.isEmpty()) UiState.Error(text(R.string.history_empty))
-                    else UiState.Success(songs)
-                },
-                onFailure = { UiState.Error(it.friendly()) },
-            )
+            // METH: prefer a connected service extension's own account history (Spotify).
+            val extensionHistory = runCatching { ExtensionCalls.history() }.getOrNull()
+            val next = if (extensionHistory != null) {
+                val songs = extensionHistory.second.map { song ->
+                    Song(
+                        videoId = SPOTIFY_MISSING_PREFIX + song.id,
+                        title = song.title,
+                        artist = song.artist,
+                        thumbnailUrl = song.imageUrl,
+                        durationText = song.durationMs.takeIf { it > 0 }?.let { ms ->
+                            "%d:%02d".format(ms / 60000, ms / 1000 % 60)
+                        },
+                        albumName = song.album,
+                        externalId = song.id,
+                        origin = Provider.EXTENSION,
+                    )
+                }
+                if (songs.isEmpty()) UiState.Error(text(R.string.history_empty)) else UiState.Success(songs)
+            } else if (!_signedIn.value) {
+                UiState.Error(text(R.string.history_sign_in_required))
+            } else {
+                YtMusicRepository.history().fold(
+                    onSuccess = { songs ->
+                        if (songs.isEmpty()) UiState.Error(text(R.string.history_empty))
+                        else UiState.Success(songs)
+                    },
+                    onFailure = { UiState.Error(it.friendly()) },
+                )
+            }
             if (identity == listenerKey()) _history.value = next
         }
     }
@@ -4169,6 +4188,9 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         searchSubmitted = true
         _suggestions.value = emptyList()
         _typeaheadResults.value = emptyList()
+        if (_searchSource.value != SearchSource.LIBRARY && _searchSource.value != SearchSource.ADDONS) {
+            recordSearchQuery(term)
+        }
         if (_searchSource.value == SearchSource.EXTENSION) {
             runExtensionSearch(term)
             return
@@ -4283,11 +4305,27 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
             runAddonSearch(q)
             return
         }
+        recordSearchQuery(q)
         if (_searchSource.value == SearchSource.EXTENSION) {
             runExtensionSearch(q)
             return
         }
         runSearch(refresh = true)
+    }
+
+    /** Saves a submitted query as a recent search; tapping it runs the search again. */
+    private fun recordSearchQuery(query: String) {
+        val term = query.trim()
+        if (term.isEmpty()) return
+        SearchHistory.record(
+            SearchHistoryEntity(
+                id = "q:" + term.lowercase(Locale.ROOT),
+                title = term,
+                subtitle = text(R.string.search),
+                artworkUrl = null,
+                entityType = EntityType.TRACK,
+            ),
+        )
     }
 
     /**

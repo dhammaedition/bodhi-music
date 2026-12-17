@@ -3837,6 +3837,13 @@ private fun MethApp(
                                     val tapped = songs.getOrNull(index)
                                     // Kilex: a Spotify song plays as its YouTube Music match.
                                     if (searchingExtension && tapped != null) {
+                                        viewModel.recordEntity(SearchHistoryEntity(
+                                            id = tapped.videoId,
+                                            title = tapped.title,
+                                            subtitle = tapped.artist.ifEmpty { "" },
+                                            artworkUrl = tapped.thumbnailUrl,
+                                            entityType = EntityType.TRACK,
+                                        ))
                                         scope.launch {
                                             val match = viewModel.playableExtensionSong(
                                                 ShelfItem(tapped.title, tapped.artist, tapped.thumbnailUrl, null, tapped.videoId, provider = com.meth.music.data.model.Provider.EXTENSION),
@@ -3864,6 +3871,13 @@ private fun MethApp(
                                     // METH: a Spotify top result plays as its YouTube Music match,
                                     // like the rows under it (its own id can't be streamed).
                                     if (com.meth.music.extension.ExtRef.parse(song.videoId) != null) {
+                                        viewModel.recordEntity(SearchHistoryEntity(
+                                            id = song.videoId,
+                                            title = song.title,
+                                            subtitle = song.artist.ifEmpty { "" },
+                                            artworkUrl = song.thumbnailUrl,
+                                            entityType = EntityType.TRACK,
+                                        ))
                                         scope.launch {
                                             val match = viewModel.playableExtensionSong(
                                                 ShelfItem(song.title, song.artist, song.thumbnailUrl, null, song.videoId, provider = com.meth.music.data.model.Provider.EXTENSION),
@@ -3944,7 +3958,23 @@ private fun MethApp(
                                     // Tap a history entity: navigate to it or play it directly.
                                     // Do NOT recordEntity here — tapping an existing history item
                                     // must not update its timestamp and push it to the top.
-                                    when (entity.entityType) {
+                                    if (entity.entityType == EntityType.TRACK && entity.id.startsWith("q:")) {
+                                        viewModel.onQueryChange(entity.title)
+                                        viewModel.submitSearch()
+                                    } else if (entity.entityType == EntityType.TRACK &&
+                                        com.meth.music.extension.ExtRef.parse(entity.id) != null
+                                    ) {
+                                        scope.launch {
+                                            val match = viewModel.playableExtensionSong(
+                                                ShelfItem(entity.title, entity.subtitle, entity.artworkUrl, null, entity.id, provider = com.meth.music.data.model.Provider.EXTENSION),
+                                            )
+                                            if (match != null) {
+                                                playRadio(match, QueueSource(entity.title, PlaybackSourceType.SEARCH))
+                                            } else {
+                                                showQueueNotice(kilexSongFallback(context, entity.id))
+                                            }
+                                        }
+                                    } else when (entity.entityType) {
                                         EntityType.TRACK -> {
                                             // Play the track by its video id
                                             playRadio(
@@ -6030,6 +6060,7 @@ private fun MethApp(
                 onOpenHistory = {
                     showAccountSelector = false
                     navigator.push(AppRoute.History)
+                    viewModel.loadHistory()
                 },
                 onCustomiseHome = {
                     showAccountSelector = false

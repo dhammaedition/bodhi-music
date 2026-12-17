@@ -170,6 +170,18 @@ object ExtensionCalls {
     suspend fun listenStatus(extension: InstalledExtension): String? =
         call(extension, SONG_TIMEOUT_MS) { it.service.listenStatus() }
 
+    /** METH: the first connected extension that exposes its account history, with its newest tracks. */
+    suspend fun history(): Pair<InstalledExtension, List<ExtSong>>? {
+        val extensions = ExtensionHost.serving(ExtensionFeature.LIBRARY).ifEmpty {
+            ExtensionHost.extensions.value.filter { it.connected }
+        }
+        for (extension in extensions) {
+            val songs = call(extension, LIBRARY_TIMEOUT_MS) { it.service.history() } ?: continue
+            return extension to songs
+        }
+        return null
+    }
+
     /**
      * METH: the service's locked audio of [songId] to play now ([ExtensionService.drmAudio]).
      * On a Free account Spotify may play an ad first (heard in full), so this may take as long.

@@ -12,6 +12,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.launch
 
 /**
@@ -34,17 +35,21 @@ object ListenMirror {
     val current = MutableStateFlow<String?>(null)
 
     init {
+        // Replay the current song whenever the extension loads, reconnects or updates:
+        // a state emitted before the extension was serving was previously dropped for good.
         scope.launch {
-            wanted.collect { state ->
-                val extension = ExtensionHost.serving(ExtensionFeature.LISTENS).firstOrNull() ?: return@collect
-                ExtensionCalls.listen(extension, state)
-                // METH: the Sent list: a song is listed once, the first time it is sent playing.
-                val ctx = context
-                if (state != null && state.playing && ctx != null && state.key != lastListed) {
-                    lastListed = state.key
-                    SentListens.add(ctx, state.title, state.artist)
+            combine(wanted, ExtensionHost.extensions) { state, extensions -> state to extensions }
+                .collect { (state, extensions) ->
+                    val extension = extensions.firstOrNull { it.connected && it.has(ExtensionFeature.LISTENS) }
+                        ?: return@collect
+                    ExtensionCalls.listen(extension, state)
+                    // METH: the Sent list: a song is listed once, the first time it is sent playing.
+                    val ctx = context
+                    if (state != null && state.playing && ctx != null && state.key != lastListed) {
+                        lastListed = state.key
+                        SentListens.add(ctx, state.title, state.artist)
+                    }
                 }
-            }
         }
     }
 

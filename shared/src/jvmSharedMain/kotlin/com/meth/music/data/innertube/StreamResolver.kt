@@ -762,23 +762,52 @@ object StreamResolver {
         if (!premiumAudio() || premiumResting || UploadedTracks.contains(videoId)) {
             return innerTubeXStreamAllowingUploads(videoId, premium = premiumAudio() && !premiumResting)
         }
-        val premium = innerTubeXStreamAllowingUploads(videoId, premium = true)
-        if (premium != null) {
-            premiumMisses = 0
-            TrackLog.d(TAG, "resolved $videoId with the Premium audio route")
-            return premium
+        return kotlinx.coroutines.coroutineScope {
+            val premium = async { innerTubeXStreamAllowingUploads(videoId, premium = true) }
+            val plain = async { innerTubeXStreamAllowingUploads(videoId, premium = false) }
+            // Give Premium a bounded head start, then play the fast ordinary route rather than
+            // buffering for as long as a slow Premium extraction takes. Whatever the ordinary
+            // route produced is kept when Premium fails so a stubborn account never stalls.
+            val early = kotlinx.coroutines.withTimeoutOrNull(PREMIUM_HEAD_START_MS) { premium.await() }
+            if (early != null) {
+                plain.cancel()
+                premiumMisses = 0
+                TrackLog.d(TAG, "resolved $videoId with the Premium audio route")
+                return@coroutineScope early
+            }
+            val fast = plain.await()
+            if (fast != null) {
+                premium.cancel()
+                if (++premiumMisses >= PREMIUM_MISSES_MAX) {
+                    premiumRestUntil = MonotonicClock.nowMs() + PREMIUM_REST_MS
+                    premiumMisses = 0
+                    TrackLog.w(TAG, "Premium audio kept losing to the ordinary ask; resting it for a while")
+                }
+                TrackLog.w(TAG, "Premium audio was slow for $videoId; played the ordinary route")
+                return@coroutineScope fast
+            }
+            // The ordinary route found nothing either: wait a little longer for Premium before
+            // giving up to extraction.
+            val late = kotlinx.coroutines.withTimeoutOrNull(PREMIUM_FALLBACK_WAIT_MS) { premium.await() }
+            if (late != null) {
+                premiumMisses = 0
+                TrackLog.d(TAG, "resolved $videoId with the Premium audio route after a slow ordinary ask")
+                return@coroutineScope late
+            }
+            premium.cancel()
+            if (++premiumMisses >= PREMIUM_MISSES_MAX) {
+                premiumRestUntil = MonotonicClock.nowMs() + PREMIUM_REST_MS
+                premiumMisses = 0
+                TrackLog.w(TAG, "Premium audio failed $PREMIUM_MISSES_MAX times in a row; resting it for a while")
+            }
+            null
         }
-        if (++premiumMisses >= PREMIUM_MISSES_MAX) {
-            premiumRestUntil = MonotonicClock.nowMs() + PREMIUM_REST_MS
-            premiumMisses = 0
-            TrackLog.w(TAG, "Premium audio failed $PREMIUM_MISSES_MAX times in a row; resting it for a while")
-        }
-        TrackLog.w(TAG, "Premium audio found nothing for $videoId; falling back to the ordinary route")
-        return innerTubeXStreamAllowingUploads(videoId, premium = false)
     }
 
     @Volatile private var premiumMisses = 0
     @Volatile private var premiumRestUntil = 0L
+    private const val PREMIUM_HEAD_START_MS = 3_500L
+    private const val PREMIUM_FALLBACK_WAIT_MS = 8_000L
     private const val PREMIUM_MISSES_MAX = 4
     private const val PREMIUM_REST_MS = 10 * 60 * 1000L
 

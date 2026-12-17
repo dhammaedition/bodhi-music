@@ -281,6 +281,12 @@ interface ExtensionService {
     suspend fun listenStatus(): String? = null
 
     /**
+     * METH: the account's own recently played tracks, newest first, for the History page.
+     * Null when this extension does not expose its account history; empty when it has none yet.
+     */
+    suspend fun history(): List<ExtSong>? = null
+
+    /**
      * METH: the service's own audio for song [songId], to play in METH now: a Widevine-locked
      * file the player opens, unlocked with [drmLicence]. Asked only when the song is about to be
      * heard. Null when the service won't play it now (an ad is due, or no file).
