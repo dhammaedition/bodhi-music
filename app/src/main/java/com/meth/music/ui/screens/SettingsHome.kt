@@ -73,7 +73,6 @@ internal fun settingsHomeGroups(
     smartFade: Boolean,
     crossfade: Int,
     syncedLyrics: Boolean,
-    lyricsSources: String,
     extensionName: String?,
     homeHidden: Int,
     downloadQuality: String,
@@ -101,7 +100,7 @@ internal fun settingsHomeGroups(
         crossfade > 0 -> stringResource(R.string.meth_set_s_crossfade, crossfade)
         else -> stringResource(R.string.meth_set_s_no_crossfade)
     }
-    val lyrics = if (!syncedLyrics) stringResource(R.string.meth_set_s_lyrics_off) else lyricsSources.ifBlank { null }
+    val lyrics = if (!syncedLyrics) stringResource(R.string.meth_set_s_lyrics_off) else stringResource(R.string.meth_set_s_lyrics)
     val services = extensionName?.let { stringResource(R.string.meth_set_s_services, it) }
         ?: stringResource(R.string.meth_set_s_services_one)
     val home = if (homeHidden > 0) stringResource(R.string.kilex_home_hidden_count, homeHidden) else stringResource(R.string.meth_set_s_home)

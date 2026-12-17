@@ -25,7 +25,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
@@ -36,7 +35,6 @@ import coil3.request.SuccessResult
 import coil3.request.allowHardware
 import coil3.toBitmap
 import com.meth.music.R
-import com.meth.music.data.lyrics.LyricAlignment
 import com.meth.music.data.lyrics.LyricLine
 import com.meth.music.data.lyrics.LyricWord
 import com.meth.music.ui.lyrics.SpicyLook
@@ -45,11 +43,9 @@ import com.meth.music.ui.spicy.canvas.DynamicBackgroundView
 import com.meth.music.ui.spicy.canvas.LyricsView
 import com.meth.music.ui.spicy.canvas.LyricsViewState
 import com.meth.music.ui.spicy.models.Line
-import com.meth.music.ui.spicy.models.LineRole
 import com.meth.music.ui.spicy.models.LyricsFooter
 import com.meth.music.ui.spicy.models.LyricsType
 import com.meth.music.ui.spicy.models.Word
-import com.meth.music.ui.spicy.models.buildDisplayTimeline
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
@@ -71,10 +67,7 @@ fun List<LyricLine>.toSpicyLines(translations: List<LyricLine>? = null): List<Li
     val subs = translations?.takeIf { it.size == size }
     val out = ArrayList<Line>(size)
     forEachIndexed { i, l ->
-        val fallbackEnd = getOrNull(i + 1)?.timeMs?.takeIf { it > l.timeMs } ?: (l.timeMs + 4_000L)
-        val knownEnd = l.words.isNotEmpty() || l.sungUntilMs != null ||
-            l.background?.let { it.words.isNotEmpty() || it.sungUntilMs != null } == true
-        val end = if (knownEnd) l.endMs.coerceAtLeast(l.timeMs + 1) else fallbackEnd
+        val end = getOrNull(i + 1)?.timeMs?.takeIf { it > l.timeMs } ?: (l.timeMs + 4_000L)
         out.add(
             Line(
                 words = l.toSpicyWords(end),
@@ -82,25 +75,8 @@ fun List<LyricLine>.toSpicyLines(translations: List<LyricLine>? = null): List<Li
                 endMs = end,
                 translation = subs?.getOrNull(i)?.text?.trim()?.takeIf { it.isNotEmpty() },
                 lineTimed = l.words.isEmpty(),
-                oppositeAligned = l.alignment == LyricAlignment.End,
             ),
         )
-        l.background?.let { bg ->
-            val bgEnd = if (bg.words.isNotEmpty() || bg.sungUntilMs != null) {
-                bg.endMs.coerceAtLeast(bg.timeMs + 1)
-            } else end
-            out.add(
-                Line(
-                    words = bg.toSpicyWords(bgEnd),
-                    startMs = bg.timeMs,
-                    endMs = bgEnd,
-                    role = LineRole.BACKGROUND,
-                    groupId = i,
-                    oppositeAligned = bg.alignment == LyricAlignment.End,
-                    lineTimed = bg.words.isEmpty(),
-                ),
-            )
-        }
     }
     return out
 }
@@ -182,13 +158,7 @@ fun SpicyLyricsCanvas(
     visible: () -> Boolean = { true },
     config: RenderConfig = RenderConfig.FULL,
 ) {
-    val spicyLines = remember(lines, subLines, config.isMinimal, config.isBloom) {
-        buildDisplayTimeline(
-            lines = lines.toSpicyLines(subLines),
-            minimalMode = config.isMinimal,
-            holdThroughShortGaps = config.isMinimal || config.isBloom,
-        )
-    }
+    val spicyLines = remember(lines, subLines) { lines.toSpicyLines(subLines) }
     LaunchedEffect(lines.size, coverUrl, SpicyLook.background) {
         com.meth.music.data.TrackLog.i("Spicy", "canvas composed lines=${spicyLines.size} background=${SpicyLook.background}")
         println("SpicyDbg canvas composed lines=${spicyLines.size} background=${SpicyLook.background}")
@@ -212,7 +182,7 @@ fun SpicyLyricsCanvas(
     // Shared with the "back to the line playing" button: the renderer writes which way the sung
     // line lies while it is out of view, and the button sends the view back to it.
     val viewState = remember { LyricsViewState() }
-    Box(modifier.fillMaxSize().clipToBounds()) {
+    Box(modifier.fillMaxSize()) {
         if (cover != null) DynamicBackgroundView(cover, Modifier.matchParentSize(), animate = isPlaying && visible())
         LyricsView(
             lines = spicyLines,
@@ -223,8 +193,6 @@ fun SpicyLyricsCanvas(
             viewState = viewState,
             modifier = Modifier.fillMaxSize(),
             fontSizeScale = fontSizeScale * SpicyLook.scale,
-            focusAnchorFraction = 0.5f,
-            restTopFraction = 0.25f,
             config = config.let { base ->
                 val look = SpicyLook.config()
                 base.copy(

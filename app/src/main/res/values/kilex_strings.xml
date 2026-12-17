@@ -509,6 +509,7 @@
     <string name="meth_set_s_crossfade">Crossfade %1$d s</string>
     <string name="meth_set_s_no_crossfade">No crossfade</string>
     <string name="meth_set_s_player">Cover, buttons and what shows</string>
+    <string name="meth_set_s_lyrics">Words, sources and translation</string>
     <string name="meth_set_s_lyrics_off">Lyrics off</string>
     <string name="meth_set_s_services">YouTube Music and %1$s</string>
     <string name="meth_set_s_services_one">YouTube Music and sources</string>
@@ -910,12 +911,13 @@
     <string name="spicy_settings_title">Spicy lyrics</string>
     <string name="spicy_lyrics_title">Spicy lyrics</string>
     <string name="spicy_settings_close">Done</string>
+    <string name="spicy_setting_letters">Animate every letter</string>
     <string name="spicy_setting_background">Drifting cover</string>
     <string name="spicy_setting_glow">Glow</string>
     <string name="spicy_setting_blur">Blur</string>
     <string name="spicy_setting_smooth">Smooth scrolling</string>
-    <string name="spicy_setting_motion">Original word motion</string>
-    <string name="spicy_setting_motion_sub">Desktop grow and lift</string>
+    <string name="spicy_setting_motion">Extra word motion</string>
+    <string name="spicy_setting_motion_sub">Sung words lift a little more</string>
     <string name="spicy_setting_scale">%1$d%%</string>
     <string name="spicy_setting_size">Text size</string>
     <string name="lyrics_back_to_line">Back to the line playing</string>

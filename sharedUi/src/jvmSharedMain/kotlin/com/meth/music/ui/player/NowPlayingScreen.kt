@@ -4154,6 +4154,7 @@ fun NowPlayingScreen(
                         // ---- Title + menu ----
                         Row(
                             modifier = Modifier
+                                .zIndex(2f)
                                 .fillMaxWidth()
                                 // Collapsed, this row shares the header with the sleeve
                                 // rather than sitting under it, and the two are not the

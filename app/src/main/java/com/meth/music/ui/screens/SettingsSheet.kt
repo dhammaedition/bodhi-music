@@ -278,7 +278,6 @@ fun SettingsScreen(
     val playerTheme by AppSettings.playerTheme.collectAsStateWithLifecycle()
     val syncedLyrics by AppSettings.syncedLyrics.collectAsStateWithLifecycle()
     val hideLyricsPreview by AppSettings.hideLyricsPreview.collectAsStateWithLifecycle()
-    val lyricsSources by AppSettings.lyricsSources.collectAsStateWithLifecycle()
     val translationLanguage by AppSettings.translationLanguage.collectAsStateWithLifecycle()
     val theme by AppSettings.themeMode.collectAsStateWithLifecycle()
     val appFont by AppSettings.appFont.collectAsStateWithLifecycle()
@@ -580,7 +579,6 @@ fun SettingsScreen(
                         smartFade = smartFade,
                         crossfade = crossfade,
                         syncedLyrics = syncedLyrics,
-                        lyricsSources = lyricsSources.sortedBy { it.ordinal }.joinToString(", ") { it.label },
                         extensionName = sourcesExtension,
                         homeHidden = homeLayout.hidden.size,
                         downloadQuality = downloadQuality.localizedLabel(),
