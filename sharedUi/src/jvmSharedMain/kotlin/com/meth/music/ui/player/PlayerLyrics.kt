@@ -1951,7 +1951,8 @@ internal fun LyricsPanel(
 ) {
     // Empty lyrics keep the classic skeleton and "no lyrics" states below.
     val spicyOn by PlayerPlatform.host.spicyLyricsOn
-    val spicy = lines.isNotEmpty() && spicyOn && PlayerPlatform.host.SpicyLyrics(
+    val spicyView by PlayerPlatform.host.spicyLyricsView
+    val spicy = lines.isNotEmpty() && spicyOn && spicyView && PlayerPlatform.host.SpicyLyrics(
         lines = lines,
         subLines = subLines,
         positionMs = {

@@ -15,12 +15,19 @@ object SpicyLinePref {
     private const val KEY = "spicy_lyrics"
 
     private var state = mutableStateOf(true)
+    private var viewState = mutableStateOf(false)
 
     /** Whether the canvas renderer is on. Read in a composable: it recomposes when it changes. */
     val on: Boolean by state
 
     /** The same state, for callers that read it in their own composition scope. */
     val onState: State<Boolean> get() = state
+
+    /** Whether the player's lyric page is showing the Spicy canvas instead of the classic panel. */
+    val viewOn: Boolean by viewState
+
+    /** The same view state, read in the caller's composition scope. */
+    val viewOnState: State<Boolean> get() = viewState
 
     /** Called once at start with the app context; the stored value wins. */
     fun init(context: Context) {
@@ -32,6 +39,12 @@ object SpicyLinePref {
 
     fun set(context: Context, on: Boolean) {
         state.value = on
+        if (!on) viewState.value = false
         context.getSharedPreferences("settings_prefs", Context.MODE_PRIVATE).edit().putBoolean(KEY, on).apply()
+    }
+
+    /** Switches the player's lyric page to the Spicy canvas (or back to the classic panel). */
+    fun setView(context: Context, on: Boolean) {
+        viewState.value = on && state.value
     }
 }

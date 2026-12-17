@@ -11,7 +11,6 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
@@ -30,17 +29,17 @@ import androidx.media3.exoplayer.ExoPlayer
 import kotlin.math.roundToInt
 
 /**
- * A short silent welcome clip. Its own small player, never the
+ * A short silent welcome clip, looping. Its own small player, never the
  * music player: no sound, no audio focus, nothing in the notification. Paused while the app is in
  * the background, released when the welcome goes.
  */
 @Composable
-internal fun rememberWelcomeVideo(@RawRes clip: Int, onFinished: () -> Unit): ExoPlayer {
+internal fun rememberWelcomeVideo(@RawRes clip: Int): ExoPlayer {
     val context = LocalContext.current
-    val finish by rememberUpdatedState(onFinished)
     val player = remember(clip) {
         ExoPlayer.Builder(context).build().apply {
             setMediaItem(MediaItem.fromUri(Uri.parse("android.resource://${context.packageName}/$clip")))
+            repeatMode = Player.REPEAT_MODE_ONE
             volume = 0f
         }
     }
@@ -48,13 +47,8 @@ internal fun rememberWelcomeVideo(@RawRes clip: Int, onFinished: () -> Unit): Ex
     DisposableEffect(player, lifecycle) {
         var failed = false
         val listener = object : Player.Listener {
-            override fun onPlaybackStateChanged(state: Int) {
-                if (state == Player.STATE_ENDED) finish()
-            }
-
             override fun onPlayerError(error: PlaybackException) {
                 failed = true
-                finish()
             }
         }
         player.addListener(listener)
@@ -66,7 +60,7 @@ internal fun rememberWelcomeVideo(@RawRes clip: Int, onFinished: () -> Unit): Ex
             when (event) {
                 Lifecycle.Event.ON_PAUSE -> player.pause()
                 Lifecycle.Event.ON_RESUME ->
-                    if (!failed && player.playerError == null && player.playbackState != Player.STATE_ENDED) player.play()
+                    if (!failed && player.playerError == null) player.play()
                 else -> Unit
             }
         }

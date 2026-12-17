@@ -70,6 +70,7 @@ fun LyricsSidePanel(
     var showLyricsProviders by remember { mutableStateOf(false) }
     var spicySettingsOpen by remember { mutableStateOf(false) }
     val spicyOn by PlayerPlatform.host.spicyLyricsOn
+    val spicyView by PlayerPlatform.host.spicyLyricsView
 
     Box(modifier) {
         Box(Modifier.fillMaxSize().hazeSource(haze)) {
@@ -101,9 +102,9 @@ fun LyricsSidePanel(
                 spicyToggle = if (spicyOn) {
                     {
                         SpicyToggleButton(
-                            on = spicyOn,
+                            on = spicyView,
                             enabled = !lyrics.isNullOrEmpty(),
-                            onClick = { PlayerPlatform.host.setSpicyLyricsOn(true) },
+                            onClick = { PlayerPlatform.host.setSpicyLyricsView(!spicyView) },
                             onLongClick = { spicySettingsOpen = true },
                         )
                     }

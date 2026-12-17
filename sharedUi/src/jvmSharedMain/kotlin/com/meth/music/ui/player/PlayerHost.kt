@@ -220,6 +220,12 @@ interface PlayerHost {
     /** Meth: turns the Spicy canvas renderer on or off. */
     fun setSpicyLyricsOn(on: Boolean) = Unit
 
+    /** Meth: whether the player's lyric page is showing the Spicy canvas. */
+    val spicyLyricsView: State<Boolean> get() = NoSpicyLyrics
+
+    /** Meth: switches the player's lyric page between the Spicy canvas and the classic panel. */
+    fun setSpicyLyricsView(on: Boolean) = Unit
+
     /** Meth: the Spicy renderer's settings sheet, opened from the lyrics controls. */
     @Composable
     fun SpicyLyricsSettings(onClose: () -> Unit) = Unit

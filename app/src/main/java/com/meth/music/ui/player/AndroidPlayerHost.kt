@@ -295,7 +295,7 @@ class AndroidPlayerHost(context: Context) : PlayerHost {
         onSeek: (Long) -> Unit,
         modifier: Modifier,
     ): Boolean {
-        if (!com.meth.music.ui.lyrics.SpicyLinePref.on) return false
+        if (!com.meth.music.ui.lyrics.SpicyLinePref.on || !com.meth.music.ui.lyrics.SpicyLinePref.viewOn) return false
         com.meth.music.ui.spicy.SpicyLyricsCanvas(
             lines = lines,
             subLines = subLines,
@@ -312,6 +312,10 @@ class AndroidPlayerHost(context: Context) : PlayerHost {
     override val spicyLyricsOn: State<Boolean> get() = com.meth.music.ui.lyrics.SpicyLinePref.onState
 
     override fun setSpicyLyricsOn(on: Boolean) = com.meth.music.ui.lyrics.SpicyLinePref.set(app, on)
+
+    override val spicyLyricsView: State<Boolean> get() = com.meth.music.ui.lyrics.SpicyLinePref.viewOnState
+
+    override fun setSpicyLyricsView(on: Boolean) = com.meth.music.ui.lyrics.SpicyLinePref.setView(app, on)
 
     @Composable
     override fun SpicyLyricsSettings(onClose: () -> Unit) =

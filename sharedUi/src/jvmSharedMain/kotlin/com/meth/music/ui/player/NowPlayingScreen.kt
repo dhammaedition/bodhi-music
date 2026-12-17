@@ -1210,6 +1210,7 @@ fun NowPlayingScreen(
     }
     var spicySettingsOpen by remember { mutableStateOf(false) }
     val spicyOn by PlayerPlatform.host.spicyLyricsOn
+    val spicyView by PlayerPlatform.host.spicyLyricsView
     var queueControlsOpen by remember { mutableStateOf(true) }
     var queuePaneMounted by remember { mutableStateOf(false) }
     LaunchedEffect(queueSelection.active) {
@@ -2644,9 +2645,9 @@ fun NowPlayingScreen(
                             spicyToggle = if (spicyOn) {
                                 {
                                     SpicyToggleButton(
-                                        on = spicyOn,
+                                        on = spicyView,
                                         enabled = !lyrics.isNullOrEmpty(),
-                                        onClick = { PlayerPlatform.host.setSpicyLyricsOn(true) },
+                                        onClick = { PlayerPlatform.host.setSpicyLyricsView(!spicyView) },
                                         onLongClick = { spicySettingsOpen = true },
                                     )
                                 }
@@ -4466,9 +4467,9 @@ fun NowPlayingScreen(
                                         if (spicyOn) {
                                             Spacer(Modifier.width(10.dp))
                                             SpicyToggleButton(
-                                                on = spicyOn,
+                                                on = spicyView,
                                                 enabled = translateShown,
-                                                onClick = { PlayerPlatform.host.setSpicyLyricsOn(true) },
+                                                onClick = { PlayerPlatform.host.setSpicyLyricsView(!spicyView) },
                                                 onLongClick = { spicySettingsOpen = true },
                                             )
                                         }
