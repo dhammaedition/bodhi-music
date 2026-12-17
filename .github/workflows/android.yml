@@ -118,7 +118,7 @@ jobs:
           fi
 
           ./gradlew --no-daemon "${build_options[@]}" \
-            :app:assembleProdDebug :app:assembleProdRelease :extension-spotify:packageExtension
+            :app:assembleProdRelease :extension-spotify:packageExtension
 
       - name: Verify release extension compatibility
         run: python3 scripts/check_extension_release.py prod
@@ -129,11 +129,8 @@ jobs:
           rm -rf "$stage"
           mkdir -p "$stage/32-bit" "$stage/64-bit" "$stage/universal" "$stage/extension"
           cp app/build/outputs/apk/prod/release/*-armeabi-v7a-release*.apk "$stage/32-bit/"
-          cp app/build/outputs/apk/prod/debug/*-armeabi-v7a-debug.apk "$stage/32-bit/"
           cp app/build/outputs/apk/prod/release/*-arm64-v8a-release*.apk "$stage/64-bit/"
-          cp app/build/outputs/apk/prod/debug/*-arm64-v8a-debug.apk "$stage/64-bit/"
           cp app/build/outputs/apk/prod/release/*-universal-release*.apk "$stage/universal/"
-          cp app/build/outputs/apk/prod/debug/*-universal-debug.apk "$stage/universal/"
           cp app/build/outputs/apk/prod/release/output-metadata.json "$stage/universal/"
           cp extension-spotify/build/outputs/extension/spotify.kxt "$stage/extension/"
 

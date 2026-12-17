@@ -75,13 +75,11 @@ jobs:
           artifacts="$RUNNER_TEMP/artifacts"
           stage="$RUNNER_TEMP/meth-stage"
           release_dir="$stage/release"
-          debug_dir="$stage/debug"
-          mkdir -p "$release_dir" "$debug_dir"
+          mkdir -p "$release_dir"
           cp "$(find "$artifacts/32-bit" -type f -name '*-armeabi-v7a-release*.apk' -print -quit)" "$release_dir/"
           cp "$(find "$artifacts/64-bit" -type f -name '*-arm64-v8a-release*.apk' -print -quit)" "$release_dir/"
           cp "$(find "$artifacts/universal" -type f -name '*-universal-release*.apk' -print -quit)" "$release_dir/"
           cp "$(find "$artifacts/universal" -type f -name 'output-metadata.json' -print -quit)" "$release_dir/"
-          cp "$(find "$artifacts/64-bit" -type f -name 'app-prod-arm64-v8a-debug.apk' -print -quit)" "$debug_dir/"
           cp "$(find "$artifacts/extension" -type f -name 'spotify.kxt' -print -quit)" "$stage/spotify.kxt"
 
       - name: Publish versioned release
@@ -90,7 +88,6 @@ jobs:
         run: |
           stage="$RUNNER_TEMP/meth-stage"
           release_dir="$stage/release"
-          debug_dir="$stage/debug"
           extension="$stage/spotify.kxt"
           assets_dir="$RUNNER_TEMP/meth-assets"
           mkdir -p "$assets_dir"
@@ -122,7 +119,6 @@ jobs:
           PYCODE
           )
           tag="v$version"
-          cp "$debug_dir/app-prod-arm64-v8a-debug.apk" "$assets_dir/Debug-METH-$version-arm64.apk"
           cp "$extension" "$assets_dir/spotify.kxt"
 
           apksigner="$ANDROID_HOME/build-tools/36.0.0/apksigner"
