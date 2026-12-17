@@ -22,7 +22,7 @@ concurrency:
 jobs:
   build:
     if: github.ref == 'refs/heads/main'
-    uses: ./.github/workflows/android-test.yml
+    uses: ./.github/workflows/android.yml
     with:
       version_name: ${{ inputs.version_name }}
       version_code: ${{ inputs.version_code }}
