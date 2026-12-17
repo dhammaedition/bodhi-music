@@ -65,15 +65,6 @@ fun SpicySettingsDialog(onClose: () -> Unit) {
                 )
                 RowDivider()
                 SettingsRow(
-                    icon = SfIcons.Font,
-                    title = stringResource(R.string.spicy_setting_letters),
-                    trailing = {
-                        IosSwitch(checked = SpicyLook.letters, onCheckedChange = { SpicyLook.setLetters(context, it) })
-                    },
-                    onClick = { SpicyLook.setLetters(context, !SpicyLook.letters) },
-                )
-                RowDivider()
-                SettingsRow(
                     icon = SfIcons.Gradient,
                     title = stringResource(R.string.spicy_setting_background),
                     trailing = {
@@ -114,9 +105,9 @@ fun SpicySettingsDialog(onClose: () -> Unit) {
                     title = stringResource(R.string.spicy_setting_motion),
                     subtitle = stringResource(R.string.spicy_setting_motion_sub),
                     trailing = {
-                        IosSwitch(checked = SpicyLook.motion, onCheckedChange = { SpicyLook.setMotion(context, it) })
+                        IosSwitch(checked = SpicyLook.originalMotion, onCheckedChange = { SpicyLook.setOriginalMotion(context, it) })
                     },
-                    onClick = { SpicyLook.setMotion(context, !SpicyLook.motion) },
+                    onClick = { SpicyLook.setOriginalMotion(context, !SpicyLook.originalMotion) },
                 )
                 RowDivider()
                 SliderRow(

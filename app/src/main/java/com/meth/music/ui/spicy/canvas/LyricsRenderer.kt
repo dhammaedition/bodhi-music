@@ -156,34 +156,9 @@ private inline fun DrawScope.drawGlowThenText(
     shadow: Shadow?,
     drawBody: () -> Unit,
 ) {
-    if (shadow != null) {
-        // Additive: the glow is light, not paint. A plain shadow pass stacks grey over the
-        // glyphs and reads as a dirty halo; composited with Plus it blooms the way Apple Music's
-        // does. saveLayer bounds keep the blur from being clipped at the glyph box.
-        // Sized to the glow, not a fixed 48 px: with every letter now glowing, the offscreen
-        // buffer is the costliest draw here, and the old margin left most of it empty. A text
-        // shadow spreads about its blur radius, so that plus a little holds all of it.
-        val margin = shadow.blurRadius * 1.5f + 8f
-        val layer = androidx.compose.ui.geometry.Rect(
-            topLeft.x - margin, topLeft.y - margin,
-            topLeft.x + layoutResult.size.width + margin,
-            topLeft.y + layoutResult.size.height + margin,
-        )
-        GLOW_PAINT.blendMode = androidx.compose.ui.graphics.BlendMode.Plus
-        GLOW_PAINT.alpha = 0.85f
-        drawContext.canvas.saveLayer(layer, GLOW_PAINT)
-        drawText(layoutResult, color = Color.Transparent, shadow = shadow, topLeft = topLeft)
-        drawContext.canvas.restore()
-    }
+    if (shadow != null) drawText(layoutResult, color = Color.Transparent, shadow = shadow, topLeft = topLeft)
     drawBody()
 }
-
-/**
- * One [androidx.compose.ui.graphics.Paint] for every glow layer, reused: this pass runs per word,
- * per letter with "Animate every letter", on every frame, and a fresh native Paint each time is
- * garbage the collector then has to pick up mid-song.
- */
-private val GLOW_PAINT = androidx.compose.ui.graphics.Paint()
 
 /**
  * Vertical (top→bottom) variant of [drawWipeText] for Line-mode lines: the `.line` element
@@ -440,11 +415,6 @@ private fun DrawScope.drawSyllabicLetterFragment(
     val containerYShift = boostedLift(wordAnim.yOffset, boost) * lyricSize
     val wordScale = boostedScale(wordAnim.scale, boost)
     val letterScale = boostedScale(lState.scale, boost)
-    // After-Effects pop: the letter's own swell (it peaks as the sweep reaches it) drives a small
-    // tilt and lift, both falling back to zero as the letter settles. ~5° and a few px at the peak.
-    val aePop = ((lState.scale - 1f) * 14f).coerceIn(0f, 1.5f)
-    val aeTilt = aePop * -3f
-    val aeLift = -aePop * lyricSize * 0.08f
 
     // Glow shadow tracks the spring in every state (not gated to Active): the animator keeps
     // stepping scale/glow/yOffset toward their Sung targets after EndTime (checkNextLine), so a
@@ -479,12 +449,7 @@ private fun DrawScope.drawSyllabicLetterFragment(
         scale(wordScale, wordScale, Offset(wordPivotX, sPivotY))
         translate(top = containerYShift)
         scale(letterScale, letterScale, Offset(sPivotX, sPivotY))
-        // After-Effects pop: as the sweep reaches a letter it tilts and lifts a little, then
-        // settles. Tied to the letter's own swell, so it fires for each sung letter in turn. Only
-        // word-timed lines carry letters (the bridge gives line-synced sentences none), so a
-        // whole-sentence line never moves like this.
-        rotate(aeTilt, Offset(sPivotX, sPivotY))
-        translate(left = lXShift, top = lYShift + aeLift)
+        translate(left = lXShift, top = lYShift)
     }) {
         if (paintPlan is LyricPaintPlan.InactiveShadow && !settling) drawGlowThenText(
             wLayout.textLayoutResult, Offset(xPos, yPos + scrollOffset), if (bloom) lShadow else null,

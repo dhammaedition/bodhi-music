@@ -1520,22 +1520,7 @@ fun SettingsScreen(
                     SettingsRow(
                         icon = SfIcons.ListBullet,
                         title = lyricsSourcesTitle,
-                        // METH: in the order they are tried (the order set by dragging), the first
-                        // three by name and a count for the rest, so the line never runs off.
-                        subtitle = run {
-                            val order by AppSettings.lyricsSourceOrder.collectAsStateWithLifecycle()
-                            val on = order.filter { it in lyricsSources } +
-                                lyricsSources.filter { it !in order }.sortedBy { it.ordinal }
-                            when {
-                                on.isEmpty() -> stringResource(R.string.no_lyrics_sources_enabled)
-                                on.size <= 3 -> on.joinToString(", ") { it.label }
-                                else -> stringResource(
-                                    R.string.meth_lyrics_sources_more,
-                                    on.take(3).joinToString(", ") { it.label },
-                                    on.size - 3,
-                                )
-                            }
-                        },
+                        subtitle = stringResource(R.string.meth_lyrics_sources_sub),
                         trailing = { Chevron() },
                         onClick = onLyricsSources,
                     )
