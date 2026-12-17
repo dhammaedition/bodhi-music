@@ -46,19 +46,52 @@ jobs:
       - name: Install Android build tools
         run: sdkmanager "build-tools;36.0.0"
 
-      - name: Download build artifacts
+      - name: Download 32-bit APK artifact
         uses: actions/download-artifact@v4
         with:
-          name: METH-${{ github.run_number }}
-          path: .
+          name: METH-${{ github.run_number }}-32-bit
+          path: ${{ runner.temp }}/artifacts/32-bit
+
+      - name: Download 64-bit APK artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: METH-${{ github.run_number }}-64-bit
+          path: ${{ runner.temp }}/artifacts/64-bit
+
+      - name: Download universal APK artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: METH-${{ github.run_number }}-universal
+          path: ${{ runner.temp }}/artifacts/universal
+
+      - name: Download Spotify extension artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: METH-${{ github.run_number }}-spotify-extension
+          path: ${{ runner.temp }}/artifacts/extension
+
+      - name: Stage downloaded artifacts
+        run: |
+          artifacts="$RUNNER_TEMP/artifacts"
+          stage="$RUNNER_TEMP/meth-stage"
+          release_dir="$stage/release"
+          debug_dir="$stage/debug"
+          mkdir -p "$release_dir" "$debug_dir"
+          cp "$(find "$artifacts/32-bit" -type f -name '*-armeabi-v7a-release*.apk' -print -quit)" "$release_dir/"
+          cp "$(find "$artifacts/64-bit" -type f -name '*-arm64-v8a-release*.apk' -print -quit)" "$release_dir/"
+          cp "$(find "$artifacts/universal" -type f -name '*-universal-release*.apk' -print -quit)" "$release_dir/"
+          cp "$(find "$artifacts/universal" -type f -name 'output-metadata.json' -print -quit)" "$release_dir/"
+          cp "$(find "$artifacts/64-bit" -type f -name 'app-prod-arm64-v8a-debug.apk' -print -quit)" "$debug_dir/"
+          cp "$(find "$artifacts/extension" -type f -name 'spotify.kxt' -print -quit)" "$stage/spotify.kxt"
 
       - name: Publish versioned release
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          release_dir=app/build/outputs/apk/prod/release
-          debug_dir=app/build/outputs/apk/prod/debug
-          extension=extension-spotify/build/outputs/extension/spotify.kxt
+          stage="$RUNNER_TEMP/meth-stage"
+          release_dir="$stage/release"
+          debug_dir="$stage/debug"
+          extension="$stage/spotify.kxt"
           assets_dir="$RUNNER_TEMP/meth-assets"
           mkdir -p "$assets_dir"
 
