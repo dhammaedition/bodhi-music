@@ -2662,6 +2662,7 @@ fun NowPlayingScreen(
                                     onPickLine = lyricPicker.pick,
                                     onTogglePick = lyricPicker.toggle,
                                     centerFocus = true,
+                                    coverUrl = song.thumbnailUrl,
                                     modifier = Modifier.fillMaxSize(),
                                 )
                             }
@@ -4411,6 +4412,7 @@ fun NowPlayingScreen(
                                         picked = lyricPicker.picks,
                                         onPickLine = lyricPicker.pick,
                                         onTogglePick = lyricPicker.toggle,
+                                        coverUrl = song.thumbnailUrl,
                                         modifier = Modifier.fillMaxSize(),
                                     )
                                 }

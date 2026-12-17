@@ -73,6 +73,8 @@ class MethApplication : Application(), SingletonImageLoader.Factory, Configurati
         // underneath — settings, the Canvas decoder, outputs, the party.
         AndroidStreamHooks.installEarly()
         PlayerPlatform.install(AndroidPlayerHost(this))
+        com.meth.music.ui.lyrics.SpicyLinePref.init(this)
+        com.meth.music.ui.lyrics.SpicyLook.init(this)
         com.meth.music.ui.AndroidAppUiHost.context = this
         // METH: a phone on a retired Glass/Neon icon moves to the default skull (off the main thread).
         Thread { runCatching { AppIcon.migrate(this) } }.start()

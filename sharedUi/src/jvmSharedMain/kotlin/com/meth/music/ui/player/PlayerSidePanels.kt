@@ -116,6 +116,7 @@ fun LyricsSidePanel(
                         controlsOpen = true,
                         translationProgress = particleProgress,
                         centerFocus = true,
+                        coverUrl = song.thumbnailUrl,
                         modifier = Modifier.fillMaxSize(),
                     )
                 }

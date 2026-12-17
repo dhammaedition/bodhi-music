@@ -7,6 +7,7 @@ import android.os.Handler
 import android.os.Looper
 import android.provider.Settings
 import android.widget.Toast
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
@@ -281,6 +282,31 @@ class AndroidPlayerHost(context: Context) : PlayerHost {
         request: LyricsShareRequest,
         onDismiss: () -> Unit,
     ) = AndroidLyricsShareSheet(hazeState = hazeState, request = request, onDismiss = onDismiss)
+
+    @Composable
+    override fun SpicyLyrics(
+        lines: List<LyricLine>,
+        subLines: List<LyricLine>?,
+        positionMs: () -> Long,
+        isPlaying: Boolean,
+        visible: Boolean,
+        coverUrl: String?,
+        onSeek: (Long) -> Unit,
+        modifier: Modifier,
+    ): Boolean {
+        if (!com.meth.music.ui.lyrics.SpicyLinePref.on) return false
+        com.meth.music.ui.spicy.SpicyLyricsCanvas(
+            lines = lines,
+            subLines = subLines,
+            positionMs = positionMs,
+            isPlaying = isPlaying,
+            onSeek = onSeek,
+            coverUrl = coverUrl,
+            modifier = modifier.fillMaxSize(),
+            visible = { visible },
+        )
+        return true
+    }
 }
 
 /**

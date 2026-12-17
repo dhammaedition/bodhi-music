@@ -196,6 +196,22 @@ interface PlayerHost {
      */
     @Composable
     fun LyricsShareSheet(hazeState: HazeState, request: LyricsShareRequest, onDismiss: () -> Unit) = Unit
+
+    /**
+     * Meth: the ported Spicy Lyrics canvas in place of the classic lyric panel. Returns true when
+     * the platform drew it; the default false keeps the classic panel.
+     */
+    @Composable
+    fun SpicyLyrics(
+        lines: List<LyricLine>,
+        subLines: List<LyricLine>?,
+        positionMs: () -> Long,
+        isPlaying: Boolean,
+        visible: Boolean,
+        coverUrl: String?,
+        onSeek: (Long) -> Unit,
+        modifier: Modifier = Modifier,
+    ): Boolean = false
 }
 
 private val NoCast = MutableStateFlow(CastUi())

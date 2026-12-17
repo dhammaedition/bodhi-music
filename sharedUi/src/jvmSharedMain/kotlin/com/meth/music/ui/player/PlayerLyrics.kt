@@ -1900,8 +1900,30 @@ internal fun LyricsPanel(
      * read from its top edge leaves most of the screen below the words.
      */
     centerFocus: Boolean = false,
+    /** Artwork URL for the platform's canvas renderer's drifting cover background. */
+    coverUrl: String? = null,
     modifier: Modifier = Modifier,
 ) {
+    // Empty lyrics keep the classic skeleton and "no lyrics" states below.
+    val spicy = lines.isNotEmpty() && PlayerPlatform.host.SpicyLyrics(
+        lines = lines,
+        subLines = subLines,
+        positionMs = {
+            val base = playhead.positionMs
+            val sampledAt = playhead.sampledAtNanos
+            if (isPlaying && sampledAt > 0L) {
+                base + ((System.nanoTime() - sampledAt).coerceAtLeast(0L) / 1_000_000L)
+            } else {
+                base
+            }
+        },
+        isPlaying = isPlaying && active,
+        visible = active,
+        coverUrl = coverUrl,
+        onSeek = onSeekToLine,
+        modifier = modifier,
+    )
+    if (spicy) return
     val panelPlaying = isPlaying && active
     val clock = rememberLyricClock(trackKey, playhead, isPlaying, active)
     val subReveal = rememberSubLyricsReveal(subLines, trackKey)
