@@ -45,6 +45,9 @@ object SpicyLinePref {
 
     /** Switches the player's lyric page to the Spicy canvas (or back to the classic panel). */
     fun setView(context: Context, on: Boolean) {
-        viewState.value = on && state.value
+        val next = on && state.value
+        com.meth.music.data.TrackLog.i("Spicy", "setView on=$on master=${state.value} old=${viewState.value} next=$next")
+        println("SpicyDbg setView on=$on master=${state.value} old=${viewState.value} next=$next")
+        viewState.value = next
     }
 }

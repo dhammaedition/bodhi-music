@@ -60,6 +60,7 @@ class AndroidPlayerHost(context: Context) : PlayerHost {
     private val app = context.applicationContext
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
     private val main = Handler(Looper.getMainLooper())
+    private var spicyHostLogged: String? = null
 
     override val autoMixVisualState get() = AutoMixVisualFeed.state
 
@@ -295,7 +296,22 @@ class AndroidPlayerHost(context: Context) : PlayerHost {
         onSeek: (Long) -> Unit,
         modifier: Modifier,
     ): Boolean {
-        if (!com.meth.music.ui.lyrics.SpicyLinePref.on || !com.meth.music.ui.lyrics.SpicyLinePref.viewOn) return false
+        val on = com.meth.music.ui.lyrics.SpicyLinePref.on
+        val view = com.meth.music.ui.lyrics.SpicyLinePref.viewOn
+        val state = "on=$on view=$view lines=${lines.size}"
+        if (!on || !view) {
+            if (spicyHostLogged != "skip:$state") {
+                spicyHostLogged = "skip:$state"
+                com.meth.music.data.TrackLog.i("Spicy", "host classic fallback $state")
+                println("SpicyDbg host classic fallback $state")
+            }
+            return false
+        }
+        if (spicyHostLogged != "draw:$state") {
+            spicyHostLogged = "draw:$state"
+            com.meth.music.data.TrackLog.i("Spicy", "host canvas start $state visible=$visible")
+            println("SpicyDbg host canvas start $state visible=$visible")
+        }
         com.meth.music.ui.spicy.SpicyLyricsCanvas(
             lines = lines,
             subLines = subLines,

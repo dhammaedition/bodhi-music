@@ -1686,7 +1686,11 @@ internal fun SpicyToggleButton(
                 interactionSource = remember { MutableInteractionSource() },
                 indication = null,
                 onLongClick = onLongClick,
-                onClick = onClick,
+                onClick = {
+                    com.meth.music.data.TrackLog.i("Spicy", "icon click on=$on enabled=$enabled")
+                    println("SpicyDbg icon click on=$on enabled=$enabled")
+                    onClick()
+                },
             ),
         contentAlignment = Alignment.Center,
     ) {
@@ -1952,6 +1956,10 @@ internal fun LyricsPanel(
     // Empty lyrics keep the classic skeleton and "no lyrics" states below.
     val spicyOn by PlayerPlatform.host.spicyLyricsOn
     val spicyView by PlayerPlatform.host.spicyLyricsView
+    LaunchedEffect(spicyOn, spicyView, lines.isNotEmpty()) {
+        com.meth.music.data.TrackLog.i("Spicy", "panel on=$spicyOn view=$spicyView lines=${lines.size}")
+        println("SpicyDbg panel on=$spicyOn view=$spicyView lines=${lines.size}")
+    }
     val spicy = lines.isNotEmpty() && spicyOn && spicyView && PlayerPlatform.host.SpicyLyrics(
         lines = lines,
         subLines = subLines,

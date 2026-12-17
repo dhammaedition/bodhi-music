@@ -212,23 +212,23 @@ interface PlayerHost {
         coverUrl: String?,
         onSeek: (Long) -> Unit,
         modifier: Modifier = Modifier,
-    ): Boolean = false
+    ): Boolean
 
     /** Meth: whether the Spicy canvas renderer is on; read `.value` in the caller's scope. */
-    val spicyLyricsOn: State<Boolean> get() = NoSpicyLyrics
+    val spicyLyricsOn: State<Boolean>
 
     /** Meth: turns the Spicy canvas renderer on or off. */
-    fun setSpicyLyricsOn(on: Boolean) = Unit
+    fun setSpicyLyricsOn(on: Boolean)
 
     /** Meth: whether the player's lyric page is showing the Spicy canvas. */
-    val spicyLyricsView: State<Boolean> get() = NoSpicyLyrics
+    val spicyLyricsView: State<Boolean>
 
     /** Meth: switches the player's lyric page between the Spicy canvas and the classic panel. */
-    fun setSpicyLyricsView(on: Boolean) = Unit
+    fun setSpicyLyricsView(on: Boolean)
 
     /** Meth: the Spicy renderer's settings sheet, opened from the lyrics controls. */
     @Composable
-    fun SpicyLyricsSettings(onClose: () -> Unit) = Unit
+    fun SpicyLyricsSettings(onClose: () -> Unit)
 }
 
 private val NoCast = MutableStateFlow(CastUi())
@@ -604,7 +604,3 @@ internal fun AudioPipelineDialog(hazeState: HazeState, isPlaying: Boolean, onDis
 
 private val FullVoice: StateFlow<Float> = kotlinx.coroutines.flow.MutableStateFlow(1f)
 private val NoSingMic: StateFlow<Boolean> = kotlinx.coroutines.flow.MutableStateFlow(false)
-
-private val NoSpicyLyrics = object : State<Boolean> {
-    override val value: Boolean = false
-}

@@ -18,6 +18,7 @@ import androidx.compose.material.icons.rounded.KeyboardArrowDown
 import androidx.compose.material.icons.rounded.KeyboardArrowUp
 import androidx.compose.material3.Icon
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
@@ -158,6 +159,10 @@ fun SpicyLyricsCanvas(
     config: RenderConfig = RenderConfig.FULL,
 ) {
     val spicyLines = remember(lines, subLines) { lines.toSpicyLines(subLines) }
+    LaunchedEffect(lines.size, coverUrl, SpicyLook.background) {
+        com.meth.music.data.TrackLog.i("Spicy", "canvas composed lines=${spicyLines.size} background=${SpicyLook.background}")
+        println("SpicyDbg canvas composed lines=${spicyLines.size} background=${SpicyLook.background}")
+    }
     // The reference's Kawarp: the blurred cover drifting behind the words (a setting).
     val context = LocalContext.current
     val background = SpicyLook.background
