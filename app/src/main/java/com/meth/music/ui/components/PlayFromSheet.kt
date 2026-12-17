@@ -1,5 +1,6 @@
 package com.meth.music.ui.components
 
+import com.meth.music.ui.motion.methFlingBehavior
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -90,7 +91,7 @@ private fun PlayFromContent(onOpenPipeline: () -> Unit) {
     Column(
         Modifier
             .fillMaxWidth()
-            .verticalScroll(rememberScrollState())
+            .verticalScroll(rememberScrollState(), flingBehavior = methFlingBehavior())
             .navigationBarsPadding()
             .padding(horizontal = 20.dp)
             .padding(bottom = 20.dp),

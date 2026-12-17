@@ -1,5 +1,6 @@
 package com.meth.music.ui.screens
 
+import com.meth.music.ui.motion.methFlingBehavior
 import androidx.compose.ui.graphics.vector.ImageVector
 import com.meth.music.ui.icons.SfIcons
 import androidx.compose.animation.core.animateFloatAsState
@@ -165,7 +166,7 @@ fun CustomiseHomeScreen(
         }
     }
 
-    LazyColumn(state = listState, modifier = Modifier.fillMaxSize(), contentPadding = contentPadding) {
+    LazyColumn(state = listState, modifier = Modifier.fillMaxSize(), contentPadding = contentPadding, flingBehavior = methFlingBehavior()) {
         item(key = "source") {
             SourcePicker(homeSource, extensionName, mainAccount, onHomeSource)
         }

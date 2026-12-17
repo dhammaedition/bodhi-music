@@ -1,5 +1,6 @@
 package com.meth.music.ui.components
 
+import com.meth.music.ui.motion.methFlingBehavior
 import androidx.compose.animation.core.AnimationSpec
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloatAsState
@@ -133,7 +134,7 @@ fun PillSegmentedControl(
                                 start = { scroll.value / fadePx },
                                 end = { (scroll.maxValue - scroll.value) / fadePx },
                             )
-                            .horizontalScroll(scroll)
+                            .horizontalScroll(scroll, flingBehavior = methFlingBehavior())
                     } else {
                         Modifier
                     },

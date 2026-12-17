@@ -1,5 +1,6 @@
 package com.meth.music.ui.screens
 
+import com.meth.music.ui.motion.methFlingBehavior
 import com.meth.music.ui.icons.SfIcons
 import com.meth.music.auth.clearSpotifyWebSession
 import androidx.compose.foundation.layout.Column
@@ -71,7 +72,7 @@ fun AccountAndScrobblingScreen(
     Column(
         modifier = modifier
             .fillMaxWidth()
-            .verticalScroll(rememberScrollState())
+            .verticalScroll(rememberScrollState(), flingBehavior = methFlingBehavior())
             .padding(contentPadding),
     ) {
         SettingsPageTitle(stringResource(R.string.account_integrations), stringResource(R.string.meth_lead_accounts))

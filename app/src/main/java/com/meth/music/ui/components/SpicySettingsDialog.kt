@@ -1,5 +1,6 @@
 package com.meth.music.ui.components
 
+import com.meth.music.ui.motion.methFlingBehavior
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -48,7 +49,7 @@ fun SpicySettingsDialog(onClose: () -> Unit) {
     ) {
         Column(
             Modifier
-                .verticalScroll(rememberScrollState())
+                .verticalScroll(rememberScrollState(), flingBehavior = methFlingBehavior())
                 .navigationBarsPadding()
                 .padding(bottom = 16.dp),
         ) {

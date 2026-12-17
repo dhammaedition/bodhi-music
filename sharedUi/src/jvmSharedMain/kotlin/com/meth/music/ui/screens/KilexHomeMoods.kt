@@ -1,5 +1,6 @@
 package com.meth.music.ui.screens
 
+import com.meth.music.ui.motion.methFlingBehavior
 import androidx.compose.animation.Crossfade
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.gestures.scrollBy
@@ -145,6 +146,7 @@ internal fun HomeMoodChips(
         horizontalArrangement = Arrangement.spacedBy(CHIP_GAP),
         contentPadding = PaddingValues(start = if (onCustomise != null) CHIP_GAP else PAGE_GUTTER, end = PAGE_GUTTER),
         modifier = Modifier.weight(1f),
+        flingBehavior = methFlingBehavior(),
     ) {
         // Kilex: on a Home with both services, each chip shows whose mood it is — both marks,
         // overlapped, for a mood that opens both at once.

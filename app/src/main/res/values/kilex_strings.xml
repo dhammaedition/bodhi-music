@@ -594,23 +594,8 @@
     <string name="meth_lead_backup">Your year in music, kept safe</string>
     <string name="meth_lead_look">Colours, fonts, effects and smoothness</string>
     <string name="meth_lead_beta">New things still being finished</string>
-    <string name="meth_hero_sound">Now: %1$s on Wi-Fi, %2$s on mobile data</string>
-    <string name="meth_hero_playback_automix">Automix blends each song into the next like a DJ</string>
-    <string name="meth_hero_playback_fade">Songs fade into each other over %1$d s</string>
-    <string name="meth_hero_playback_none">Songs play one after another, no fade</string>
-    <string name="meth_hero_player">The lit parts are on. Change them below.</string>
-    <string name="meth_hero_lyric_1">Hold the moment, let it play</string>
-    <string name="meth_hero_lyric_2">Every beat brings you closer</string>
-    <string name="meth_hero_lyric_2_translated">Kila mdundo unakusogeza karibu</string>
-    <string name="meth_hero_lyric_3">Turn it up and stay a while</string>
-    <string name="meth_hero_services">YouTube Music and Spotify, together</string>
-    <string name="meth_hero_services_sub">Pick who fills each part below</string>
-    <string name="meth_storage_free">%1$s free on the phone</string>
     <string name="meth_storage_song_cache">Song cache</string>
     <string name="meth_storage_pictures">Pictures</string>
-    <string name="meth_hero_local">Where METH looks for your songs</string>
-    <string name="meth_ext_card_none">Add Spotify and more</string>
-    <string name="meth_ext_card_on">%1$d on</string>
     <string name="meth_pick_youtube">The biggest catalogue, music videos too</string>
     <string name="meth_pick_extension">From your %1$s account</string>
     <string name="meth_pick_both">From each, side by side</string>
@@ -633,10 +618,6 @@
     <string name="meth_accent_pink">Pink</string>
     <string name="meth_accent_white">White</string>
     <string name="meth_canvas_row_sub">Moving videos behind songs, from your Spotify sign-in</string>
-    <string name="meth_short_who">Who does what</string>
-    <string name="meth_short_who_sub">Home: %1$s</string>
-    <string name="meth_short_sources">Sources</string>
-    <string name="meth_short_sources_sub">Where songs play from, lossless</string>
     <!-- METH: where downloads go, moving older ones, whose likes -->
     <string name="meth_spotify_liked">Spotify Liked Songs</string>
     <string name="meth_save_downloads_to">Save downloads to</string>

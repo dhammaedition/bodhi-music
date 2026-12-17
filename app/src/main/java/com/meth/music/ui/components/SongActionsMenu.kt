@@ -1,5 +1,6 @@
 package com.meth.music.ui.components
 
+import com.meth.music.ui.motion.methFlingBehavior
 import com.meth.music.data.model.provider
 import com.meth.music.ui.icons.BrokenHeart
 import com.meth.music.ui.icons.SfIcons
@@ -272,7 +273,7 @@ fun SongActionsMenu(
 
     // ---- The popup a hold lifts: the sheet's own parts, only the most used ----
     if (layout == SongMenuLayout.QUICK) {
-        Column(modifier.fillMaxWidth().verticalScroll(rememberScrollState())) {
+        Column(modifier.fillMaxWidth().verticalScroll(rememberScrollState(), flingBehavior = methFlingBehavior())) {
             MethTiles {
                 if (!fromQueue) MethTile(SfIcons.PlayNext, stringResource(R.string.play_next), onClick = onPlayNext)
                 if (canRate) {

@@ -1,5 +1,6 @@
 package com.meth.music.ui.songedit
 
+import com.meth.music.ui.motion.methFlingBehavior
 import android.content.Context
 import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -214,7 +215,7 @@ private fun EditSongSheet(original: Song, onDismiss: () -> Unit) {
 
     MethModalSheet(onDismissRequest = onDismiss) {
         Box(Modifier.fillMaxWidth()) {
-            Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(bottom = 96.dp)) {
+            Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState(), flingBehavior = methFlingBehavior()).padding(bottom = 96.dp)) {
                 Text(
                     stringResource(R.string.meth_edit_song), color = colors.label, fontSize = 24.sp, fontWeight = FontWeight.Bold,
                     textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth().padding(top = 6.dp, bottom = 18.dp),
@@ -309,7 +310,7 @@ private fun EditSongSheet(original: Song, onDismiss: () -> Unit) {
                         }
                     }) { artistQuery = it }
                     Spacer(Modifier.height(14.dp))
-                    LazyRow(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+                    LazyRow(horizontalArrangement = Arrangement.spacedBy(16.dp), flingBehavior = methFlingBehavior()) {
                         items(artists, key = { it.name }) { artist ->
                             val on = artist.name in picked
                             Column(
@@ -416,7 +417,7 @@ private fun MediaPickerSheet(
     }
     val preview = rememberSongPreview()
     MethModalSheet(onDismissRequest = { preview.stop(); onDismiss() }) {
-        Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal = 18.dp).padding(bottom = 16.dp)) {
+        Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState(), flingBehavior = methFlingBehavior()).padding(horizontal = 18.dp).padding(bottom = 16.dp)) {
             Text(
                 stringResource(if (what == Picking.AUDIO) R.string.meth_edit_select_audio else R.string.meth_edit_select_video),
                 color = colors.label, fontSize = 22.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center,

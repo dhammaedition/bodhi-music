@@ -1,5 +1,6 @@
 package com.meth.music.ui.screens
 
+import com.meth.music.ui.motion.methFlingBehavior
 import androidx.compose.ui.graphics.Color
 import com.meth.music.ui.icons.SfIcons
 import android.content.Intent
@@ -240,7 +241,7 @@ fun DiscordScreen(
         modifier = Modifier
             .fillMaxWidth()
             .weight(1f)
-            .verticalScroll(rememberScrollState())
+            .verticalScroll(rememberScrollState(), flingBehavior = methFlingBehavior())
             .padding(
                 top = if (connected) 0.dp else contentPadding.calculateTopPadding(),
                 bottom = contentPadding.calculateBottomPadding(),

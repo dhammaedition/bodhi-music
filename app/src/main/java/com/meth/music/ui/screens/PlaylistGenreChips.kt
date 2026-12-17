@@ -1,5 +1,6 @@
 package com.meth.music.ui.screens
 
+import com.meth.music.ui.motion.methFlingBehavior
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -84,6 +85,7 @@ fun GenreChipRow(filter: GenreFilter, modifier: Modifier = Modifier) {
         contentPadding = PaddingValues(horizontal = PAGE_GUTTER),
         verticalAlignment = Alignment.CenterVertically,
         modifier = modifier.fillMaxWidth().padding(vertical = 6.dp),
+        flingBehavior = methFlingBehavior(),
     ) {
         if (filter.selected != null) {
             item(key = "clear") {

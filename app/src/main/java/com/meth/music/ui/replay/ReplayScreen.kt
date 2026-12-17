@@ -1,5 +1,6 @@
 package com.meth.music.ui.replay
 
+import com.meth.music.ui.motion.methFlingBehavior
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
@@ -173,6 +174,7 @@ fun ReplayScreen(
             state = listState,
             modifier = Modifier.fillMaxSize(),
             contentPadding = contentPadding,
+            flingBehavior = methFlingBehavior(),
         ) {
             item("heading") { Heading(state, onPeriodChange, dark) }
 

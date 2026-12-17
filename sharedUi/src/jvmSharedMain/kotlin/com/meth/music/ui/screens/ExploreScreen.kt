@@ -1,5 +1,6 @@
 package com.meth.music.ui.screens
 
+import com.meth.music.ui.motion.methFlingBehavior
 import androidx.compose.material.icons.rounded.Tune
 import com.meth.music.sharedui.resources.*
 import org.jetbrains.compose.resources.stringResource
@@ -95,6 +96,7 @@ fun ExploreScreen(
                 state = listState,
                 contentPadding = contentPadding,
                 modifier = Modifier.fillMaxSize(),
+                flingBehavior = methFlingBehavior(),
             ) {
                 if (showTitle && !com.meth.music.ui.AppUi.host.titlesInTopBar) {
                     item {
@@ -171,7 +173,7 @@ private fun ExploreCustomiseSheet(sections: List<MoodGenreSection>, hidden: Set<
         Column(
             Modifier
                 .fillMaxWidth()
-                .verticalScroll(androidx.compose.foundation.rememberScrollState(), enabled = !dragging)
+                .verticalScroll(androidx.compose.foundation.rememberScrollState(), enabled = !dragging, flingBehavior = methFlingBehavior())
                 .padding(horizontal = 22.dp)
                 .padding(bottom = 32.dp),
         ) {
@@ -412,6 +414,7 @@ fun MoodGenrePlaylistsScreen(
         state = listState,
         contentPadding = contentPadding,
         modifier = modifier.fillMaxSize(),
+        flingBehavior = methFlingBehavior(),
     ) {
         item {
             Text(

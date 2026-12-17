@@ -1,5 +1,6 @@
 package com.meth.music.ui.screens
 
+import com.meth.music.ui.motion.methFlingBehavior
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -150,6 +151,7 @@ fun MixesScreen(
             state = listState,
             modifier = Modifier.fillMaxSize(),
             contentPadding = contentPadding,
+            flingBehavior = methFlingBehavior(),
         ) {
             if (title != null && !com.meth.music.ui.AppUi.host.titlesInTopBar) {
                 item(key = "title") {

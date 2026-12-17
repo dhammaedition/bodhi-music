@@ -1,5 +1,6 @@
 package com.meth.music.ui.screens
 
+import com.meth.music.ui.motion.methFlingBehavior
 import androidx.compose.material.icons.rounded.Download
 import androidx.compose.material.icons.rounded.Favorite
 import androidx.compose.foundation.border
@@ -220,7 +221,7 @@ internal fun LibraryKindChips(
         horizontalArrangement = Arrangement.spacedBy(8.dp),
         modifier = modifier
             .fillMaxWidth()
-            .horizontalScroll(scroll)
+            .horizontalScroll(scroll, flingBehavior = methFlingBehavior())
             .padding(horizontal = PAGE_GUTTER),
     ) {
         // METH: as YouTube Music does it: once one is chosen, an X to clear it comes first,
@@ -593,7 +594,7 @@ internal fun EditOrderSheet(
             Row(
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
                 verticalAlignment = Alignment.CenterVertically,
-                modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(bottom = 12.dp),
+                modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState(), flingBehavior = methFlingBehavior()).padding(bottom = 12.dp),
             ) {
                 val all = picked.size == rows.size && rows.isNotEmpty()
                 KilexChip(
@@ -624,7 +625,7 @@ internal fun EditOrderSheet(
                 }
             }
             val listScroll = rememberScrollState()
-            Box(Modifier.fillMaxWidth().heightIn(max = 560.dp).verticalScroll(listScroll, enabled = !dragging)) {
+            Box(Modifier.fillMaxWidth().heightIn(max = 560.dp).verticalScroll(listScroll, enabled = !dragging, flingBehavior = methFlingBehavior())) {
                 DragList(
                     rows,
                     scroll = listScroll,
@@ -753,7 +754,7 @@ internal fun LibraryPickBar(
         if (count > 0) {
             Row(
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
-                modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(top = 10.dp, bottom = 6.dp),
+                modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState(), flingBehavior = methFlingBehavior()).padding(top = 10.dp, bottom = 6.dp),
             ) {
                 onDownload?.let { PickAction(androidx.compose.material.icons.Icons.Rounded.Download, stringResource(Res.string.library_pick_download), onClick = it) }
                 onLike?.let { PickAction(androidx.compose.material.icons.Icons.Rounded.Favorite, stringResource(Res.string.library_pick_like), onClick = it) }

@@ -1,5 +1,6 @@
 package com.meth.music.ui.dj
 
+import com.meth.music.ui.motion.methFlingBehavior
 import android.content.Intent
 import android.net.Uri
 import android.os.Build
@@ -174,6 +175,7 @@ fun KilexDjCard(modifier: Modifier = Modifier) {
             horizontalArrangement = Arrangement.spacedBy(8.dp),
             contentPadding = PaddingValues(horizontal = 14.dp),
             modifier = Modifier.fillMaxWidth().padding(top = 10.dp),
+            flingBehavior = methFlingBehavior(),
         ) {
             items(chips.drop(1) + followUps, key = { "dj:" + it.label }) { chip ->
                 KilexChip(text = chip.label, selected = false, onClick = { play(chip) }, container = inner)

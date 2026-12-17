@@ -1,5 +1,6 @@
 package com.meth.music.ui.components
 
+import com.meth.music.ui.motion.methFlingBehavior
 import com.meth.music.ui.icons.SfIcons
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -193,7 +194,7 @@ fun BrowseActionsMenu(
 
     // ---- The popup a hold lifts: the sheet's own parts, only the most used ----
     if (quick) {
-        Column(modifier.fillMaxWidth().verticalScroll(rememberScrollState())) {
+        Column(modifier.fillMaxWidth().verticalScroll(rememberScrollState(), flingBehavior = methFlingBehavior())) {
             val save = onAddToPlaylists
             if (onPlay != null || onShuffle != null || save != null || onShare != null) {
                 MethTiles {

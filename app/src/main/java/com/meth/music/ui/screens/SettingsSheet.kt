@@ -1,5 +1,6 @@
 package com.meth.music.ui.screens
 
+import com.meth.music.ui.motion.methFlingBehavior
 import androidx.compose.ui.draw.shadow
 import androidx.compose.foundation.border
 import com.meth.music.ui.icons.SfIcons
@@ -41,6 +42,12 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.VolumeOff
 import androidx.compose.material.icons.rounded.Animation
 import androidx.compose.material.icons.rounded.Apps
+import androidx.compose.material.icons.rounded.BrightnessAuto
+import androidx.compose.material.icons.rounded.DarkMode
+import androidx.compose.material.icons.rounded.LightMode
+import androidx.compose.material.icons.rounded.VerticalAlignBottom
+import androidx.compose.material.icons.rounded.VerticalAlignCenter
+import androidx.compose.material.icons.rounded.VerticalAlignTop
 import androidx.compose.material.icons.rounded.BarChart
 import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material.icons.rounded.BlurOn
@@ -475,12 +482,10 @@ fun SettingsScreen(
     Column(
         modifier = modifier
             .fillMaxWidth()
-            .verticalScroll(scrollState)
+            .verticalScroll(scrollState, flingBehavior = methFlingBehavior())
             .padding(contentPadding),
     ) {
         SettingsPageTitle(stringResource(section?.title ?: R.string.settings), section?.let { stringResource(it.lead) })
-        // METH: the drawing each page opens with (sound bars, the storage bar, a tiny player…).
-        if (section != null) SettingsPageHero(section)
         // METH: Customise Library is a page of its own content (CustomiseLibraryScreen.kt).
         if (section == SettingsCategory.LIBRARY) CustomiseLibraryContent()
         if (section == SettingsCategory.NAV_BAR) NavBarSettingsContent()
@@ -511,34 +516,36 @@ fun SettingsScreen(
                 })
             }
 
-            // METH: who you are signed in as leads, as a big card, and Extensions right under it
-            // (the owner's most important setting). While searching they are plain rows again.
+            // METH: one clean card for the account and Extensions, then the page list.
             if (!searching) {
                 val accountTitle = stringResource(R.string.meth_set_accounts)
                 val avatarUrl = account?.thumbnailUrl?.takeIf { signedIn }
-                MainPageLabel(stringResource(R.string.account_integrations))
-                MainAccountCard(
-                    avatar = avatarUrl?.let { url ->
-                        {
-                            AsyncImage(
-                                model = url,
-                                contentDescription = null,
-                                contentScale = ContentScale.Crop,
-                                modifier = Modifier.size(52.dp).clip(CircleShape),
-                            )
-                        }
-                    },
-                    initial = (account?.name?.takeIf { signedIn && it.isNotBlank() } ?: accountTitle).take(1).uppercase(),
-                    title = account?.name?.takeIf { signedIn && it.isNotBlank() } ?: accountTitle,
-                    subtitle = account?.email?.takeIf { it.isNotBlank() }
-                        ?: stringResource(if (signedIn) R.string.signed_in else R.string.not_signed_in),
-                    onClick = onAccountScrobbling,
-                )
-                ExtensionsCard(onExtensions)
-                ServicesShortcuts(
-                    onServices = { onOpenSection(SettingsCategory.SERVICES) },
-                    onSources = onSources,
-                )
+                SettingsGroup(topSpacing = 14.dp) {
+                    SettingsRow(
+                        icon = SfIcons.Person,
+                        iconContent = avatarUrl?.let { url ->
+                            {
+                                AsyncImage(
+                                    model = url,
+                                    contentDescription = null,
+                                    contentScale = ContentScale.Crop,
+                                    modifier = Modifier.size(ICON_SIZE).clip(CircleShape),
+                                )
+                            }
+                        },
+                        title = account?.name?.takeIf { signedIn && it.isNotBlank() } ?: accountTitle,
+                        subtitle = account?.email?.takeIf { it.isNotBlank() }
+                            ?: stringResource(if (signedIn) R.string.signed_in else R.string.not_signed_in),
+                        onClick = onAccountScrobbling,
+                    )
+                    RowDivider()
+                    SettingsRow(
+                        icon = SfIcons.Puzzle,
+                        title = stringResource(R.string.kilex_extensions),
+                        subtitle = stringResource(R.string.kilex_extensions_subtitle),
+                        onClick = onExtensions,
+                    )
+                }
             }
             if (searching) SearchableSettingsGroup(search) {
                 val accountTitle = stringResource(R.string.meth_set_accounts)
@@ -1207,7 +1214,16 @@ fun SettingsScreen(
                     subtitle = playerTheme.description(),
                 )
                 TilePicker(
-                    options = PlayerTheme.entries.map { t -> TileOption(t.localizedLabel(), art = { PlayerThemeArt(t) }) },
+                    options = PlayerTheme.entries.map { t ->
+                        TileOption(
+                            t.localizedLabel(),
+                            icon = when (t) {
+                                PlayerTheme.DEFAULT -> SfIcons.Gradient
+                                PlayerTheme.LEGACY -> SfIcons.BlurOn
+                                PlayerTheme.SIMPLE -> SfIcons.Waves
+                            },
+                        )
+                    },
                     selectedIndex = PlayerTheme.entries.indexOf(playerTheme),
                     onSelect = { AppSettings.setPlayerTheme(PlayerTheme.entries[it]) },
                     modifier = Modifier.padding(start = ROW_INSET, end = ROW_INSET, bottom = 14.dp),
@@ -1894,7 +1910,16 @@ fun SettingsScreen(
             row(themeTitle, "dark mode", "light mode") {
                 SettingsRow(icon = SfIcons.Brightness, title = themeTitle)
                 TilePicker(
-                    options = ThemeMode.entries.map { m -> TileOption(m.localizedLabel(), art = { ThemeArt(m) }) },
+                    options = ThemeMode.entries.map { m ->
+                        TileOption(
+                            m.localizedLabel(),
+                            icon = when (m) {
+                                ThemeMode.SYSTEM -> Icons.Rounded.BrightnessAuto
+                                ThemeMode.LIGHT -> Icons.Rounded.LightMode
+                                ThemeMode.DARK -> Icons.Rounded.DarkMode
+                            },
+                        )
+                    },
                     selectedIndex = ThemeMode.entries.indexOf(theme),
                     onSelect = { AppSettings.setThemeMode(ThemeMode.entries[it]) },
                     modifier = Modifier.padding(start = ROW_INSET, end = ROW_INSET, bottom = 14.dp),
@@ -1939,7 +1964,7 @@ fun SettingsScreen(
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .horizontalScroll(rememberScrollState())
+                        .horizontalScroll(rememberScrollState(), flingBehavior = methFlingBehavior())
                         .padding(start = ROW_INSET, end = ROW_INSET, bottom = 14.dp),
                     horizontalArrangement = Arrangement.spacedBy(12.dp),
                 ) {
@@ -2274,7 +2299,16 @@ fun SettingsScreen(
                     )
                     TilePicker(
                         options = listOf(R.string.meth_dj_place_top, R.string.meth_dj_place_after, R.string.meth_dj_place_bottom)
-                            .mapIndexed { i, label -> TileOption(stringResource(label), art = { DjPlaceArt(i) }) },
+                            .mapIndexed { i, label ->
+                                TileOption(
+                                    stringResource(label),
+                                    icon = when (i) {
+                                        0 -> Icons.Rounded.VerticalAlignTop
+                                        1 -> Icons.Rounded.VerticalAlignCenter
+                                        else -> Icons.Rounded.VerticalAlignBottom
+                                    },
+                                )
+                            },
                         selectedIndex = dj.place.coerceIn(0, 2),
                         onSelect = com.meth.music.dj.DjMemory::setPlace,
                         modifier = Modifier.padding(start = ROW_INSET, end = ROW_INSET, bottom = 14.dp),
@@ -3494,7 +3528,7 @@ fun SettingsChoicePage(
     Column(
         modifier
             .fillMaxWidth()
-            .verticalScroll(rememberScrollState())
+            .verticalScroll(rememberScrollState(), flingBehavior = methFlingBehavior())
             .padding(contentPadding),
     ) {
         SettingsPageTitle(stringResource(choice.title))

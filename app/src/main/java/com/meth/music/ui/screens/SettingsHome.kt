@@ -39,12 +39,7 @@ internal class SettingsHomeGroup(val title: String, val rows: List<SettingsHomeR
 @Composable
 internal fun SettingsHomeGroups(groups: List<SettingsHomeGroup>) {
     val storage = if (groups.any { g -> g.rows.any { it.storageBar } }) rememberStorageUse() else null
-    groups.forEachIndexed { groupIndex, group ->
-        // METH: Listening, the pages people open most, as four big tiles; the rest as cards.
-        if (groupIndex == 0) {
-            SettingsHomeTiles(group.title, group.rows)
-            return@forEachIndexed
-        }
+    groups.forEach { group ->
         SettingsGroup(header = group.title) {
             group.rows.forEachIndexed { index, row ->
                 if (index > 0) RowDivider()

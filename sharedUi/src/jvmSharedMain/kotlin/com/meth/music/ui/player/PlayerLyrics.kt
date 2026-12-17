@@ -1,5 +1,6 @@
 package com.meth.music.ui.player
 
+import com.meth.music.ui.motion.methFlingBehavior
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.SizeTransform
 import androidx.compose.animation.core.Animatable
@@ -2204,6 +2205,7 @@ internal fun LyricsPanel(
             end = PLAYER_GUTTER - GLOW_ROOM,
         ),
         verticalArrangement = Arrangement.spacedBy(0.dp),
+        flingBehavior = methFlingBehavior(),
     ) {
         itemsIndexed(lines) { index, line ->
             if (!isSynced && isGeniusSectionHeader(line.text)) {

@@ -1,5 +1,6 @@
 package com.meth.music.ui.screens
 
+import com.meth.music.ui.motion.methFlingBehavior
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
@@ -211,6 +212,7 @@ fun LazyListScope.topPicksSkeleton() {
                     contentPadding = PaddingValues(horizontal = PAGE_GUTTER),
                     horizontalArrangement = Arrangement.spacedBy(14.dp),
                     userScrollEnabled = false,
+                    flingBehavior = methFlingBehavior(),
                 ) {
                     items(2) {
                         ShimmerBox(
@@ -1649,6 +1651,7 @@ fun MoodGridPage(
             horizontalArrangement = Arrangement.spacedBy(LIBRARY_GRID_SPACING),
             verticalArrangement = Arrangement.spacedBy(20.dp),
             modifier = Modifier.padding(horizontal = PAGE_GUTTER),
+            flingBehavior = methFlingBehavior(),
         ) {
             gridItems(TopPickMood.entries, key = { it.name }) { mood ->
                 MoodTile(mood, onClick, Modifier.fillMaxWidth())

@@ -1,5 +1,6 @@
 package com.meth.music.ui.components
 
+import com.meth.music.ui.motion.methFlingBehavior
 import android.provider.Settings
 import android.view.HapticFeedbackConstants
 import androidx.compose.animation.core.Animatable
@@ -253,7 +254,7 @@ fun <T : Any> MethSheetOverlay(
                 Modifier
                     .weight(1f, fill = false)
                     .nestedScroll(pull)
-                    .verticalScroll(rememberScrollState())
+                    .verticalScroll(rememberScrollState(), flingBehavior = methFlingBehavior())
                     .padding(start = 14.dp, end = 14.dp, bottom = if (footer == null) 18.dp else 4.dp),
             ) {
                 content(shown)

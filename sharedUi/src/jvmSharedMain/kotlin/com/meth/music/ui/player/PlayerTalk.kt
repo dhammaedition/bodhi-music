@@ -1,5 +1,6 @@
 package com.meth.music.ui.player
 
+import com.meth.music.ui.motion.methFlingBehavior
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateContentSize
@@ -526,7 +527,7 @@ private fun CommentsSheet(talk: SongTalk, onSeek: (Long) -> Unit, onDismiss: () 
                 MomentsList(talk.moments, onSeek, Modifier.weight(1f))
                 return@Column
             }
-            LazyColumn(contentPadding = PaddingValues(bottom = 24.dp), modifier = Modifier.weight(1f)) {
+            LazyColumn(contentPadding = PaddingValues(bottom = 24.dp), modifier = Modifier.weight(1f), flingBehavior = methFlingBehavior()) {
                 if (comments.isEmpty() && !loading) item(key = "none") {
                     Text(stringResource(Res.string.meth_comments_none), color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(20.dp))
                 }
@@ -577,7 +578,7 @@ private fun CommentsSheet(talk: SongTalk, onSeek: (Long) -> Unit, onDismiss: () 
 private fun MomentsList(moments: List<TalkComment>, onSeek: (Long) -> Unit, modifier: Modifier = Modifier) {
     val accent = MaterialTheme.colorScheme.primary
     val sorted = remember(moments) { moments.sortedBy { it.atMs ?: 0 } }
-    LazyColumn(contentPadding = PaddingValues(top = 10.dp, bottom = 24.dp), modifier = modifier) {
+    LazyColumn(contentPadding = PaddingValues(top = 10.dp, bottom = 24.dp), modifier = modifier, flingBehavior = methFlingBehavior()) {
         items(sorted, key = { it.id }) { m ->
             Row(
                 Modifier

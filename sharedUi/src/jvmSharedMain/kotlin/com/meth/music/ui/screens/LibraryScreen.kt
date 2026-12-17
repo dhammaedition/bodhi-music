@@ -1,5 +1,6 @@
 package com.meth.music.ui.screens
 
+import com.meth.music.ui.motion.methFlingBehavior
 import androidx.compose.material.icons.rounded.Tune
 import com.meth.music.sharedui.resources.*
 import org.jetbrains.compose.resources.DrawableResource
@@ -355,6 +356,7 @@ fun LibraryScreen(
             state = listState,
             modifier = Modifier.fillMaxSize(),
             contentPadding = contentPadding,
+            flingBehavior = methFlingBehavior(),
         ) {
             if (showTitle && !AppUi.host.titlesInTopBar) {
                 item {
@@ -766,6 +768,7 @@ fun LibraryGridPage(
             horizontalArrangement = Arrangement.spacedBy(LIBRARY_GRID_SPACING),
             verticalArrangement = Arrangement.spacedBy(20.dp),
             modifier = Modifier.padding(horizontal = PAGE_GUTTER),
+            flingBehavior = methFlingBehavior(),
         ) {
             if (onNewPlaylist != null) {
                 item(key = "leading") {

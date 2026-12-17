@@ -1,5 +1,6 @@
 package com.meth.music.ui.screens
 
+import com.meth.music.ui.motion.methFlingBehavior
 import com.meth.music.ui.rememberIsForeground
 import com.meth.music.ui.components.trackArtSize
 import com.meth.music.ui.components.contextClick
@@ -236,6 +237,7 @@ fun HomeScreen(
             } else {
                 contentPadding
             },
+            flingBehavior = methFlingBehavior(),
         ) {
             if (title != null) {
                 item { HomeTitle(title, replayYear) }

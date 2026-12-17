@@ -1,5 +1,6 @@
 package com.meth.music.ui.library
 
+import com.meth.music.ui.motion.methFlingBehavior
 import android.widget.Toast
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedContent
@@ -363,6 +364,7 @@ private fun PickPage(picks: MutableList<CustomMix.Seed>, liked: List<Song>, onCl
             horizontalArrangement = Arrangement.spacedBy(12.dp),
             verticalArrangement = Arrangement.spacedBy(18.dp),
             modifier = Modifier.weight(1f),
+            flingBehavior = methFlingBehavior(),
         ) {
             items(shown, key = { it.key }) { seed ->
                 val on = picks.any { it.key == seed.key }
@@ -593,7 +595,7 @@ private fun ResultPage(
     onPlay: (Int) -> Unit,
     onSave: () -> Unit,
 ) {
-    LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 24.dp)) {
+    LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 24.dp), flingBehavior = methFlingBehavior()) {
         item {
             TopRow(
                 start = { IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Rounded.ArrowBack, stringResource(R.string.meth_back)) } },

@@ -110,3 +110,13 @@ notices kept. Fonts from that project are not shipped; the app's own sans is use
 
 METH is an independent app. Its upstream services and trademarks belong to
 their respective owners.
+
+## Flinger
+- https://github.com/iamjosephmj/flinger
+- License: MIT
+- Scroll fling physics for Jetpack Compose, used for list and page scrolling on Android.
+
+## Simple Icons
+- https://simpleicons.org
+- License: CC0 1.0
+- YouTube Music and Spotify brand marks from the Simple Icons set.

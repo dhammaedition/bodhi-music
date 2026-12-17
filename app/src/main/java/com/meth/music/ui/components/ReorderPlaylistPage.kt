@@ -1,5 +1,6 @@
 package com.meth.music.ui.components
 
+import com.meth.music.ui.motion.methFlingBehavior
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.detectDragGestures
@@ -254,7 +255,7 @@ private fun ReorderableSongList(
         }
     }
 
-    LazyColumn(state = listState, modifier = Modifier.fillMaxSize(), contentPadding = contentPadding) {
+    LazyColumn(state = listState, modifier = Modifier.fillMaxSize(), contentPadding = contentPadding, flingBehavior = methFlingBehavior()) {
         itemsIndexed(order, key = { _, song -> reorderKey(song) }) { _, song ->
             val key = reorderKey(song)
             val dragging = held == key

@@ -10,6 +10,7 @@ import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.text.font.FontWeight
 import com.meth.music.sharedui.resources.spotify_logo
+import com.meth.music.sharedui.resources.youtube_music_logo
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.ui.semantics.contentDescription
@@ -136,20 +137,11 @@ fun SourceMark(
 /** YouTube Music's mark: a red disc, a white ring inside it, and a white play triangle. */
 @Composable
 private fun YouTubeMusicLogo(modifier: Modifier, mono: Color? = null) {
-    // In one colour the ring and triangle are cut out of the disc, so the page shows through.
-    val detail = if (mono == null) Color.White else Color.Black
-    val blend = if (mono == null) androidx.compose.ui.graphics.BlendMode.SrcOver else androidx.compose.ui.graphics.BlendMode.Clear
-    Canvas(modifier.graphicsLayer { compositingStrategy = androidx.compose.ui.graphics.CompositingStrategy.Offscreen }) {
-        val r = size.minDimension / 2
-        drawCircle(mono ?: Color(0xFFFF0000), radius = r, center = center)
-        drawCircle(detail, radius = r * 0.56f, center = center, style = Stroke(width = r * 0.09f), blendMode = blend)
-        val h = r * 0.46f
-        val play = Path().apply {
-            moveTo(center.x - h * 0.42f, center.y - h * 0.5f)
-            lineTo(center.x + h * 0.55f, center.y)
-            lineTo(center.x - h * 0.42f, center.y + h * 0.5f)
-            close()
-        }
-        drawPath(play, detail, blendMode = blend)
-    }
+    androidx.compose.foundation.Image(
+        painter = org.jetbrains.compose.resources.painterResource(Res.drawable.youtube_music_logo),
+        contentDescription = null,
+        contentScale = androidx.compose.ui.layout.ContentScale.Crop,
+        colorFilter = mono?.let { androidx.compose.ui.graphics.ColorFilter.tint(it) },
+        modifier = modifier.clip(CircleShape),
+    )
 }

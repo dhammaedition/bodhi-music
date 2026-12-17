@@ -1,5 +1,6 @@
 package com.meth.music.ui.screens
 
+import com.meth.music.ui.motion.methFlingBehavior
 import com.meth.music.ui.components.trackArtSize
 import androidx.compose.ui.layout.ContentScale
 import com.meth.music.data.model.toSong
@@ -256,7 +257,7 @@ fun SearchScreen(
                 // Playlists, Profiles, every one in sight on a phone.
                 Row(
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState())
+                    modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState(), flingBehavior = methFlingBehavior())
                         .padding(start = PAGE_GUTTER, end = PAGE_GUTTER, bottom = 8.dp),
                 ) {
                     filters.forEach { option ->
@@ -277,6 +278,7 @@ fun SearchScreen(
             state = listState,
             modifier = Modifier.weight(1f).fillMaxWidth(),
             contentPadding = PaddingValues(bottom = contentPadding.calculateBottomPadding()),
+            flingBehavior = methFlingBehavior(),
         ) {
             when {
                 searchingLibrary || searchingAddons -> {

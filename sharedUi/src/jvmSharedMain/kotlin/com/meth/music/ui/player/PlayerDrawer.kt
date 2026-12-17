@@ -1,5 +1,6 @@
 package com.meth.music.ui.player
 
+import com.meth.music.ui.motion.methFlingBehavior
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.Spring
@@ -239,7 +240,7 @@ fun PlayerDrawer(
                 }
                 .padding(horizontal = 14.dp)
                 .padding(top = 9.dp, bottom = 18.dp)
-                .verticalScroll(rememberScrollState()),
+                .verticalScroll(rememberScrollState(), flingBehavior = methFlingBehavior()),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             // The grab handle every sheet here has, and the thing that says the

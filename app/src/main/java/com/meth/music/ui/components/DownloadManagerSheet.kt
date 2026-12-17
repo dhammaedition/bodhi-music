@@ -1,5 +1,6 @@
 package com.meth.music.ui.components
 
+import com.meth.music.ui.motion.methFlingBehavior
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.expandHorizontally
@@ -214,6 +215,7 @@ fun DownloadManagerPage(
     LazyColumn(
         modifier = modifier.fillMaxSize(),
         contentPadding = contentPadding,
+        flingBehavior = methFlingBehavior(),
     ) {
         item(key = "header") {
             Column(Modifier.fillMaxWidth()) {

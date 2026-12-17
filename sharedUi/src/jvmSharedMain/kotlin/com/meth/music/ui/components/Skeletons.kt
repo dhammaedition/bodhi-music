@@ -1,5 +1,6 @@
 package com.meth.music.ui.components
 
+import com.meth.music.ui.motion.methFlingBehavior
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.infiniteRepeatable
@@ -155,6 +156,7 @@ fun LazyListScope.recentlyPlayedSkeleton() {
                     contentPadding = PaddingValues(horizontal = PAGE_GUTTER),
                     horizontalArrangement = Arrangement.spacedBy(12.dp),
                     userScrollEnabled = false,
+                    flingBehavior = methFlingBehavior(),
                 ) {
                     item {
                         Column(Modifier.width(columnWidth)) {
@@ -197,6 +199,7 @@ fun ShelfSkeleton(index: Int = 0, cardWidth: Dp = SHELF_CARD_WIDTH, cardCorner: 
             contentPadding = PaddingValues(horizontal = PAGE_GUTTER),
             horizontalArrangement = Arrangement.spacedBy(14.dp),
             userScrollEnabled = false,
+            flingBehavior = methFlingBehavior(),
         ) {
             items(3) { card ->
                 Column(Modifier.width(cardWidth)) {
@@ -238,6 +241,7 @@ fun ReplayCardRowSkeleton(modifier: Modifier = Modifier) {
         contentPadding = PaddingValues(horizontal = PAGE_GUTTER),
         horizontalArrangement = Arrangement.spacedBy(12.dp),
         userScrollEnabled = false,
+        flingBehavior = methFlingBehavior(),
     ) {
         items(2) {
             ShimmerBox(
@@ -297,6 +301,7 @@ fun LazyListScope.detailSkeleton(isArtist: Boolean) {
                         contentPadding = PaddingValues(horizontal = PAGE_GUTTER),
                         horizontalArrangement = Arrangement.spacedBy(12.dp),
                         userScrollEnabled = false,
+                        flingBehavior = methFlingBehavior(),
                     ) {
                         item {
                             Column(Modifier.width(columnWidth)) {

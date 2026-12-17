@@ -1,5 +1,6 @@
 package com.meth.music.ui.screens
 
+import com.meth.music.ui.motion.methFlingBehavior
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
@@ -229,7 +230,7 @@ private fun QuickEditSheet(picked: List<String>, onDismiss: () -> Unit) {
         onDismissRequest = onDismiss,
         sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
     ) {
-        Column(Modifier.verticalScroll(rememberScrollState()).navigationBarsPadding().padding(bottom = 16.dp)) {
+        Column(Modifier.verticalScroll(rememberScrollState(), flingBehavior = methFlingBehavior()).navigationBarsPadding().padding(bottom = 16.dp)) {
             Text(
                 stringResource(R.string.meth_quick_edit_title),
                 style = MaterialTheme.typography.titleLarge,

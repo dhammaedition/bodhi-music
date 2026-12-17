@@ -1,5 +1,6 @@
 package com.meth.music.ui.screens
 
+import com.meth.music.ui.motion.methFlingBehavior
 import com.meth.music.R
 
 import androidx.compose.foundation.layout.PaddingValues
@@ -51,6 +52,7 @@ fun HistoryScreen(
         state = listState,
         modifier = modifier.fillMaxSize(),
         contentPadding = contentPadding,
+        flingBehavior = methFlingBehavior(),
     ) {
         item(key = "history:header") { header() }
         when (state) {

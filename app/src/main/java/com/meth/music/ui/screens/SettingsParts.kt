@@ -440,23 +440,6 @@ internal fun PageLead(text: String) {
     )
 }
 
-/** The big drawing card a page opens with. */
-@Composable
-internal fun HeroCard(
-    modifier: Modifier = Modifier,
-    background: Color = cardColor(),
-    content: @Composable () -> Unit,
-) {
-    Box(
-        modifier
-            .fillMaxWidth()
-            .padding(start = GROUP_INSET, end = GROUP_INSET, bottom = 14.dp)
-            .clip(CardShape)
-            .background(background)
-            .padding(16.dp),
-    ) { content() }
-}
-
 /** Rounds a 0..1 fraction to a percent, for screen readers and labels. */
 internal fun percent(fraction: Float): Int = (fraction * 100).roundToInt()
 

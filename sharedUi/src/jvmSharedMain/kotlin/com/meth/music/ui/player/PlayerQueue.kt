@@ -1,5 +1,6 @@
 package com.meth.music.ui.player
 
+import com.meth.music.ui.motion.methFlingBehavior
 import com.meth.music.ui.components.trackArtSize
 import androidx.compose.ui.layout.ContentScale
 import com.meth.music.sharedui.resources.*
@@ -598,6 +599,7 @@ internal fun InlineQueue(
                     .nestedScroll(keepScroll)
                     .then(if (collapsePlayerOnScroll) Modifier.nestedScroll(controlsOnScroll) else Modifier),
                 contentPadding = PaddingValues(start = PLAYER_GUTTER, end = PLAYER_GUTTER, bottom = footerHeight + scrollDeckInset),
+                flingBehavior = methFlingBehavior(),
             ) {
                 queueHeadingItem(
                     "header-history", tracks.history.isNotEmpty(), reduceAnimation,
