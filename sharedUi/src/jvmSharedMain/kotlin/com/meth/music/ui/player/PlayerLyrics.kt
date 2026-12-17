@@ -50,6 +50,7 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material.icons.rounded.Language
 import androidx.compose.material.icons.rounded.Translate
 import androidx.compose.material3.CircularProgressIndicator
@@ -1651,6 +1652,49 @@ internal fun RomanizationToggleButton(
                 modifier = Modifier.size(19.dp),
             )
         }
+    }
+}
+
+/** METH: the Spicy canvas renderer toggle, beside the translation toggles. Long-press opens its settings. */
+@OptIn(ExperimentalFoundationApi::class)
+@Composable
+internal fun SpicyToggleButton(
+    on: Boolean,
+    enabled: Boolean,
+    onClick: () -> Unit,
+    onLongClick: (() -> Unit)? = null,
+) {
+    val chrome = LocalPlayerChrome.current
+    val tint = when {
+        !enabled -> chromeWhite(0.42f)
+        on -> Color.White.copy(alpha = if (chrome) CHROME_FULL_ALPHA else 1f)
+        else -> chromeWhite(0.78f)
+    }
+    val discAlpha by animateFloatAsState(
+        targetValue = if (on) 0.34f else 0.18f,
+        label = "spicyDisc",
+    )
+    Box(
+        modifier = Modifier
+            .size(34.dp)
+            .clip(CircleShape)
+            .additiveChrome(chrome)
+            .background(Color.White.copy(alpha = discAlpha))
+            .combinedClickable(
+                enabled = enabled,
+                interactionSource = remember { MutableInteractionSource() },
+                indication = null,
+                onLongClick = onLongClick,
+                onClick = onClick,
+            ),
+        contentAlignment = Alignment.Center,
+    ) {
+        Icon(
+            imageVector = Icons.Rounded.AutoAwesome,
+            contentDescription = stringResource(Res.string.spicy_lyrics),
+            tint = tint,
+            modifier = Modifier.size(19.dp),
+        )
     }
 }
 

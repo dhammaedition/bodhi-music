@@ -1208,6 +1208,8 @@ fun NowPlayingScreen(
     var lyricsControlsOpen by remember {
         mutableStateOf(restoredPlayerScreen == LastPlayerScreen.LYRICS)
     }
+    var spicySettingsOpen by remember { mutableStateOf(false) }
+    val spicyOn = PlayerPlatform.host.rememberSpicyLyricsOn()
     var queueControlsOpen by remember { mutableStateOf(true) }
     var queuePaneMounted by remember { mutableStateOf(false) }
     LaunchedEffect(queueSelection.active) {
@@ -1907,6 +1909,9 @@ fun NowPlayingScreen(
                 onSelect = onSelectLyricsProvider,
                 onDismiss = { showLyricsProviders = false },
             )
+        }
+        if (spicySettingsOpen) {
+            PlayerPlatform.host.SpicyLyricsSettings(onClose = { spicySettingsOpen = false })
         }
         LaunchedEffect(PlayerPopups.pipeline) {
             if (PlayerPopups.pipeline) {
@@ -2634,6 +2639,14 @@ fun NowPlayingScreen(
                                     showingTranslation = lyricsTranslation.showingTranslation,
                                     enabled = !lyrics.isNullOrEmpty(),
                                     onClick = lyricsTranslation.toggleTranslation,
+                                )
+                            },
+                            spicyToggle = {
+                                SpicyToggleButton(
+                                    on = spicyOn,
+                                    enabled = !lyrics.isNullOrEmpty(),
+                                    onClick = { PlayerPlatform.host.setSpicyLyricsOn(!spicyOn) },
+                                    onLongClick = { spicySettingsOpen = true },
                                 )
                             },
                             singButton = { SingLyricsButton(enabled = !lyrics.isNullOrEmpty()) },
@@ -4441,12 +4454,21 @@ fun NowPlayingScreen(
                                         .align(Alignment.BottomStart)
                                         .graphicsLayer { alpha = translateFade },
                                 ) {
-                                    RomanizationToggleButton(
-                                        state = lyricsTranslation.romanizationState,
-                                        showingRomanization = lyricsTranslation.showingRomanization,
-                                        enabled = translateShown && !lyrics.isNullOrEmpty(),
-                                        onClick = lyricsTranslation.toggleRomanization,
-                                    )
+                                    Row(verticalAlignment = Alignment.CenterVertically) {
+                                        RomanizationToggleButton(
+                                            state = lyricsTranslation.romanizationState,
+                                            showingRomanization = lyricsTranslation.showingRomanization,
+                                            enabled = translateShown && !lyrics.isNullOrEmpty(),
+                                            onClick = lyricsTranslation.toggleRomanization,
+                                        )
+                                        Spacer(Modifier.width(10.dp))
+                                        SpicyToggleButton(
+                                            on = spicyOn,
+                                            enabled = translateShown,
+                                            onClick = { PlayerPlatform.host.setSpicyLyricsOn(!spicyOn) },
+                                            onLongClick = { spicySettingsOpen = true },
+                                        )
+                                    }
                                 }
                                 // METH: Sing, between the two, as Apple Music has its mic.
                                 SingLyricsButton(

@@ -212,6 +212,17 @@ interface PlayerHost {
         onSeek: (Long) -> Unit,
         modifier: Modifier = Modifier,
     ): Boolean = false
+
+    /** Meth: whether the Spicy canvas renderer is on; read in composition so a toggle recomposes. */
+    @Composable
+    fun rememberSpicyLyricsOn(): Boolean = false
+
+    /** Meth: turns the Spicy canvas renderer on or off. */
+    fun setSpicyLyricsOn(on: Boolean) = Unit
+
+    /** Meth: the Spicy renderer's settings sheet, opened from the lyrics controls. */
+    @Composable
+    fun SpicyLyricsSettings(onClose: () -> Unit) = Unit
 }
 
 private val NoCast = MutableStateFlow(CastUi())

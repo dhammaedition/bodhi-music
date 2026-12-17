@@ -307,6 +307,15 @@ class AndroidPlayerHost(context: Context) : PlayerHost {
         )
         return true
     }
+
+    @Composable
+    override fun rememberSpicyLyricsOn(): Boolean = com.meth.music.ui.lyrics.SpicyLinePref.on
+
+    override fun setSpicyLyricsOn(on: Boolean) = com.meth.music.ui.lyrics.SpicyLinePref.set(app, on)
+
+    @Composable
+    override fun SpicyLyricsSettings(onClose: () -> Unit) =
+        com.meth.music.ui.components.SpicySettingsDialog(onClose = onClose)
 }
 
 /**
