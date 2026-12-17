@@ -233,7 +233,10 @@ class NativeEngine(
             extra = mapOf("x-spotify-connection-id" to connectionId),
         )
         // Its answer is the account's cluster as it stands: the devices before any update comes.
-        runCatching { (EngineJson.parseToJsonElement(hobs.text()) as? JsonObject)?.let(Cluster::parse) }.getOrNull()?.let { _cluster.value = it }
+        runCatching { (EngineJson.parseToJsonElement(hobs.text()) as? JsonObject)?.let(Cluster::parse) }.getOrNull()?.let {
+            _cluster.value = it
+            SpotifyMirror.noteCluster()
+        }
         emit(EngineEvent.Registered(deviceId))
     }
 
@@ -380,7 +383,10 @@ class NativeEngine(
         // The account's cluster changed (a device came, went, took playback, paused): kept as it is now.
         // A payload sent compressed (a string, not an object) is skipped: the next update brings it.
         if (f.type == "message" && f.uri?.startsWith("hm://connect-state/v1/cluster") == true) {
-            (f.payloads?.firstOrNull() as? JsonObject)?.let(Cluster::parse)?.let { _cluster.value = it }
+            (f.payloads?.firstOrNull() as? JsonObject)?.let(Cluster::parse)?.let {
+                _cluster.value = it
+                SpotifyMirror.noteCluster()
+            }
             return
         }
         if (f.type != "message" || f.uri != "hm://track-playback/v1/command") return

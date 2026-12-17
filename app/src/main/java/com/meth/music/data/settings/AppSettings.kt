@@ -474,6 +474,8 @@ object AppSettings {
 
     /** METH: send what plays to the extension's service history (Spotify). Off by default. */
     val sendListens = MutableStateFlow(false)
+    /** METH: show what plays as a native listening activity on Instagram, Discord and elsewhere. On by default. */
+    val listenActivity = MutableStateFlow(true)
     /** METH: only on Wi-Fi (a listen costs about 1 MB a minute). On by default. */
     val sendListensWifiOnly = MutableStateFlow(true)
 
@@ -488,6 +490,12 @@ object AppSettings {
     fun setSendListensWifiOnly(value: Boolean) {
         sendListensWifiOnly.value = value
         prefs.edit().putBoolean(KEY_SEND_LISTENS_WIFI_ONLY, value).apply()
+        com.meth.music.extension.ListenMirror.publish()
+    }
+
+    fun setListenActivity(value: Boolean) {
+        listenActivity.value = value
+        prefs.edit().putBoolean(KEY_LISTEN_ACTIVITY, value).apply()
         com.meth.music.extension.ListenMirror.publish()
     }
 
@@ -1349,6 +1357,7 @@ object AppSettings {
         quickTiles.value = prefs.getString(KEY_QUICK_TILES, null)?.split(",")?.filter { it.isNotBlank() } ?: DEFAULT_QUICK_TILES
         settingsRecent.value = prefs.getString(KEY_SETTINGS_RECENT, "").orEmpty().split("\n").filter { it.isNotBlank() }
         sendListens.value = prefs.getBoolean(KEY_SEND_LISTENS, false)
+        listenActivity.value = prefs.getBoolean(KEY_LISTEN_ACTIVITY, true)
         sendListensWifiOnly.value = prefs.getBoolean(KEY_SEND_LISTENS_WIFI_ONLY, true)
         singMicShown.value = singOnLyrics.value && singEnabled.value
         _autoMixArtwork.value = AutoMixArtworkPreferences(
@@ -2979,6 +2988,7 @@ object AppSettings {
     private const val KEY_SETTINGS_RECENT = "meth_settings_recent"
     val DEFAULT_QUICK_TILES: List<String> get() = listOf("lossless_mobile", "automix", "lyrics", "wifi_downloads")
     private const val KEY_SEND_LISTENS = "kilex_extensions_send_listens"
+    private const val KEY_LISTEN_ACTIVITY = "kilex_extensions_listen_activity"
     private const val KEY_SEND_LISTENS_WIFI_ONLY = "kilex_extensions_send_listens_wifi"
     private const val KEY_AUTOMIX_ART_TRANSITION = "automix_art_transition"
     private const val KEY_AUTOMIX_MINI_ART_TRANSITION = "automix_mini_art_transition"

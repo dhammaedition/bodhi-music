@@ -186,6 +186,7 @@ private fun ExtensionAutoUpdateRow(onMessage: (String) -> Unit) {
 @Composable
 private fun SendListensRows(extension: InstalledExtension) {
     val on by com.meth.music.data.settings.AppSettings.sendListens.collectAsStateWithLifecycle()
+    val activity by com.meth.music.data.settings.AppSettings.listenActivity.collectAsStateWithLifecycle()
     val wifiOnly by com.meth.music.data.settings.AppSettings.sendListensWifiOnly.collectAsStateWithLifecycle()
     var status by remember { mutableStateOf<String?>(null) }
     val foreground = rememberIsForeground()
@@ -207,10 +208,10 @@ private fun SendListensRows(extension: InstalledExtension) {
         // shows once there is one; the extension's resting words ("Off", "Paused", "Playing
         // from Spotify") never show while on, so the line can't read as off when it's on.
         // A status that reads like a web address (an older extension's) is never shown.
-        subtitle = if (!on) {
-            stringResource(R.string.meth_send_listens_subtitle, extension.name)
-        } else {
-            status?.takeIf { sendStatusShown(it) } ?: stringResource(R.string.meth_send_listens_on, extension.name)
+        subtitle = when {
+            !on -> stringResource(R.string.meth_send_listens_subtitle, extension.name)
+            !activity -> stringResource(R.string.meth_send_listens_activity_off, extension.name)
+            else -> status?.takeIf { sendStatusShown(it) } ?: stringResource(R.string.meth_send_listens_on, extension.name)
         },
         onClick = { com.meth.music.data.settings.AppSettings.setSendListens(!on) },
         trailing = {
@@ -221,6 +222,18 @@ private fun SendListensRows(extension: InstalledExtension) {
         },
     )
     if (on) {
+        SettingsRow(
+            icon = SfIcons.Sparkles,
+            title = stringResource(R.string.meth_listen_activity),
+            subtitle = stringResource(R.string.meth_listen_activity_subtitle),
+            onClick = { com.meth.music.data.settings.AppSettings.setListenActivity(!activity) },
+            trailing = {
+                com.meth.music.ui.components.IosSwitch(
+                    checked = activity,
+                    onCheckedChange = com.meth.music.data.settings.AppSettings::setListenActivity,
+                )
+            },
+        )
         SettingsRow(
             icon = SfIcons.Wifi,
             title = stringResource(R.string.meth_send_listens_wifi, extension.name),

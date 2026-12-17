@@ -101,7 +101,7 @@ object ListenMirror {
         // and "Only on Wi-Fi" decide, as for every other song.
         val heard = com.meth.music.data.sources.ExtensionPlayback.isHeard(state?.key) &&
             !com.meth.music.data.sources.ExtensionPlayback.loadsAhead()
-        val allowed = heard || AppSettings.sendListens.value &&
+        val allowed = heard || AppSettings.sendListens.value && AppSettings.listenActivity.value &&
             !(AppSettings.sendListensWifiOnly.value && metered())
         wanted.value = if (allowed) state else null
         NerdStats.listenLine.value = lineFor(state, allowed)
@@ -115,6 +115,7 @@ object ListenMirror {
         val name = extension.name
         val id = when {
             !AppSettings.sendListens.value && !allowed -> R.string.meth_nerd_listen_off
+            !AppSettings.listenActivity.value && !allowed && AppSettings.sendListens.value -> R.string.meth_nerd_listen_activity_off
             !allowed -> R.string.meth_nerd_listen_mobile
             !state.playing -> R.string.meth_nerd_listen_paused
             else -> R.string.meth_nerd_listen_sending

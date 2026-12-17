@@ -464,6 +464,9 @@
     <string name="meth_send_listens">Send listens to %1$s</string>
     <string name="meth_send_listens_subtitle">Off. Nothing you play here goes to %1$s.</string>
     <string name="meth_send_listens_on">On. Songs you play here also go to your %1$s history, Wrapped and top artists.</string>
+    <string name="meth_listen_activity">Listening activity</string>
+    <string name="meth_listen_activity_subtitle">Show what you play on Instagram and Discord</string>
+    <string name="meth_send_listens_activity_off">Listening activity is off, so nothing is sent to %1$s.</string>
     <string name="meth_send_listens_wifi">Send to %1$s only on Wi-Fi</string>
     <string name="meth_send_listens_wifi_subtitle">On: sent only on Wi-Fi. Off: sent on mobile data too.</string>
     <string name="meth_extensions_updates_header">Updates</string>
@@ -756,6 +759,7 @@
     <string name="meth_nerd_listen_sending">%1$s: this play goes to your history</string>
     <string name="meth_nerd_listen_paused">%1$s: paused, nothing sent now</string>
     <string name="meth_nerd_listen_off">%1$s: not sent (Send listens is off)</string>
+    <string name="meth_nerd_listen_activity_off">%1$s: not sent (Listening activity is off)</string>
     <string name="meth_nerd_listen_mobile">%1$s: not sent on mobile data</string>
     <string name="meth_sent_listens">Sent to %1$s</string>
     <string name="meth_sent_listens_sub">The songs METH sent to your %1$s history</string>
