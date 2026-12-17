@@ -117,7 +117,18 @@ jobs:
       - name: Verify release extension compatibility
         run: python3 scripts/check_extension_release.py prod
 
+      - name: Upload build artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: METH-${{ github.run_number }}
+          path: |
+            app/build/outputs/apk/prod/release/*.apk
+            app/build/outputs/apk/prod/debug/*.apk
+            extension-spotify/build/outputs/extension/spotify.kxt
+          if-no-files-found: error
+
       - name: Publish versioned release
+        if: github.ref == 'refs/heads/main'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
