@@ -120,7 +120,6 @@ class DiscordRPC(
             buttons = buttons.ifEmpty { null },
             type = type,
             statusDisplayType = if (useDetails) StatusDisplayType.DETAILS else StatusDisplayType.STATE,
-            since = currentTime,
             startTime = start,
             endTime = end,
             applicationId = DiscordApplication.ID,

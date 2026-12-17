@@ -167,8 +167,10 @@ object ExtensionCalls {
         call(extension, SONG_TIMEOUT_MS) { it.service.listen(state) }
     }
 
-    suspend fun listenStatus(extension: InstalledExtension): String? =
-        call(extension, SONG_TIMEOUT_MS) { it.service.listenStatus() }
+    suspend fun listenStatus(
+        extension: InstalledExtension,
+        timeoutMs: Long = SONG_TIMEOUT_MS,
+    ): String? = call(extension, timeoutMs) { it.service.listenStatus() }
 
     /** METH: the first connected extension that exposes its account history, with its newest tracks. */
     suspend fun history(): Pair<InstalledExtension, List<ExtSong>>? {

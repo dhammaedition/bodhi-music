@@ -16,3 +16,11 @@ data class Payload(
     @SerialName("d")
     val d: JsonElement? = null,
 )
+
+@Serializable
+data class OutgoingPayload(
+    @SerialName("op")
+    val op: OpCode,
+    @SerialName("d")
+    val d: JsonElement,
+)

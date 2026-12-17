@@ -60,6 +60,17 @@ object ListenMirror {
     fun spotifyHearsNow(): Boolean =
         wanted.value?.playing == true && ExtensionHost.serving(ExtensionFeature.LISTENS).isNotEmpty()
 
+    /**
+     * METH: whether the Spotify extension is actually playing the current song on its mirror now,
+     * not merely configured to send it. Only then can Discord draw Spotify's own card for it.
+     */
+    suspend fun spotifySendsNow(): Boolean {
+        if (!spotifyHearsNow()) return false
+        val extension = ExtensionHost.serving(ExtensionFeature.LISTENS).firstOrNull() ?: return false
+        val status = ExtensionCalls.listenStatus(extension, 2_000L) ?: return false
+        return status.startsWith("Sending")
+    }
+
     /** Main thread: reads [player] (the one heard). */
     fun onPlayer(context: Context, player: Player) {
         this.context = context.applicationContext

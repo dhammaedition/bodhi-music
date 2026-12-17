@@ -6292,8 +6292,18 @@ private fun MethApp(
                     }
                     DiscordLoginScreen(
                         onTokenCaptured = { token ->
-                            AppSettings.setDiscordToken(token)
-                            showDiscordLogin = false
+                            val info = withContext(Dispatchers.IO) {
+                                com.my.kizzy.rpc.KizzyRPC.getUserInfo(
+                                    token,
+                                    com.meth.music.data.discord.SuperProperties.userAgent,
+                                    com.meth.music.data.discord.SuperProperties.superPropertiesBase64,
+                                )
+                            }
+                            info.onSuccess {
+                                AppSettings.setDiscordAccount(it.username, it.name, it.avatar)
+                                AppSettings.setDiscordToken(token)
+                                showDiscordLogin = false
+                            }.isSuccess
                         },
                     )
                 }

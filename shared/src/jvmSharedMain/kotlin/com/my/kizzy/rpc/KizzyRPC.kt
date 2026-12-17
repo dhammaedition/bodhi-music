@@ -127,19 +127,23 @@ open class KizzyRPC(
                     type = type.value,
                     statusDisplayType = statusDisplayType.value,
                     timestamps = Timestamps(startTime, endTime),
-                    assets = Assets(
-                        largeImage = largeImage?.resolveImage(resolveExternal),
-                        smallImage = smallImage?.resolveImage(resolveExternal),
-                        largeText = largeText,
-                        smallText = smallText,
-                    ),
+                    assets = if (largeImage != null || smallImage != null) {
+                        Assets(
+                            largeImage = largeImage?.resolveImage(resolveExternal),
+                            smallImage = smallImage?.resolveImage(resolveExternal),
+                            largeText = largeText,
+                            smallText = smallText,
+                        )
+                    } else {
+                        null
+                    },
                     buttons = buttons?.map { it.first },
-                    metadata = Metadata(buttonUrls = buttons?.map { it.second }),
-                    applicationId = applicationId.takeIf { !buttons.isNullOrEmpty() },
+                    metadata = buttons?.let { Metadata(buttonUrls = it.map { button -> button.second }) },
+                    applicationId = applicationId?.takeIf { it.isNotBlank() },
                     url = streamUrl,
                 ),
             ),
-            afk = true,
+            afk = false,
             since = since,
             status = status ?: "online",
         )
