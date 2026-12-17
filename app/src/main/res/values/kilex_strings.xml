@@ -926,4 +926,19 @@
     <string name="meth_edit_preview_hint">Tap Preview to listen before you pick.</string>
     <string name="meth_edit_preview_failed">Can\'t play this one</string>
     <string name="meth_edit_needs_library">Add this song to your library first. Like it or download it, then you can edit it.</string>
+    <string name="spicy_settings_title">Spicy lyrics</string>
+    <string name="spicy_lyrics_title">Spicy lyrics</string>
+    <string name="spicy_settings_close">Done</string>
+    <string name="spicy_setting_letters">Animate every letter</string>
+    <string name="spicy_setting_background">Drifting cover</string>
+    <string name="spicy_setting_glow">Glow</string>
+    <string name="spicy_setting_blur">Blur</string>
+    <string name="spicy_setting_smooth">Smooth scrolling</string>
+    <string name="spicy_setting_motion">Extra word motion</string>
+    <string name="spicy_setting_motion_sub">Sung words lift a little more</string>
+    <string name="spicy_setting_scale">%1$d%%</string>
+    <string name="spicy_setting_size">Text size</string>
+    <string name="lyrics_back_to_line">Back to the line playing</string>
+    <string name="meth_spicy_row">Spicy lyrics</string>
+    <string name="meth_spicy_row_sub">Word-by-word canvas with glow and motion</string>
 </resources>
