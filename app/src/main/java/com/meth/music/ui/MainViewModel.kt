@@ -4109,28 +4109,27 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         val identity = listenerKey()
         _history.value = UiState.Loading
         viewModelScope.launch {
-            // METH: History is what this phone actually played, newest first, the
-            // same local listen log Revera keeps. Existing listening stats seed it
-            // for songs heard before the event log was introduced.
-            val local = runCatching { com.meth.music.data.local.ListenHistory.recent(200) }.getOrDefault(emptyList())
-            val fromStats = runCatching { com.meth.music.data.stats.ListeningStats.recentTracks(200) }.getOrDefault(emptyList())
-            // METH: the account's real Spotify "Recently played" first, then anything played
-            // on this phone that Spotify has not listed yet (offline, local or still syncing).
-            val accountSongs = runCatching { ExtensionCalls.history() }.getOrNull()?.second.orEmpty().map { song ->
+            // METH: History is the send-listen log itself: the same records Settings → Extensions →
+            // Send listens shows, with artwork, album and service id when the playback carried them.
+            val context = getApplication<Application>()
+            runCatching { com.meth.music.extension.SentListens.load(context) }
+            val sent = com.meth.music.extension.SentListens.entries.value
+            val songs = sent.map { entry ->
+                val origin = entry.origin?.let { name -> runCatching { Provider.valueOf(name) }.getOrNull() }
+                    ?: Provider.EXTENSION
                 Song(
-                    videoId = SPOTIFY_MISSING_PREFIX + song.id,
-                    title = song.title,
-                    artist = song.artist,
-                    thumbnailUrl = song.imageUrl,
-                    durationText = song.durationMs.takeIf { it > 0 }?.let { ms ->
-                        "%d:%02d".format(ms / 60000, ms / 1000 % 60)
-                    },
-                    albumName = song.album,
-                    externalId = song.id,
-                    origin = Provider.EXTENSION,
+                    videoId = entry.trackId?.takeIf { it.isNotBlank() }
+                        ?.let { SPOTIFY_MISSING_PREFIX + it }
+                        ?: ("sent:" + entry.title + "\u0000" + entry.artist),
+                    title = entry.title,
+                    artist = entry.artist,
+                    thumbnailUrl = entry.art,
+                    durationText = entry.durationText,
+                    albumName = entry.album,
+                    externalId = entry.trackId,
+                    origin = origin,
                 )
-            }
-            val songs = (accountSongs + local + fromStats).distinctBy(::historyIdentity).take(200)
+            }.distinctBy(::historyIdentity).take(200)
             val next = if (songs.isEmpty()) UiState.Error(text(R.string.history_empty)) else UiState.Success(songs)
             if (identity == listenerKey()) _history.value = next
         }
@@ -4326,9 +4325,9 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
             SearchHistoryEntity(
                 id = "q:" + term.lowercase(Locale.ROOT),
                 title = term,
-                subtitle = text(R.string.search),
+                subtitle = "",
                 artworkUrl = null,
-                entityType = EntityType.TRACK,
+                entityType = EntityType.OTHER,
             ),
         )
     }

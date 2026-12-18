@@ -5105,8 +5105,11 @@ class PlaybackService : MediaLibraryService() {
         }
         // METH: a downloaded song streamed for its better quality ("Stream best quality when
         // online") whose stream failed plays its download instead. Not an attempt spent.
+        // METH: if the user chose Spotify as the default source, a song with a Spotify
+        // source must never be silently replaced with a downloaded YouTube copy either.
         if (uri?.scheme != "file" && uri?.scheme != "content" &&
             com.meth.music.data.settings.AppSettings.streamOverDownloads.value &&
+            !SpotifySourcePolicy.isSpotifySourceUri(uri!!) &&
             Downloads.verifiedSavedUri(mediaId) != null
         ) {
             val local = item.toSong().toMediaItem(preferDownload = true)
@@ -5145,23 +5148,9 @@ class PlaybackService : MediaLibraryService() {
             DirectSourceGate.forget(mediaId)
             TrackLog.w("Kilex", "$mediaId: the source above Spotify failed; Spotify plays it", about = mediaId)
         }
-        // METH: a Spotify song Spotify can't play (twice) goes to its YouTube Music copy
-        // instead of being skipped. Once per song, so a song on neither can still move on.
-        if (attempts >= 2 && uri?.authority == "source" && spotifyRescued.add(mediaId)) {
-            val configId = uri.getQueryParameter("s")
-            val song = item.toSong()
-            if (configId != null && SourceRegistry.config(configId)?.kind == SourceKind.EXTENSION &&
-                com.meth.music.data.sources.ExtensionPlayback.isDirect(song)
-            ) {
-                val youtubeId = SourceRegistry.active().firstOrNull { it.kind == SourceKind.YOUTUBE }?.configId
-                if (youtubeId != null) {
-                    TrackLog.w("Kilex", "$mediaId: Spotify failed twice; playing its YouTube Music copy", about = mediaId)
-                    recoveries.remove(mediaId)
-                    playSpotifySongFromYouTube(mediaId, youtubeId, song, rescue = true)
-                    return
-                }
-            }
-        }
+        // METH: a Spotify source song chosen as the default source is not silently swapped to a
+        // YouTube copy in the background. It retries/skips on its own source; Play from → YouTube
+        // below is the explicit path that may ask for a YouTube copy.
         // A manifest read as audio is not a broken stream, and everything below
         // this line would treat it as one. Ahead of the verdict and the attempt
         // budget for the same reason as the local-file case above: this is not
@@ -5314,6 +5303,9 @@ class PlaybackService : MediaLibraryService() {
         // A track the listener picked from an addon is that addon's or nothing:
         // a YouTube Opus copy under it is a different, lesser recording they
         // did not ask for. Let the ordinary retry/skip path deal with it.
+        // METH: a Spotify source song is never replaced by a YouTube copy automatically.
+        // Only an explicit Play from → YouTube swap can leave this source.
+        if (SpotifySourcePolicy.blocksAutomaticYouTubeFallback(playbackUri)) return false
         if (playbackUri.authority == "source" && SourceResolver.isPickedAddonRow(playbackUri)) return false
         val videoId = playbackUri.getQueryParameter("v")
         val substituted = videoId?.let(StreamChoice::isSubstitute) == true
@@ -5344,7 +5336,9 @@ class PlaybackService : MediaLibraryService() {
         why: String,
     ): Boolean {
         val videoId = playbackUri.getQueryParameter("v")
-        val fallback = item.toYouTubeFallbackMediaItem() ?: return false
+        val fallback = if (SpotifySourcePolicy.blocksAutomaticYouTubeFallback(playbackUri)) null
+            else item.toYouTubeFallbackMediaItem()
+        if (fallback == null) return false
         val mediaId = item.mediaId
 
         QualityUpgrade.forget(mediaId)

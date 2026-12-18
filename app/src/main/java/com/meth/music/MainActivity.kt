@@ -3958,7 +3958,8 @@ private fun MethApp(
                                     // Tap a history entity: navigate to it or play it directly.
                                     // Do NOT recordEntity here — tapping an existing history item
                                     // must not update its timestamp and push it to the top.
-                                    if (entity.entityType == EntityType.TRACK && entity.id.startsWith("q:")) {
+                                    if (entity.id.startsWith("q:")) {
+                                        // METH: recent searches are plain text terms; tapping one re-runs it.
                                         viewModel.onQueryChange(entity.title)
                                         viewModel.submitSearch()
                                     } else if (entity.entityType == EntityType.TRACK &&

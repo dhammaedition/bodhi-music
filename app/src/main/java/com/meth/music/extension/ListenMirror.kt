@@ -27,6 +27,8 @@ object ListenMirror {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private val wanted = MutableStateFlow<ListenState?>(null)
     @Volatile private var raw: ListenState? = null
+    /** The song the last [raw] state came from, so a sent listen keeps its artwork and album. */
+    @Volatile private var rawSong: com.meth.music.data.model.Song? = null
     @Volatile private var context: Context? = null
     /** The song last put on the Sent list, so one play is listed once. */
     @Volatile private var lastListed: String? = null
@@ -47,7 +49,18 @@ object ListenMirror {
                     val ctx = context
                     if (state != null && state.playing && ctx != null && state.key != lastListed) {
                         lastListed = state.key
-                        SentListens.add(ctx, state.title, state.artist)
+                        val song = rawSong
+                        SentListens.add(
+                            ctx,
+                            state.title,
+                            state.artist,
+                            trackId = state.serviceId,
+                            art = song?.thumbnailUrl,
+                            album = song?.albumName,
+                            durationText = song?.durationText,
+                            origin = song?.origin?.name,
+                            atMs = state.atMs,
+                        )
                     }
                 }
         }
@@ -83,6 +96,7 @@ object ListenMirror {
             player.currentPosition <= 3_000L
         ) return
         if (song?.videoId != raw?.key) lastListed = null
+        rawSong = song
         raw = song?.let {
             ListenState(
                 key = it.videoId,
@@ -104,6 +118,7 @@ object ListenMirror {
     /** Nothing plays any more (the service is going). */
     fun stop() {
         raw = null
+        rawSong = null
         current.value = null
         publish()
     }

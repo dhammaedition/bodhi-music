@@ -2,6 +2,7 @@ package com.meth.music.ui.spicy
 
 import com.meth.music.data.lyrics.LyricLine
 import com.meth.music.data.lyrics.LyricWord
+import com.meth.music.ui.spicy.models.LineRole
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -76,5 +77,40 @@ class SpicyBridgeTest {
         val mismatched = lines.toSpicyLines(listOf(LyricLine(timeMs = 0, text = "hola")))
         assertNull(mismatched[0].translation)
         assertNull(mismatched[1].translation)
+    }
+
+    @Test
+    fun longGapWithoutMarkerBecomesThreeDotInterlude() {
+        val lines = listOf(
+            LyricLine(timeMs = 1_000, text = "first", sungUntilMs = 2_000),
+            LyricLine(timeMs = 8_000, text = "second"),
+        )
+        val spicy = lines.toSpicyLines()
+        assertEquals(3, spicy.size)
+        assertEquals(LineRole.INTERLUDE, spicy[1].role)
+        assertEquals(2_000, spicy[1].startMs)
+        assertEquals(8_000, spicy[1].endMs)
+    }
+
+    @Test
+    fun longGapWithoutMarkerAlsoWorksForGluedWordSync() {
+        val lines = listOf(
+            LyricLine(
+                timeMs = 100,
+                text = "withoutspace",
+                words = listOf(
+                    LyricWord(100, 900, "without"),
+                    LyricWord(900, 1_400, "space"),
+                ),
+            ),
+            LyricLine(
+                timeMs = 7_000,
+                text = "next line",
+                words = listOf(LyricWord(7_000, 7_500, "next"), LyricWord(7_500, 8_000, "line")),
+            ),
+        )
+        val spicy = lines.toSpicyLines()
+        assertEquals(LineRole.INTERLUDE, spicy.single { it.isInterlude }.role)
+        assertTrue(spicy.first().words.last().isPartOfWord)
     }
 }

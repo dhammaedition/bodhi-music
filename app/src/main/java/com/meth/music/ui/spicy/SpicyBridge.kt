@@ -43,6 +43,7 @@ import com.meth.music.ui.spicy.canvas.DynamicBackgroundView
 import com.meth.music.ui.spicy.canvas.LyricsView
 import com.meth.music.ui.spicy.canvas.LyricsViewState
 import com.meth.music.ui.spicy.models.Line
+import com.meth.music.ui.spicy.models.LineRole
 import com.meth.music.ui.spicy.models.LyricsFooter
 import com.meth.music.ui.spicy.models.LyricsType
 import com.meth.music.ui.spicy.models.Word
@@ -65,9 +66,49 @@ import kotlinx.coroutines.withContext
  */
 fun List<LyricLine>.toSpicyLines(translations: List<LyricLine>? = null): List<Line> {
     val subs = translations?.takeIf { it.size == size }
-    val out = ArrayList<Line>(size)
+    val out = ArrayList<Line>(size + 4)
     forEachIndexed { i, l ->
-        val end = getOrNull(i + 1)?.timeMs?.takeIf { it > l.timeMs } ?: (l.timeMs + 4_000L)
+        if (l.isGap) {
+            // METH: parsers mark long instrumental stretches with a blank line. Spicy's canvas
+            // draws those as an INTERLUDE row (the three animated dots), timed until the next
+            // vocal, instead of turning the marker into an empty timed lyric line.
+            val next = getOrNull(i + 1)
+            if (next != null && next.timeMs > l.timeMs && !next.isGap) {
+                out.add(
+                    Line(
+                        words = emptyList(),
+                        startMs = l.timeMs,
+                        endMs = next.timeMs,
+                        role = LineRole.INTERLUDE,
+                        translation = subs?.getOrNull(i)?.text?.trim()?.takeIf { it.isNotEmpty() },
+                    ),
+                )
+            }
+            return@forEachIndexed
+        }
+        // METH: a long gap between two vocal lines with no parser-supplied blank marker still needs
+        // the Spicy three-dot interlude. Its duration is measured from the previous line's explicit
+        // end (word/TTML end) to this line's start, with the same 3s normal / 5s minimal threshold.
+        val previous = getOrNull(i - 1)?.takeIf { !it.isGap }
+        val previousEnd = previous?.let { p -> p.words.lastOrNull()?.endMs ?: p.sungUntilMs }
+        val gapThreshold = if (l.isWordSynced || previous?.isWordSynced == true) 5_000L else 3_000L
+        if (previousEnd != null && l.timeMs - previousEnd >= gapThreshold) {
+            val lastOut = out.lastOrNull()
+            if (lastOut == null || !lastOut.isInterlude || lastOut.endMs != previousEnd) {
+                out.add(
+                    Line(
+                        words = emptyList(),
+                        startMs = previousEnd,
+                        endMs = l.timeMs,
+                        role = LineRole.INTERLUDE,
+                    ),
+                )
+            }
+        }
+        val nextStart = getOrNull(i + 1)?.takeIf { !it.isGap }?.timeMs
+        val end = l.sungUntilMs?.takeIf { it > l.timeMs }
+            ?: nextStart?.takeIf { it > l.timeMs }
+            ?: (l.timeMs + 4_000L)
         out.add(
             Line(
                 words = l.toSpicyWords(end),

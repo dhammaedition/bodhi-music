@@ -1509,6 +1509,8 @@ object AppSettings {
         listenBrainzPrimaryArtistOnly.value = prefs.getBoolean(KEY_LISTENBRAINZ_PRIMARY_ARTIST_ONLY, false)
         spotifySpdcToken.value = secret(KEY_SPOTIFY_SPDC_TOKEN)
         // METH: "Play from" is for one song only (D41); an old saved "every song from Spotify" is cleared.
+        // The Sources copy of Send listens was also written before the Extensions switch existed;
+        // reading the switch's value keeps history sending in sync on an existing install.
         sourceSettings.value = readSourceSettings().let { it.copy(sendListens = sendListens.value, playFrom = PlayFrom.YOUTUBE) }
         homeLayout.value = readHomeLayout()
         replayGenres.value = prefs.getBoolean(KEY_REPLAY_GENRES, true)

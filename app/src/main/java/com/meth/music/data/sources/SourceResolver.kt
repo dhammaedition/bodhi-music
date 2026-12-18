@@ -244,6 +244,9 @@ object SourceResolver {
                 }
             }
                 ?.let { return it.copy(sourceConfigId = pinned.configId) }
+            // METH: a Spotify source row is answered only by Spotify. Do not search addons
+            // underneath it or let playback recovery turn it into a YouTube copy.
+            if (spotifyOwn) return null
         }
 
         // Last resort. A track whose own source is down is still a track the
@@ -255,6 +258,7 @@ object SourceResolver {
         // never be written into the pinned source's cache entry. A failed
         // source falls through to playback recovery, which swaps the item to
         // an explicit direct-YouTube URI with its own cache key.
+        if (pinned?.kind == SourceKind.EXTENSION) return null
         val fallbacks = active.filterNot {
             it.configId == configId || it.kind == SourceKind.YOUTUBE
         }

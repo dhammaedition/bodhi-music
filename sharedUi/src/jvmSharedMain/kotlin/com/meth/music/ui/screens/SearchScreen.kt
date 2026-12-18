@@ -875,19 +875,55 @@ private fun LazyListScope.recentSearches(
         }
     }
     items(history, key = { "recent:${it.id}" }) { entity ->
-        // A recent track gets the same menu and swipe as a result row, so it can
-        // be queued without interrupting what's playing. The ids an old build
-        // saved as raw queries ("q:…") have no track behind them.
-        val song = entity.toSong()
-        RecentSearchEntityRow(
-            entity = entity,
-            isCurrent = entity.entityType == EntityType.TRACK && entity.id == currentSong?.videoId,
-            isPlaying = isPlaying,
-            onClick = { onClick(entity) },
-            onLongPress = song?.let { { onSongLongPress(it) } },
-            onRemove = { onRemove(entity.id) },
-            onSwipeToQueue = song?.let { { onSongSwipe(it) } },
-        )
+        // METH: recents are plain text queries, like 0.0.4/0.0.5. Do not render a
+        // blank cover for a typed term; only real result entities (old saved rows)
+        // keep the artwork row.
+        if (entity.id.startsWith("q:") || entity.artworkUrl.isNullOrBlank()) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clickable { onClick(entity) }
+                    .padding(start = PAGE_GUTTER, end = 8.dp, top = 6.dp, bottom = 6.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text(
+                    text = entity.title,
+                    style = MaterialTheme.typography.titleMedium,
+                    color = MaterialTheme.colorScheme.onBackground,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f),
+                )
+                Box(
+                    modifier = Modifier
+                        .size(40.dp)
+                        .clip(CircleShape)
+                        .clickable { onRemove(entity.id) },
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Icon(
+                        Icons.Rounded.Close,
+                        contentDescription = stringResource(Res.string.recent_search_remove, entity.title),
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.size(18.dp),
+                    )
+                }
+            }
+        } else {
+            // A recent track gets the same menu and swipe as a result row, so it can
+            // be queued without interrupting what's playing. The ids an old build
+            // saved as raw queries ("q:…") have no track behind them.
+            val song = entity.toSong()
+            RecentSearchEntityRow(
+                entity = entity,
+                isCurrent = entity.entityType == EntityType.TRACK && entity.id == currentSong?.videoId,
+                isPlaying = isPlaying,
+                onClick = { onClick(entity) },
+                onLongPress = song?.let { { onSongLongPress(it) } },
+                onRemove = { onRemove(entity.id) },
+                onSwipeToQueue = song?.let { { onSongSwipe(it) } },
+            )
+        }
     }
 }
 
