@@ -65,7 +65,9 @@ object ListeningRecorder {
         val counts = !playCounted && playedThisTrack >= threshold
         if (counts) playCounted = true
 
-        ListeningStats.record(enriched(song), step, counts)
+        val full = enriched(song)
+        ListeningStats.record(full, step, counts)
+        if (counts) com.meth.music.data.local.ListenHistory.record(full)
 
         if (++samplesSinceFlush >= FLUSH_EVERY) {
             samplesSinceFlush = 0

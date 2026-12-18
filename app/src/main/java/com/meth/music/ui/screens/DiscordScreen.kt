@@ -177,6 +177,7 @@ fun DiscordScreen(
     val status by AppSettings.discordStatus.collectAsStateWithLifecycle()
     val activityType by AppSettings.discordActivityType.collectAsStateWithLifecycle()
     val infoDismissed by AppSettings.discordInfoDismissed.collectAsStateWithLifecycle()
+    val rpcStatus by AppSettings.discordRpcStatus.collectAsStateWithLifecycle()
 
     val connected = token.isNotEmpty()
     val discordIcon = ImageVector.vectorResource(R.drawable.ic_discord)
@@ -284,7 +285,11 @@ fun DiscordScreen(
 
         SettingsGroup(
             header = stringResource(R.string.rich_presence),
-            footer = stringResource(R.string.discord_presence_footer),
+            footer = if (connected && rpcEnabled && rpcStatus.isNotBlank()) {
+                "$rpcStatus\n${stringResource(R.string.discord_presence_footer)}"
+            } else {
+                stringResource(R.string.discord_presence_footer)
+            },
         ) {
             SettingsRow(
                 icon = discordIcon,

@@ -5314,7 +5314,7 @@ class PlaybackService : MediaLibraryService() {
         // A track the listener picked from an addon is that addon's or nothing:
         // a YouTube Opus copy under it is a different, lesser recording they
         // did not ask for. Let the ordinary retry/skip path deal with it.
-        if (playbackUri.authority == "source") return false
+        if (playbackUri.authority == "source" && SourceResolver.isPickedAddonRow(playbackUri)) return false
         val videoId = playbackUri.getQueryParameter("v")
         val substituted = videoId?.let(StreamChoice::isSubstitute) == true
         if (!PlaybackFallback.isAlternative(playbackUri.toString(), substituted)) return false
@@ -8982,9 +8982,14 @@ class PlaybackService : MediaLibraryService() {
                         }
                     }
                     discordRpc = null
+                    AppSettings.setDiscordRpcStatus("")
 
                     if (token == null) return@collectLatest
-                    discordRpc = DiscordRPC(this@PlaybackService, token)
+                    AppSettings.setDiscordRpcStatus("Connecting to Discord…")
+                    discordRpc = DiscordRPC(this@PlaybackService, token) { status ->
+                        AppSettings.setDiscordRpcStatus(status)
+                        TrackLog.d("Discord", status)
+                    }
                     // A presence that only appeared at the next track change
                     // would make turning the switch on look like it had done
                     // nothing for the length of a song.

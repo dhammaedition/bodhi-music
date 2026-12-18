@@ -251,11 +251,12 @@ object SourceResolver {
         // is the difference between a dead server skipping the queue forward
         // and a dead server being invisible.
         //
-        // Not YouTube, though, for a row picked from the Addons search: its
-        // Opus is a lesser copy of a different upload, and the listener chose
-        // this addon's precisely to not be hearing it — see [MIX_PARAM].
+        // Not YouTube here: it is a different container/rendition and must
+        // never be written into the pinned source's cache entry. A failed
+        // source falls through to playback recovery, which swaps the item to
+        // an explicit direct-YouTube URI with its own cache key.
         val fallbacks = active.filterNot {
-            it.configId == configId || (pickedMix != null && it.kind == SourceKind.YOUTUBE)
+            it.configId == configId || it.kind == SourceKind.YOUTUBE
         }
         val (fallbackSource, stream) = bestAcross(fallbacks, target, request) ?: return null
         TrackLog.d(TAG, "fallback: '${target.title}' served by ${fallbackSource.displayName}")

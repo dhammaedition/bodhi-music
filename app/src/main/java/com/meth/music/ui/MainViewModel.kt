@@ -4109,28 +4109,30 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         val identity = listenerKey()
         _history.value = UiState.Loading
         viewModelScope.launch {
-            // METH: prefer a connected service extension's own account history (Spotify).
+            // METH: the phone's own listens are exact; a connected service extension adds
+            // account history from other devices behind them.
+            val local = runCatching { com.meth.music.data.local.ListenHistory.recent() }.getOrDefault(emptyList())
             val extensionHistory = runCatching { ExtensionCalls.history() }.getOrNull()
-            val next = if (extensionHistory != null) {
-                val songs = extensionHistory.second.map { song ->
-                    Song(
-                        videoId = SPOTIFY_MISSING_PREFIX + song.id,
-                        title = song.title,
-                        artist = song.artist,
-                        thumbnailUrl = song.imageUrl,
-                        durationText = song.durationMs.takeIf { it > 0 }?.let { ms ->
-                            "%d:%02d".format(ms / 60000, ms / 1000 % 60)
-                        },
-                        albumName = song.album,
-                        externalId = song.id,
-                        origin = Provider.EXTENSION,
-                    )
-                }
-                if (songs.isEmpty()) UiState.Error(text(R.string.history_empty)) else UiState.Success(songs)
-            } else if (!_signedIn.value) {
-                UiState.Error(text(R.string.history_sign_in_required))
-            } else {
-                YtMusicRepository.history().fold(
+            val accountSongs = extensionHistory?.second.orEmpty().map { song ->
+                Song(
+                    videoId = SPOTIFY_MISSING_PREFIX + song.id,
+                    title = song.title,
+                    artist = song.artist,
+                    thumbnailUrl = song.imageUrl,
+                    durationText = song.durationMs.takeIf { it > 0 }?.let { ms ->
+                        "%d:%02d".format(ms / 60000, ms / 1000 % 60)
+                    },
+                    albumName = song.album,
+                    externalId = song.id,
+                    origin = Provider.EXTENSION,
+                )
+            }
+            val combined = (local + accountSongs).distinctBy(::historyIdentity)
+            val next = when {
+                combined.isNotEmpty() -> UiState.Success(combined)
+                extensionHistory != null -> UiState.Error(text(R.string.history_empty))
+                !_signedIn.value -> UiState.Error(text(R.string.history_sign_in_required))
+                else -> YtMusicRepository.history().fold(
                     onSuccess = { songs ->
                         if (songs.isEmpty()) UiState.Error(text(R.string.history_empty))
                         else UiState.Success(songs)
@@ -4140,6 +4142,17 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
             }
             if (identity == listenerKey()) _history.value = next
         }
+    }
+
+    private fun historyIdentity(song: Song): String {
+        if (song.videoId.startsWith(SPOTIFY_MISSING_PREFIX)) {
+            return "sp:" + song.videoId.removePrefix(SPOTIFY_MISSING_PREFIX)
+        }
+        if (song.videoId.startsWith("src:")) {
+            song.videoId.substringAfter("::", "").takeIf { it.isNotEmpty() }?.let { return "sp:$it" }
+        }
+        song.externalId?.takeIf { it.isNotEmpty() }?.let { return "sp:$it" }
+        return song.videoId
     }
 
     /** Removes a track from the account's listening history via its feedback token. Optimistically removes it from the in-memory list on success; leaves the list untouched on failure. */

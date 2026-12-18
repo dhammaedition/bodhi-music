@@ -1106,6 +1106,9 @@ object AppSettings {
     val discordName = MutableStateFlow("")
     val discordAvatar = MutableStateFlow("")
 
+    /** METH: connection/progress status for the Discord settings screen. */
+    val discordRpcStatus = MutableStateFlow("")
+
     val discordRpcEnabled = MutableStateFlow(true)
 
     /** Put the track title on the bold profile line, in place of the artist. */
@@ -2576,6 +2579,10 @@ object AppSettings {
             .putString(KEY_DISCORD_NAME, name)
             .putString(KEY_DISCORD_AVATAR, avatar.orEmpty())
             .apply()
+    }
+
+    fun setDiscordRpcStatus(value: String) {
+        discordRpcStatus.value = value
     }
 
     fun setDiscordRpcEnabled(value: Boolean) {

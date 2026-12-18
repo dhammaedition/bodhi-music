@@ -32,7 +32,9 @@ sealed class RpcImage {
             val asset = ArtworkCache.getOrFetch(image) { resolveExternalImage(image) }
             return when {
                 asset != null -> if (asset.startsWith("http") || asset.startsWith("mp:")) asset else "mp:$asset"
-                image.startsWith("http") -> image // Raw URL
+                // Never hand Discord a raw URL for an activity asset: an unrecognised
+                // asset can make the whole presence update fail. Showing the card
+                // without a picture is much better than showing nothing.
                 else -> fallbackDiscordAsset?.let { if (it.startsWith("http")) it else "mp:$it" }
             }
         }

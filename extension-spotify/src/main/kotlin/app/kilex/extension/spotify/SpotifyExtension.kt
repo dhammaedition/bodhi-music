@@ -9,6 +9,7 @@ import com.meth.music.extension.ExtMood
 import com.meth.music.extension.ExtSearch
 import com.meth.music.extension.SearchKind
 import app.myspoti.api.best
+import app.myspoti.api.groupRecents
 import com.meth.music.extension.ExtPage
 import com.meth.music.extension.ExtRow
 import com.meth.music.extension.ExtSong
@@ -395,10 +396,24 @@ class SpotifyExtension : ExtensionService {
     /** METH: the account's real Spotify "Recently played" tracks, newest first. */
     override suspend fun history(): List<ExtSong>? {
         if (!SpotifyToken.hasCookie()) return null
-        val page = runCatching { SpotifyGql.recents.recentEntries(0, HISTORY_LIMIT) }.getOrNull() ?: return null
-        return page.items.mapNotNull { entry ->
-            val item = entry.item
-            if (item.kind != app.myspoti.api.MediaKind.TRACK) return@mapNotNull null
+        val entries = buildList {
+            var offset: Int? = 0
+            var pages = 0
+            while (offset != null && pages < 2) {
+                val p = runCatching { SpotifyGql.recents.recentEntries(offset, HISTORY_LIMIT) }.getOrNull() ?: break
+                addAll(p.items)
+                offset = p.nextOffset?.takeIf { it != offset && it > 0 }
+                pages++
+            }
+        }
+        val tracks = groupRecents(entries).flatMap { section ->
+            section.groups.filter { it.music && !it.saved }.flatMap { group ->
+                group.plays.filter { it.kind == app.myspoti.api.MediaKind.TRACK }.ifEmpty {
+                    if (group.context.kind == app.myspoti.api.MediaKind.TRACK) listOf(group.context) else emptyList()
+                }
+            }
+        }
+        return tracks.mapNotNull { item ->
             val id = item.uri.removePrefix(SpotifyRows.TRACK_PREFIX)
             if (id == item.uri) return@mapNotNull null
             ExtSong(
