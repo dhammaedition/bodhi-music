@@ -64,6 +64,12 @@ jobs:
           name: METH-${{ github.run_number }}-universal
           path: ${{ runner.temp }}/artifacts/universal
 
+      - name: Download arm64 debug APK artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: METH-${{ github.run_number }}-debug
+          path: ${{ runner.temp }}/artifacts/debug
+
       - name: Download Spotify extension artifact
         uses: actions/download-artifact@v4
         with:
@@ -81,6 +87,7 @@ jobs:
           cp "$(find "$artifacts/universal" -type f -name '*-universal-release*.apk' -print -quit)" "$release_dir/"
           cp "$(find "$artifacts/universal" -type f -name 'output-metadata.json' -print -quit)" "$release_dir/"
           cp "$(find "$artifacts/extension" -type f -name 'spotify.kxt' -print -quit)" "$stage/spotify.kxt"
+          cp "$(find "$artifacts/debug" -type f -name '*-debug.apk' -print -quit)" "$stage/debug.apk"
 
       - name: Publish versioned release
         env:
@@ -120,6 +127,7 @@ jobs:
           )
           tag="v$version"
           cp "$extension" "$assets_dir/spotify.kxt"
+          cp "$stage/debug.apk" "$assets_dir/Debug-METH-$version-arm64.apk"
 
           apksigner="$ANDROID_HOME/build-tools/36.0.0/apksigner"
           for apk in "$assets_dir"/*.apk; do

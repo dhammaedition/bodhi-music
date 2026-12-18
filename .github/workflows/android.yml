@@ -118,7 +118,7 @@ jobs:
           fi
 
           ./gradlew --no-daemon "${build_options[@]}" \
-            :app:assembleProdRelease :extension-spotify:packageExtension
+            :app:assembleProdDebug :app:assembleProdRelease :extension-spotify:packageExtension
 
       - name: Verify release extension compatibility
         run: python3 scripts/check_extension_release.py prod
@@ -127,12 +127,13 @@ jobs:
         run: |
           stage="$RUNNER_TEMP/meth-artifacts"
           rm -rf "$stage"
-          mkdir -p "$stage/32-bit" "$stage/64-bit" "$stage/universal" "$stage/extension"
+          mkdir -p "$stage/32-bit" "$stage/64-bit" "$stage/universal" "$stage/extension" "$stage/debug"
           cp app/build/outputs/apk/prod/release/*-armeabi-v7a-release*.apk "$stage/32-bit/"
           cp app/build/outputs/apk/prod/release/*-arm64-v8a-release*.apk "$stage/64-bit/"
           cp app/build/outputs/apk/prod/release/*-universal-release*.apk "$stage/universal/"
           cp app/build/outputs/apk/prod/release/output-metadata.json "$stage/universal/"
           cp extension-spotify/build/outputs/extension/spotify.kxt "$stage/extension/"
+          cp app/build/outputs/apk/prod/debug/app-prod-arm64-v8a-debug.apk "$stage/debug/"
 
       - name: Upload 32-bit APK
         uses: actions/upload-artifact@v4
@@ -153,6 +154,13 @@ jobs:
         with:
           name: METH-${{ github.run_number }}-universal
           path: ${{ runner.temp }}/meth-artifacts/universal
+          if-no-files-found: error
+
+      - name: Upload arm64 debug APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: METH-${{ github.run_number }}-debug
+          path: ${{ runner.temp }}/meth-artifacts/debug
           if-no-files-found: error
 
       - name: Upload Spotify extension
