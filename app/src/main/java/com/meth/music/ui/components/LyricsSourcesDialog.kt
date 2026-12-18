@@ -1,5 +1,6 @@
 package com.meth.music.ui.components
 
+import com.meth.music.ui.motion.methFlingBehavior
 import androidx.compose.foundation.layout.statusBarsPadding
 import com.meth.music.R
 
@@ -475,7 +476,7 @@ private fun ReorderableSourceList(
             // the top of the list where the zone is anchored to the fixed 0
             // rather than to this height.
             .onSizeChanged { viewportHeightPx = it.height.toFloat() }
-            .verticalScroll(scrollState),
+            .verticalScroll(scrollState, flingBehavior = methFlingBehavior()),
     ) {
         liveOrder.forEach { source ->
             // Without this, Compose matches each row to its slot by position

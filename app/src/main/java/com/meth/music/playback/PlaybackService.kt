@@ -4134,7 +4134,11 @@ class PlaybackService : MediaLibraryService() {
         if (needed <= 0) return
         if (autoplaySeed == current.videoId) return
         autoplaySeed = current.videoId
+        autoplayLoadJob?.cancel()
         autoplayLoadJob = scope.launch {
+            fun releaseSeed() {
+                if (autoplaySeed == current.videoId) autoplaySeed = null
+            }
             var remaining = needed
             var emptyRefreshesRemaining = MAX_AUTOPLAY_EMPTY_REFRESHES
             // Which song seeds the radio: this one first, then — when its radio
@@ -4144,7 +4148,7 @@ class PlaybackService : MediaLibraryService() {
             repeat(MAX_AUTOPLAY_ATTEMPTS) { attempt ->
                 val activePlayer = player ?: return@launch
                 if (attempt > 0 && !activePlayer.playWhenReady) {
-                    autoplaySeed = null
+                    releaseSeed()
                     return@launch
                 }
                 val activeParty = ListenTogether.state.value
@@ -4202,7 +4206,7 @@ class PlaybackService : MediaLibraryService() {
                             )
                             // Nothing was queued, so these are still unheard and
                             // must not be written off as already suggested.
-                            autoplaySeed = null
+                            releaseSeed()
                             return@launch
                         }
                         if (AppSettings.dontRepeatSuggestions.value) sessionSongHistory += resolved
@@ -4236,11 +4240,11 @@ class PlaybackService : MediaLibraryService() {
                 val at = latestPlayer.currentMediaItemIndex
                 if (at < 0 || at != latestPlayer.mediaItemCount - 1 || attempt == MAX_AUTOPLAY_ATTEMPTS - 1) {
                     // A later track, queue edit, or play action can ask again.
-                    autoplaySeed = null
+                    releaseSeed()
                     return@launch
                 }
                 if (!latestPlayer.playWhenReady) {
-                    autoplaySeed = null
+                    releaseSeed()
                     return@launch
                 }
                 if (emptyRefreshesRemaining-- > 0) {
@@ -5101,8 +5105,11 @@ class PlaybackService : MediaLibraryService() {
         }
         // METH: a downloaded song streamed for its better quality ("Stream best quality when
         // online") whose stream failed plays its download instead. Not an attempt spent.
+        // METH: if the user chose Spotify as the default source, a song with a Spotify
+        // source must never be silently replaced with a downloaded YouTube copy either.
         if (uri?.scheme != "file" && uri?.scheme != "content" &&
             com.meth.music.data.settings.AppSettings.streamOverDownloads.value &&
+            !SpotifySourcePolicy.isSpotifySourceUri(uri!!) &&
             Downloads.verifiedSavedUri(mediaId) != null
         ) {
             val local = item.toSong().toMediaItem(preferDownload = true)
@@ -5121,6 +5128,7 @@ class PlaybackService : MediaLibraryService() {
         ) {
             if (player.playWhenReady) {
                 val itemIndex = player.currentMediaItemIndex
+                reconnectPlaybackJob?.cancel()
                 reconnectPlaybackJob = scope.launch {
                     AppSettings.meteredConnection.first { it != null }
                     if (this@PlaybackService.player === player && player.playWhenReady &&
@@ -5140,23 +5148,9 @@ class PlaybackService : MediaLibraryService() {
             DirectSourceGate.forget(mediaId)
             TrackLog.w("Kilex", "$mediaId: the source above Spotify failed; Spotify plays it", about = mediaId)
         }
-        // METH: a Spotify song Spotify can't play (twice) goes to its YouTube Music copy
-        // instead of being skipped. Once per song, so a song on neither can still move on.
-        if (attempts >= 2 && uri?.authority == "source" && spotifyRescued.add(mediaId)) {
-            val configId = uri.getQueryParameter("s")
-            val song = item.toSong()
-            if (configId != null && SourceRegistry.config(configId)?.kind == SourceKind.EXTENSION &&
-                com.meth.music.data.sources.ExtensionPlayback.isDirect(song)
-            ) {
-                val youtubeId = SourceRegistry.active().firstOrNull { it.kind == SourceKind.YOUTUBE }?.configId
-                if (youtubeId != null) {
-                    TrackLog.w("Kilex", "$mediaId: Spotify failed twice; playing its YouTube Music copy", about = mediaId)
-                    recoveries.remove(mediaId)
-                    playSpotifySongFromYouTube(mediaId, youtubeId, song, rescue = true)
-                    return
-                }
-            }
-        }
+        // METH: a Spotify source song chosen as the default source is not silently swapped to a
+        // YouTube copy in the background. It retries/skips on its own source; Play from → YouTube
+        // below is the explicit path that may ask for a YouTube copy.
         // A manifest read as audio is not a broken stream, and everything below
         // this line would treat it as one. Ahead of the verdict and the attempt
         // budget for the same reason as the local-file case above: this is not
@@ -5309,7 +5303,10 @@ class PlaybackService : MediaLibraryService() {
         // A track the listener picked from an addon is that addon's or nothing:
         // a YouTube Opus copy under it is a different, lesser recording they
         // did not ask for. Let the ordinary retry/skip path deal with it.
-        if (playbackUri.authority == "source") return false
+        // METH: a Spotify source song is never replaced by a YouTube copy automatically.
+        // Only an explicit Play from → YouTube swap can leave this source.
+        if (SpotifySourcePolicy.blocksAutomaticYouTubeFallback(playbackUri)) return false
+        if (playbackUri.authority == "source" && SourceResolver.isPickedAddonRow(playbackUri)) return false
         val videoId = playbackUri.getQueryParameter("v")
         val substituted = videoId?.let(StreamChoice::isSubstitute) == true
         if (!PlaybackFallback.isAlternative(playbackUri.toString(), substituted)) return false
@@ -5339,7 +5336,9 @@ class PlaybackService : MediaLibraryService() {
         why: String,
     ): Boolean {
         val videoId = playbackUri.getQueryParameter("v")
-        val fallback = item.toYouTubeFallbackMediaItem() ?: return false
+        val fallback = if (SpotifySourcePolicy.blocksAutomaticYouTubeFallback(playbackUri)) null
+            else item.toYouTubeFallbackMediaItem()
+        if (fallback == null) return false
         val mediaId = item.mediaId
 
         QualityUpgrade.forget(mediaId)
@@ -8977,9 +8976,14 @@ class PlaybackService : MediaLibraryService() {
                         }
                     }
                     discordRpc = null
+                    AppSettings.setDiscordRpcStatus("")
 
                     if (token == null) return@collectLatest
-                    discordRpc = DiscordRPC(this@PlaybackService, token)
+                    AppSettings.setDiscordRpcStatus("Connecting to Discord…")
+                    discordRpc = DiscordRPC(this@PlaybackService, token) { status ->
+                        AppSettings.setDiscordRpcStatus(status)
+                        TrackLog.d("Discord", status)
+                    }
                     // A presence that only appeared at the next track change
                     // would make turning the switch on look like it had done
                     // nothing for the length of a song.
@@ -9156,7 +9160,9 @@ class PlaybackService : MediaLibraryService() {
             // METH: two cards. When Spotify hears this song (Send listens) and the account shows
             // Spotify on its profile, Discord already draws a Spotify card for it; ours is cleared
             // so people see one.
-            if (playing && com.meth.music.extension.ListenMirror.spotifyHearsNow() && runCatching { rpc.spotifyCardShows() }.getOrDefault(false)) {
+            if (playing && runCatching { com.meth.music.extension.ListenMirror.spotifySendsNow() }.getOrDefault(false) &&
+                runCatching { rpc.spotifyCardShows() }.getOrDefault(false)
+            ) {
                 runCatching { rpc.close() }
                 TrackLog.d("METH", "Discord presence: Spotify shows this song itself, ours cleared", about = song.videoId)
                 return@launch

@@ -68,6 +68,9 @@ fun LyricsSidePanel(
     // The provider drawer frosts this column, not the page beside it.
     val haze = remember { HazeState() }
     var showLyricsProviders by remember { mutableStateOf(false) }
+    var spicySettingsOpen by remember { mutableStateOf(false) }
+    val spicyOn by PlayerPlatform.host.spicyLyricsOn
+    val spicyView by PlayerPlatform.host.spicyLyricsView
 
     Box(modifier) {
         Box(Modifier.fillMaxSize().hazeSource(haze)) {
@@ -96,6 +99,16 @@ fun LyricsSidePanel(
                         onClick = lyricsTranslation.toggleTranslation,
                     )
                 },
+                spicyToggle = if (spicyOn) {
+                    {
+                        SpicyToggleButton(
+                            on = spicyView,
+                            enabled = !lyrics.isNullOrEmpty(),
+                            onClick = { PlayerPlatform.host.toggleSpicyLyricsView() },
+                            onLongClick = { spicySettingsOpen = true },
+                        )
+                    }
+                } else null,
             ) { panelModifier ->
                 LyricsTranslationMotion(
                     trigger = lyricsTranslation.transition,
@@ -116,6 +129,7 @@ fun LyricsSidePanel(
                         controlsOpen = true,
                         translationProgress = particleProgress,
                         centerFocus = true,
+                        coverUrl = song.thumbnailUrl,
                         modifier = Modifier.fillMaxSize(),
                     )
                 }
@@ -129,6 +143,9 @@ fun LyricsSidePanel(
                 onSelect = onSelectLyricsProvider,
                 onDismiss = { showLyricsProviders = false },
             )
+        }
+        if (spicySettingsOpen) {
+            PlayerPlatform.host.SpicyLyricsSettings(onClose = { spicySettingsOpen = false })
         }
     }
 }

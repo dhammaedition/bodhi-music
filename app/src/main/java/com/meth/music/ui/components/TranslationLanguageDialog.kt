@@ -1,5 +1,6 @@
 package com.meth.music.ui.components
 
+import com.meth.music.ui.motion.methFlingBehavior
 import androidx.appcompat.app.AppCompatDelegate
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -157,7 +158,7 @@ fun TranslationLanguageDialog(
             SearchField(query = query, onQueryChange = { query = it })
             AlertRule()
 
-            LazyColumn(modifier = Modifier.heightIn(max = LIST_MAX_HEIGHT)) {
+            LazyColumn(modifier = Modifier.heightIn(max = LIST_MAX_HEIGHT), flingBehavior = methFlingBehavior()) {
                 // Only with an empty field: it is the default rather than a
                 // language, so it has no name to match and filtering it in on a
                 // near-miss would be noise.

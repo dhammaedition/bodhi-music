@@ -47,4 +47,33 @@ class TrackMatcherAccentsTest {
         assertTrue(TrackMatcher.isTranslationMatch(cjk, latin))
         assertTrue(TrackMatcher.isTranslationMatch(latin, cjk))
     }
+
+    @Test
+    fun aDifferentCreditNeedsTheSameReleaseAndExactRuntime() {
+        val target = TrackMatcher.Target(
+            title = "Jhak Maar Ke",
+            artist = "Neeraj Shridhar",
+            durationSec = 233,
+            album = "Desi Boyz",
+        )
+        val sameRelease = song("Jhak Maar Ke", "Pritam")
+            .copy(albumName = "Desi Boyz", durationText = "3:53")
+        assertTrue(TrackMatcher.best(listOf(sameRelease), target) == sameRelease)
+        assertNull(TrackMatcher.best(listOf(sameRelease.copy(albumName = "Other Album")), target))
+        assertNull(TrackMatcher.best(listOf(sameRelease.copy(durationText = "4:05")), target))
+    }
+
+    @Test
+    fun officialAudioSwitchRejectsAnExplicitMismatch() {
+        val target = TrackMatcher.Target(
+            title = "Song",
+            artist = "Artist",
+            durationSec = 200,
+            isExplicit = true,
+        )
+        val clean = song("Song", "Artist").copy(durationText = "3:20", isExplicit = false)
+        val explicit = song("Song", "Artist").copy(durationText = "3:20", isExplicit = true)
+        assertNull(TrackMatcher.bestOfficialAudioForVideo(listOf(clean), target))
+        assertTrue(TrackMatcher.bestOfficialAudioForVideo(listOf(clean, explicit), target) == explicit)
+    }
 }

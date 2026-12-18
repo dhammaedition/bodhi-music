@@ -1,5 +1,6 @@
 package com.meth.music.ui.player
 
+import com.meth.music.ui.motion.methFlingBehavior
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.animateFloat
@@ -59,6 +60,7 @@ internal fun QueueVibeChips(modifier: Modifier = Modifier) {
         horizontalArrangement = Arrangement.spacedBy(8.dp),
         contentPadding = PaddingValues(bottom = 12.dp),
         modifier = modifier.fillMaxWidth(),
+        flingBehavior = methFlingBehavior(),
     ) {
         items(distinctChips, key = { it.title }) { chip ->
             val chosen = if (selected == null) chip.isDefault else chip.title == selected

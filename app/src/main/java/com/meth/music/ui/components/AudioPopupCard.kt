@@ -1,5 +1,6 @@
 package com.meth.music.ui.components
 
+import com.meth.music.ui.motion.methFlingBehavior
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -121,7 +122,7 @@ internal fun AudioPopupCard(
             Box(
                 modifier = Modifier
                     .heightIn(max = POPUP_CONTENT_MAX_HEIGHT)
-                    .verticalScroll(rememberScrollState()),
+                    .verticalScroll(rememberScrollState(), flingBehavior = methFlingBehavior()),
                 content = content,
             )
 

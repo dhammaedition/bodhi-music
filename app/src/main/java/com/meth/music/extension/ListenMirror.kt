@@ -12,6 +12,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.launch
 
 /**
@@ -26,6 +27,8 @@ object ListenMirror {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private val wanted = MutableStateFlow<ListenState?>(null)
     @Volatile private var raw: ListenState? = null
+    /** The song the last [raw] state came from, so a sent listen keeps its artwork and album. */
+    @Volatile private var rawSong: com.meth.music.data.model.Song? = null
     @Volatile private var context: Context? = null
     /** The song last put on the Sent list, so one play is listed once. */
     @Volatile private var lastListed: String? = null
@@ -34,17 +37,32 @@ object ListenMirror {
     val current = MutableStateFlow<String?>(null)
 
     init {
+        // Replay the current song whenever the extension loads, reconnects or updates:
+        // a state emitted before the extension was serving was previously dropped for good.
         scope.launch {
-            wanted.collect { state ->
-                val extension = ExtensionHost.serving(ExtensionFeature.LISTENS).firstOrNull() ?: return@collect
-                ExtensionCalls.listen(extension, state)
-                // METH: the Sent list: a song is listed once, the first time it is sent playing.
-                val ctx = context
-                if (state != null && state.playing && ctx != null && state.key != lastListed) {
-                    lastListed = state.key
-                    SentListens.add(ctx, state.title, state.artist)
+            combine(wanted, ExtensionHost.extensions) { state, extensions -> state to extensions }
+                .collect { (state, extensions) ->
+                    val extension = extensions.firstOrNull { it.connected && it.has(ExtensionFeature.LISTENS) }
+                        ?: return@collect
+                    ExtensionCalls.listen(extension, state)
+                    // METH: the Sent list: a song is listed once, the first time it is sent playing.
+                    val ctx = context
+                    if (state != null && state.playing && ctx != null && state.key != lastListed) {
+                        lastListed = state.key
+                        val song = rawSong
+                        SentListens.add(
+                            ctx,
+                            state.title,
+                            state.artist,
+                            trackId = state.serviceId,
+                            art = song?.thumbnailUrl,
+                            album = song?.albumName,
+                            durationText = song?.durationText,
+                            origin = song?.origin?.name,
+                            atMs = state.atMs,
+                        )
+                    }
                 }
-            }
         }
     }
 
@@ -54,6 +72,17 @@ object ListenMirror {
      */
     fun spotifyHearsNow(): Boolean =
         wanted.value?.playing == true && ExtensionHost.serving(ExtensionFeature.LISTENS).isNotEmpty()
+
+    /**
+     * METH: whether the Spotify extension is actually playing the current song on its mirror now,
+     * not merely configured to send it. Only then can Discord draw Spotify's own card for it.
+     */
+    suspend fun spotifySendsNow(): Boolean {
+        if (!spotifyHearsNow()) return false
+        val extension = ExtensionHost.serving(ExtensionFeature.LISTENS).firstOrNull() ?: return false
+        val status = ExtensionCalls.listenStatus(extension, 2_000L) ?: return false
+        return status.startsWith("Sending")
+    }
 
     /** Main thread: reads [player] (the one heard). */
     fun onPlayer(context: Context, player: Player) {
@@ -67,6 +96,7 @@ object ListenMirror {
             player.currentPosition <= 3_000L
         ) return
         if (song?.videoId != raw?.key) lastListed = null
+        rawSong = song
         raw = song?.let {
             ListenState(
                 key = it.videoId,
@@ -88,6 +118,7 @@ object ListenMirror {
     /** Nothing plays any more (the service is going). */
     fun stop() {
         raw = null
+        rawSong = null
         current.value = null
         publish()
     }
@@ -101,7 +132,7 @@ object ListenMirror {
         // and "Only on Wi-Fi" decide, as for every other song.
         val heard = com.meth.music.data.sources.ExtensionPlayback.isHeard(state?.key) &&
             !com.meth.music.data.sources.ExtensionPlayback.loadsAhead()
-        val allowed = heard || AppSettings.sendListens.value &&
+        val allowed = heard || AppSettings.sendListens.value && AppSettings.listenActivity.value &&
             !(AppSettings.sendListensWifiOnly.value && metered())
         wanted.value = if (allowed) state else null
         NerdStats.listenLine.value = lineFor(state, allowed)
@@ -115,6 +146,7 @@ object ListenMirror {
         val name = extension.name
         val id = when {
             !AppSettings.sendListens.value && !allowed -> R.string.meth_nerd_listen_off
+            !AppSettings.listenActivity.value && !allowed && AppSettings.sendListens.value -> R.string.meth_nerd_listen_activity_off
             !allowed -> R.string.meth_nerd_listen_mobile
             !state.playing -> R.string.meth_nerd_listen_paused
             else -> R.string.meth_nerd_listen_sending

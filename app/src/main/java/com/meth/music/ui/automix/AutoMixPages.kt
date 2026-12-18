@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -57,7 +58,6 @@ import com.meth.music.data.model.Song
 import com.meth.music.data.model.artworkAt
 import com.meth.music.data.model.durationMillis
 import com.meth.music.data.settings.AppSettings
-import com.meth.music.data.settings.MixDeck
 import com.meth.music.playback.UpNext
 import com.meth.music.playback.UserTransitions
 import com.meth.music.playback.UserTransitions.Effect
@@ -288,35 +288,11 @@ fun TransitionEditorPage(
     var step by remember { mutableStateOf(EditorStep.EDIT) }
     var snap by remember { mutableStateOf(true) }
     val beatMs = planned?.beatMs ?: 0.0
-    // Each song's whole waveform, read for this editor: any pair, wherever its mix sits.
-    DisposableEffect(pair.fromId, pair.toId) {
-        UserTransitions.waveWanted.value = listOfNotNull(
-            pair.fromSong?.let { Triple(pair.fromId, it, planned?.fromDurationMs ?: pair.fromDurationMs) },
-            pair.toSong?.let { Triple(pair.toId, it, planned?.toDurationMs ?: pair.toDurationMs) },
-        )
-        onDispose { UserTransitions.waveWanted.value = emptyList() }
-    }
-    val waves by UserTransitions.waves.collectAsStateWithLifecycle()
-    val waveLoading by UserTransitions.waveLoading.collectAsStateWithLifecycle()
-    val waveFailed by UserTransitions.waveFailed.collectAsStateWithLifecycle()
-    // A song's length: AutoMix's plan, else the list's, else what its audio said when its waves were read.
+    // A song's length: AutoMix's plan, else the list's.
     fun lengthOf(planned: Long?, listed: Long, id: String): Long =
-        planned?.takeIf { it > 1_000L } ?: listed.takeIf { it > 1_000L } ?: waves[id]?.let { (it.to * 1000).toLong() } ?: 0L
+        planned?.takeIf { it > 1_000L } ?: listed.takeIf { it > 1_000L } ?: 0L
     val fromDuration = lengthOf(planned?.fromDurationMs, pair.fromDurationMs, pair.fromId).coerceAtLeast(draft.outStartMs + draft.lengthMs)
     val toDuration = lengthOf(planned?.toDurationMs, pair.toDurationMs, pair.toId).coerceAtLeast(draft.inStartMs + 1_000L)
-
-    // The waveforms come with the mix preview, which AutoMix only lays out while someone looks.
-    if (pair.isNext) {
-        DisposableEffect(Unit) {
-            AppSettings.mixViewOpen.value = true
-            onDispose { AppSettings.mixViewOpen.value = false }
-        }
-    }
-    val preview by AppSettings.smartMixPreview.collectAsStateWithLifecycle()
-    val view = preview.takeIf { pair.isNext }
-
-    val outWave = waves[pair.fromId]?.let { Wave(it.from, it.to, it.low, it.mid, it.high) } ?: view?.outgoing?.toWave()
-    val inWave = waves[pair.toId]?.let { Wave(it.from, it.to, it.low, it.mid, it.high) } ?: view?.incoming?.toWave()
 
     // The playing line: which of the two songs plays now (1, 2, or 0 for neither) and where.
     val upNext by UpNext.queue.collectAsStateWithLifecycle()
@@ -428,7 +404,6 @@ fun TransitionEditorPage(
         position = draft.outStartMs,
         duration = fromDuration,
         span = draft.lengthMs,
-        wave = outWave,
         playhead = if (side == 1) ownTime else NO_TIME,
         onMove = { ms -> draft = draft.copy(outStartMs = ms.coerceIn(0L, (fromDuration - draft.lengthMs).coerceAtLeast(0L)), preset = draft.preset) },
     )
@@ -436,8 +411,8 @@ fun TransitionEditorPage(
         draft = draft,
         beatMs = if (snap) beatMs else 0.0,
         fromDuration = fromDuration,
-        outgoing = outWave,
-        incoming = inWave,
+        fromArt = pair.fromArt,
+        toArt = pair.toArt,
         playhead = deckTime,
         onSeek = if (side == 0) null else { songOneMs ->
             // A tap on the deck jumps the song playing now to that moment.
@@ -454,19 +429,11 @@ fun TransitionEditorPage(
         position = draft.inStartMs,
         duration = toDuration,
         span = draft.lengthMs,
-        wave = inWave,
         playhead = if (side == 2) ownTime else NO_TIME,
         onMove = { ms -> draft = draft.copy(inStartMs = ms.coerceIn(0L, (toDuration - 1_000L).coerceAtLeast(0L))) },
     )
     SongLine(pair.toArt, pair.toTitle, stringResource(R.string.meth_fx_line, stringResource(R.string.meth_comes_in_at, clock(draft.inStartMs)), effectName(draft.inEffectKind)), alignEnd = true)
 
-    val waveNote = when {
-        outWave != null && inWave != null -> null
-        pair.fromId in waveLoading || pair.toId in waveLoading -> R.string.meth_waves_loading
-        (outWave == null && pair.fromId in waveFailed) || (inWave == null && pair.toId in waveFailed) -> R.string.meth_waves_none
-        else -> R.string.meth_waves_loading
-    }
-    waveNote?.let { MethNote(stringResource(it)) }
     MethNote(stringResource(R.string.meth_editor_hint))
 
     Row(Modifier.fillMaxWidth().padding(top = 6.dp, bottom = 6.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -488,21 +455,6 @@ private val NO_TIME: () -> Long? = { null }
 
 /** The bright line that shows where the song is now. */
 private val PLAYHEAD = Color(0xFFFF4D5E)
-
-/** A song's waveform, [from]..[to] seconds of it: bass, mids and highs, 0..1. */
-private class Wave(val from: Double, val to: Double, val low: FloatArray, val mid: FloatArray, val high: FloatArray) {
-    val usable get() = mid.size >= 2 && to > from
-
-    /** The loudest band at [seconds] of the song, or -1 outside the wave. */
-    fun level(seconds: Double): Float {
-        if (seconds < from || seconds > to) return -1f
-        val n = mid.size
-        val i = ((seconds - from) / (to - from) * (n - 1)).toInt().coerceIn(0, n - 1)
-        return maxOf(low.getOrElse(i) { 0f }, mid[i], high.getOrElse(i) { 0f }).coerceIn(0.04f, 1f)
-    }
-}
-
-private fun MixDeck.toWave(): Wave? = Wave(waveStart, waveEnd, low, mid, high).takeIf { it.usable }
 
 /** "Now 1:42 · song 1": where the playing line is, in words. Reads the clock on its own. */
 @Composable
@@ -569,7 +521,7 @@ private fun BigPill(text: String, lit: Boolean, modifier: Modifier = Modifier, o
 
 /** A song's whole length as a thin bar, with the mix marked on it: drag or tap to move it. */
 @Composable
-private fun Overview(position: Long, duration: Long, span: Long, wave: Wave?, playhead: () -> Long?, onMove: (Long) -> Unit) {
+private fun Overview(position: Long, duration: Long, span: Long, playhead: () -> Long?, onMove: (Long) -> Unit) {
     val colors = methSheetColors()
     val move by rememberUpdatedState(onMove)
     val total = duration.coerceAtLeast(1L)
@@ -589,29 +541,9 @@ private fun Overview(position: Long, duration: Long, span: Long, wave: Wave?, pl
                 },
         ) {
             drawRoundRect(colors.card, size = size, cornerRadius = CornerRadius(size.height / 2))
-            // The whole song's wave when it is read, else tick marks; then the mix's place.
-            if (wave != null && wave.usable) {
-                val step = 2.5.dp.toPx()
-                var x = step
-                while (x < size.width - step) {
-                    val level = wave.level(total * (x / size.width) / 1000.0)
-                    if (level >= 0f) {
-                        val half = size.height * 0.4f * level
-                        drawLine(colors.sub.copy(alpha = 0.6f), Offset(x, size.height / 2 - half), Offset(x, size.height / 2 + half), strokeWidth = 1.5.dp.toPx(), cap = StrokeCap.Round)
-                    }
-                    x += step
-                }
-            } else {
-                val ticks = 48
-                for (i in 1 until ticks) {
-                    val x = size.width * i / ticks
-                    drawLine(colors.sub.copy(alpha = 0.35f), Offset(x, size.height * 0.36f), Offset(x, size.height * 0.64f), strokeWidth = 1.5f)
-                }
-            }
             val from = size.width * (position.toFloat() / total)
             val width = max(size.width * (span.toFloat() / total), 10.dp.toPx())
-            drawRoundRect(colors.label.copy(alpha = 0.85f), topLeft = Offset(from.coerceAtMost(size.width - width), 2.dp.toPx()), size = Size(width, size.height - 4.dp.toPx()), cornerRadius = CornerRadius(6.dp.toPx()))
-            // Where the song is now.
+            drawRoundRect(colors.label.copy(alpha = 0.85f), topLeft = Offset(from.coerceAtMost(size.width - width), 4.dp.toPx()), size = Size(width, size.height - 8.dp.toPx()), cornerRadius = CornerRadius((size.height - 8.dp.toPx()) / 2))
             playhead()?.let { now ->
                 val x = (size.width * (now.toFloat() / total)).coerceIn(0f, size.width)
                 drawLine(PLAYHEAD, Offset(x, 0f), Offset(x, size.height), strokeWidth = 2.5.dp.toPx(), cap = StrokeCap.Round)
@@ -633,8 +565,8 @@ private fun Deck(
     draft: Transition,
     beatMs: Double,
     fromDuration: Long,
-    outgoing: Wave?,
-    incoming: Wave?,
+    fromArt: String?,
+    toArt: String?,
     /** Where the song playing now is, in song 1's time; null when neither plays. */
     playhead: () -> Long?,
     /** A tap on the deck, in song 1's time; null when neither song plays. */
@@ -649,6 +581,22 @@ private fun Deck(
     val view = LocalView.current
     val seek by rememberUpdatedState(onSeek)
     Box(Modifier.fillMaxWidth().height(260.dp).clip(RoundedCornerShape(20.dp)).background(colors.card)) {
+        if (fromArt != null) {
+            AsyncImage(
+                model = fromArt.artworkAt(ART_PX * 4),
+                contentDescription = null,
+                contentScale = ContentScale.Crop,
+                modifier = Modifier.fillMaxWidth().fillMaxHeight(0.5f).align(Alignment.TopCenter),
+            )
+        }
+        if (toArt != null) {
+            AsyncImage(
+                model = toArt.artworkAt(ART_PX * 4),
+                contentDescription = null,
+                contentScale = ContentScale.Crop,
+                modifier = Modifier.fillMaxWidth().fillMaxHeight(0.5f).align(Alignment.BottomCenter),
+            )
+        }
         Canvas(
             Modifier
                 .fillMaxWidth()
@@ -726,10 +674,8 @@ private fun Deck(
             val h = size.height
             val spanMs = draft.lengthMs * 2.0
             val viewStart = draft.outStartMs - draft.lengthMs / 2.0
-            // Song 1 over the top half, song 2 over the bottom; the x axis is song 1's time.
-            drawWave(outgoing, viewStart, spanMs, top = h * 0.08f, bottom = h * 0.46f, untilX = w * (0.25f + 0.5f * draft.outTo).coerceAtMost(1f), fromX = 0f, color = colors.sub)
-            val inOffset = draft.inStartMs - draft.outStartMs
-            drawWave(incoming, viewStart + inOffset, spanMs, top = h * 0.54f, bottom = h * 0.92f, untilX = w, fromX = w * (0.25f + 0.5f * draft.inFrom), color = colors.sub)
+            // Darken the real cover art so the fade curves and handles read over it.
+            drawRect(Color.Black.copy(alpha = 0.45f))
             // The mix.
             val left = w * 0.25f
             val boxW = w * 0.5f
@@ -796,30 +742,6 @@ private fun curve(x0: Float, yStart: Float, fromX: Float, toX: Float, y0: Float,
     val mid = (toX - fromX)
     cubicTo(fromX + mid * 0.5f, y0, toX - mid * 0.5f, y1, toX, y1)
     lineTo(w, y1)
-}
-
-/** [deck]'s waveform between [top] and [bottom], over [spanMs] from [viewStartMs] of its own time. */
-private fun DrawScope.drawWave(deck: Wave?, viewStartMs: Double, spanMs: Double, top: Float, bottom: Float, untilX: Float, fromX: Float, color: Color) {
-    val mid = (top + bottom) / 2
-    val half = (bottom - top) / 2
-    val step = 3.dp.toPx()
-    val bar = 1.6.dp.toPx()
-    if (deck == null || !deck.usable) {
-        // Nothing decoded: a quiet centre line where the song is.
-        drawLine(color.copy(alpha = 0.3f), Offset(fromX, mid), Offset(untilX, mid), strokeWidth = 1.5f)
-        return
-    }
-    var x = fromX
-    while (x < untilX) {
-        val t = (viewStartMs + spanMs * (x / size.width)) / 1000.0
-        val level = deck.level(t)
-        if (level >= 0f) {
-            drawLine(color, Offset(x, mid - half * level), Offset(x, mid + half * level), strokeWidth = bar, cap = StrokeCap.Round)
-        } else {
-            drawLine(color.copy(alpha = 0.3f), Offset(x, mid - 1f), Offset(x, mid + 1f), strokeWidth = bar)
-        }
-        x += step
-    }
 }
 
 @Composable

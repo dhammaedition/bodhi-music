@@ -1,5 +1,6 @@
 package com.meth.music.ui.screens
 
+import com.meth.music.ui.motion.methFlingBehavior
 import androidx.compose.runtime.saveable.rememberSaveable
 import com.meth.music.data.settings.AppSettings
 import com.meth.music.ui.rememberIsForeground
@@ -471,7 +472,7 @@ fun ListenTogetherScreen(
     Column(
         modifier = modifier
             .fillMaxWidth()
-            .verticalScroll(rememberScrollState())
+            .verticalScroll(rememberScrollState(), flingBehavior = methFlingBehavior())
             .padding(contentPadding),
     ) {
         SettingsPageTitle(stringResource(R.string.listen_together))
@@ -1042,7 +1043,7 @@ private fun PartyActivityList(entries: List<PartyActivity>) {
                 .fillMaxWidth()
                 .height(156.dp)
                 .background(MaterialTheme.colorScheme.surface)
-                .verticalScroll(logScroll)
+                .verticalScroll(logScroll, flingBehavior = methFlingBehavior())
                 .padding(horizontal = ROW_INSET, vertical = 8.dp),
         ) {
             entries.forEach { entry ->

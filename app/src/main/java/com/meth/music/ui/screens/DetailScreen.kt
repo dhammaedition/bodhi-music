@@ -1,5 +1,6 @@
 package com.meth.music.ui.screens
 
+import com.meth.music.ui.motion.methFlingBehavior
 import androidx.compose.ui.zIndex
 import com.meth.music.data.model.provider
 import com.meth.music.ui.components.trackArtSize
@@ -622,6 +623,7 @@ fun DetailScreen(
                     // The artist photo runs edge-to-edge up under the glass bar;
                     // a release header clears the bar itself, see [ReleaseHeader].
                     contentPadding = PaddingValues(bottom = contentPadding.calculateBottomPadding()),
+                    flingBehavior = methFlingBehavior(),
                 ) {
             item(key = "header") {
                 if (isArtist) {
@@ -2560,6 +2562,7 @@ private fun ArtistShelfGridPage(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(horizontal = PAGE_GUTTER),
+            flingBehavior = methFlingBehavior(),
         ) {
             // METH: a card the shelf lists twice would share a key and close the app; it shows once.
             items(shelf.items.distinctBy { it.browseId ?: it.videoId ?: it.title }, key = { it.browseId ?: it.videoId ?: it.title }) { item ->

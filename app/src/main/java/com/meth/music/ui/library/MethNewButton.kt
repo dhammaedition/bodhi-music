@@ -1,5 +1,6 @@
 package com.meth.music.ui.library
 
+import com.meth.music.ui.motion.methFlingBehavior
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
@@ -281,7 +282,7 @@ private fun NewSheet(
                 label = "new-sheet",
                 modifier = Modifier.fillMaxWidth().weight(1f),
             ) { (shownTab, shown) ->
-                Column(Modifier.fillMaxSize().then(if (shown == Step.Menu) Modifier.verticalScroll(rememberScrollState()) else Modifier)) {
+                Column(Modifier.fillMaxSize().then(if (shown == Step.Menu) Modifier.verticalScroll(rememberScrollState(), flingBehavior = methFlingBehavior()) else Modifier)) {
                     when (shown) {
                         Step.Menu -> Column(Modifier.padding(horizontal = 14.dp)) {
                             // METH: grouped as in meth-fixes-mock: Create, With friends, Import.

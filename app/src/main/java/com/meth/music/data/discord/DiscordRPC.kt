@@ -34,6 +34,7 @@ import java.util.Locale
 class DiscordRPC(
     val context: Context,
     token: String,
+    onStatus: (String) -> Unit = {},
 ) : KizzyRPC(
     token = token,
     os = "Android",
@@ -41,6 +42,7 @@ class DiscordRPC(
     device = android.os.Build.DEVICE,
     userAgent = SuperProperties.userAgent,
     superPropertiesBase64 = SuperProperties.superPropertiesBase64,
+    onStatus = onStatus,
 ) {
     /**
      * Pushes [song] to Discord as the current activity.
@@ -97,11 +99,11 @@ class DiscordRPC(
         val end = start?.let { it + (durationMillis / speed).toLong() }?.takeIf { type == Type.LISTENING }
 
         val details = line(settings.details)?.let { text ->
-            if (playbackSpeed != 1.0f) "$text [${String.format(Locale.ROOT, "%.2fx", playbackSpeed)}]".take(128) else text
+            if (playbackSpeed != 1.0f) PresenceText.limit("$text [${String.format(Locale.ROOT, "%.2fx", playbackSpeed)}]", 128) else text
         }
         val buttons = listOf(settings.button1, settings.button2).mapNotNull { button ->
             val label = line(button.text, max = 32) ?: return@mapNotNull null
-            val url = button.urlFor(song) ?: return@mapNotNull null
+            val url = button.urlFor(song)?.takeIf { it.length <= 512 } ?: return@mapNotNull null
             label to url
         }
         val large = PresencePictures.urlFor(settings.largeImage, song, playing, settings, large = true)
@@ -120,7 +122,6 @@ class DiscordRPC(
             buttons = buttons.ifEmpty { null },
             type = type,
             statusDisplayType = if (useDetails) StatusDisplayType.DETAILS else StatusDisplayType.STATE,
-            since = currentTime,
             startTime = start,
             endTime = end,
             applicationId = DiscordApplication.ID,

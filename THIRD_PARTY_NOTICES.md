@@ -104,5 +104,14 @@ Native audio components have their own source and license notices. See the
 [native dependencies](native/third_party/README.md) and
 [DST decoder notice](app/src/main/cpp/dsd/dst/NOTICE.md).
 
+## Spicy Lyrics Mobile (renderer)
+Ported from https://github.com/spicylyrics/mobile — AGPL-3.0. Redistributed here under GPL-3.0,
+notices kept. Fonts from that project are not shipped; the app's own sans is used.
+
 METH is an independent app. Its upstream services and trademarks belong to
 their respective owners.
+
+## Flinger
+- https://github.com/iamjosephmj/flinger
+- License: MIT
+- Scroll fling physics for Jetpack Compose, used for list and page scrolling on Android.

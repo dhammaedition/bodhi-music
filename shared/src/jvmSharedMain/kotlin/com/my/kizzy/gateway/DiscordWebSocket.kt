@@ -15,8 +15,12 @@ import com.my.kizzy.gateway.entities.op.OpCode.INVALID_SESSION
 import com.my.kizzy.gateway.entities.op.OpCode.PRESENCE_UPDATE
 import com.my.kizzy.gateway.entities.op.OpCode.RECONNECT
 import com.my.kizzy.gateway.entities.op.OpCode.RESUME
+import com.meth.music.data.Http
+import com.meth.music.data.TrackLog
+import com.my.kizzy.gateway.entities.OutgoingPayload
 import com.my.kizzy.gateway.entities.presence.Presence
 import io.ktor.client.HttpClient
+import io.ktor.client.engine.okhttp.OkHttp
 import io.ktor.client.plugins.websocket.DefaultClientWebSocketSession
 import io.ktor.client.plugins.websocket.WebSockets
 import io.ktor.client.plugins.websocket.webSocketSession
@@ -63,21 +67,24 @@ open class DiscordWebSocket(
     private val os: String = "Android",
     private val browser: String = "Discord Android",
     private val device: String = "Generic Android Device",
+    private val onStatus: (String) -> Unit = {},
 ) : CoroutineScope {
     private val logger = Logger.getLogger(DiscordWebSocket::class.java.name)
-    private val gatewayUrl = "wss://gateway.discord.gg/?v=9&encoding=json"
+    private val gatewayUrl = "wss://gateway.discord.gg/?v=10&encoding=json"
     private var websocket: DefaultClientWebSocketSession? = null
     private var sequence = 0
     private var sessionId: String? = null
     private var heartbeatInterval = 0L
     private var resumeGatewayUrl: String? = null
     private var heartbeatJob: Job? = null
-    private var client: HttpClient = HttpClient {
+    private var client: HttpClient = HttpClient(OkHttp) {
+        engine { preconfigured = Http.transportClient }
         install(WebSockets)
     }
     private val json = Json {
         ignoreUnknownKeys = true
         encodeDefaults = true
+        explicitNulls = false
     }
 
     /**
@@ -189,6 +196,7 @@ open class DiscordWebSocket(
             // reaching for it here can't strand us on a dead one.
             val url = resumeGatewayUrl ?: gatewayUrl
             var connected = false
+            onStatus("Connecting to Discord…")
             try {
                 logger.info("Connecting to Discord Gateway at $url")
                 val session = client.webSocketSession(url) {
@@ -218,10 +226,22 @@ open class DiscordWebSocket(
                 logger.warning(
                     "Gateway closed with code: ${reason?.code}, reason: ${reason?.message}",
                 )
+                TrackLog.w("Discord", "Gateway closed with code: ${reason?.code}, reason: ${reason?.message}")
+                val code = reason?.code?.toInt()
+                when (code) {
+                    4004 -> {
+                        onStatus("Discord rejected the token — reconnect your account")
+                        closed = true
+                    }
+                    null -> onStatus("Discord connection closed")
+                    else -> onStatus("Disconnected from Discord ($code)")
+                }
             } catch (cancellation: CancellationException) {
                 throw cancellation
             } catch (e: Exception) {
                 logger.warning("Gateway connection error: ${e.message}")
+                TrackLog.w("Discord", "Gateway connection error: ${e.message}")
+                onStatus("Offline or Discord connection failed")
             } finally {
                 teardownSocket()
             }
@@ -304,7 +324,7 @@ open class DiscordWebSocket(
             "READY" -> {
                 val ready = json.decodeFromJsonElement<Ready>(this.d!!)
                 sessionId = ready.sessionId
-                resumeGatewayUrl = ready.resumeGatewayUrl + "/?v=9&encoding=json"
+                resumeGatewayUrl = ready.resumeGatewayUrl + "/?v=10&encoding=json"
                 logger.info(
                     "Gateway READY: resume_gateway_url updated to $resumeGatewayUrl, " +
                         "session_id updated to $sessionId",
@@ -333,6 +353,7 @@ open class DiscordWebSocket(
     private fun onSessionReady() {
         lastAckAt = elapsedRealtimeMs()
         sessionReady.value = true
+        onStatus("Connected to Discord")
         val presence = lastPresence ?: return
         launch {
             logger.info("Gateway: replaying presence onto the new session")
@@ -449,7 +470,7 @@ open class DiscordWebSocket(
     private suspend inline fun <reified T> send(op: OpCode, d: T?): Boolean {
         val socket = websocket?.takeIf { it.isActive } ?: return false
         val payload = json.encodeToString(
-            Payload(
+            OutgoingPayload(
                 op = op,
                 d = json.encodeToJsonElement(d),
             ),
@@ -511,6 +532,8 @@ open class DiscordWebSocket(
         }
         if (ready == null) {
             logger.warning("Gateway: no session for presence push; it will be replayed on reconnect")
+            TrackLog.w("Discord", "Gateway: no session for presence push; it will be replayed on reconnect")
+            onStatus("Waiting for Discord to reconnect")
             return
         }
         sendPresence(presence)
@@ -549,6 +572,8 @@ open class DiscordWebSocket(
         // therefore still eligible for the replay onto the next session.
         if (send(op = PRESENCE_UPDATE, d = presence)) {
             deliveredPresence = presence
+            TrackLog.d("Discord", "Presence sent to Discord")
+            onStatus("Presence sent to Discord")
         }
     }
 

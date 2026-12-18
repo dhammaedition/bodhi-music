@@ -126,7 +126,6 @@ fun OnboardingScreen(
     onPickLanguage: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    var introFinished by rememberSaveable { mutableStateOf(false) }
     var savedPage by rememberSaveable { mutableIntStateOf(PAGE_START) }
     val page = if (savedPage in 1..3) PAGE_NAME else savedPage.coerceIn(PAGE_START, PAGE_EXTENSION)
     var name by rememberSaveable {
@@ -147,10 +146,7 @@ fun OnboardingScreen(
     fun next() {
         view.welcomeTick()
         when (page) {
-            PAGE_START -> {
-                introFinished = true
-                go(PAGE_NAME)
-            }
+            PAGE_START -> go(PAGE_NAME)
             PAGE_EXTENSION -> AppSettings.setOnboardingComplete()
             else -> go(page + 1)
         }
@@ -178,8 +174,8 @@ fun OnboardingScreen(
                 contentScale = ContentScale.Crop,
                 modifier = Modifier.fillMaxSize(),
             )
-            if (!reduceMotion && !introFinished) {
-                val video = rememberWelcomeVideo(R.raw.meth_welcome_bg) { introFinished = true }
+            if (!reduceMotion) {
+                val video = rememberWelcomeVideo(R.raw.meth_welcome_bg)
                 VideoCover(video, aspect = 9f / 16f, modifier = Modifier.fillMaxSize())
             }
             Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.28f)))

@@ -9,6 +9,7 @@ import com.meth.music.extension.ExtMood
 import com.meth.music.extension.ExtSearch
 import com.meth.music.extension.SearchKind
 import app.myspoti.api.best
+import app.myspoti.api.groupRecents
 import com.meth.music.extension.ExtPage
 import com.meth.music.extension.ExtRow
 import com.meth.music.extension.ExtSong
@@ -392,6 +393,44 @@ class SpotifyExtension : ExtensionService {
 
     override suspend fun listenStatus(): String? = app.kilex.extension.spotify.mirror.SpotifyMirror.status
 
+    /** METH: the account's real Spotify "Recently played" tracks, newest first. */
+    override suspend fun history(): List<ExtSong>? {
+        if (!SpotifyToken.hasCookie()) return null
+        val entries = buildList {
+            var offset: Int? = 0
+            var pages = 0
+            while (offset != null && pages < 2) {
+                val p = runCatching { SpotifyGql.recents.recentEntries(offset, HISTORY_LIMIT) }.getOrNull()
+                if (p == null) {
+                    // A failed Spotify request is not an empty history: let the app fall back.
+                    if (pages == 0) return null
+                    break
+                }
+                addAll(p.items)
+                offset = p.nextOffset?.takeIf { it != offset && it > 0 }
+                pages++
+            }
+        }
+        val tracks = groupRecents(entries).flatMap { section ->
+            section.groups.filter { it.music && !it.saved }.flatMap { group ->
+                group.plays.filter { it.kind == app.myspoti.api.MediaKind.TRACK }.ifEmpty {
+                    if (group.context.kind == app.myspoti.api.MediaKind.TRACK) listOf(group.context) else emptyList()
+                }
+            }
+        }
+        return tracks.mapNotNull { item ->
+            val id = item.uri.removePrefix(SpotifyRows.TRACK_PREFIX)
+            if (id == item.uri) return@mapNotNull null
+            ExtSong(
+                id = id,
+                title = item.title,
+                artist = item.subtitle.orEmpty(),
+                durationMs = item.durationMs.toInt(),
+                imageUrl = item.images.best(HISTORY_IMAGE_PX)?.url,
+            )
+        }.distinctBy { it.id }
+    }
+
     // METH: Spotify-only songs heard in METH, through the same hidden "METH" device (SpotifyMirror).
     override suspend fun drmAudio(songId: String): com.meth.music.extension.ExtAudio? {
         if (!SpotifyToken.hasCookie()) return null
@@ -443,6 +482,8 @@ class SpotifyExtension : ExtensionService {
         private const val SUGGEST_LIMIT = 8
         private const val SUGGEST_SKIP_MAX = 200
         private const val SEARCH_PREVIEW = 10
+        private const val HISTORY_LIMIT = 50
+        private const val HISTORY_IMAGE_PX = 300
         private const val CARD_PX = 300
         /** Browse categories that aren't music. */
         private val NOT_MUSIC = listOf("podcast", "audiobook", "episode", "show", "comedy", "documentar", "book")

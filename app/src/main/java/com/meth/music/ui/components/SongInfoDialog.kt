@@ -1,5 +1,6 @@
 package com.meth.music.ui.components
 
+import com.meth.music.ui.motion.methFlingBehavior
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
@@ -104,7 +105,7 @@ internal fun SongInfoDialog(song: Song, onDismiss: () -> Unit) {
                         Column(
                             Modifier
                                 .fillMaxSize()
-                                .verticalScroll(creditsScroll)
+                                .verticalScroll(creditsScroll, flingBehavior = methFlingBehavior())
                                 .drawWithContent {
                                     drawContent()
                                     if (creditsScroll.canScrollForward) {

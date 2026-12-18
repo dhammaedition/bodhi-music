@@ -472,10 +472,12 @@ object AppSettings {
         prefs.edit().putBoolean(KEY_EXTENSION_AUTO_UPDATE, value).apply()
     }
 
-    /** METH: send what plays to the extension's service history (Spotify). Off by default. */
-    val sendListens = MutableStateFlow(false)
-    /** METH: only on Wi-Fi (a listen costs about 1 MB a minute). On by default. */
-    val sendListensWifiOnly = MutableStateFlow(true)
+    /** METH: send what plays to the extension's service history (Spotify). On by default. */
+    val sendListens = MutableStateFlow(true)
+    /** METH: show what plays as a native listening activity on Instagram, Discord and elsewhere. On by default. */
+    val listenActivity = MutableStateFlow(true)
+    /** METH: only on Wi-Fi. Off by default so history still works on mobile data. */
+    val sendListensWifiOnly = MutableStateFlow(false)
 
     fun setSendListens(value: Boolean) {
         sendListens.value = value
@@ -488,6 +490,12 @@ object AppSettings {
     fun setSendListensWifiOnly(value: Boolean) {
         sendListensWifiOnly.value = value
         prefs.edit().putBoolean(KEY_SEND_LISTENS_WIFI_ONLY, value).apply()
+        com.meth.music.extension.ListenMirror.publish()
+    }
+
+    fun setListenActivity(value: Boolean) {
+        listenActivity.value = value
+        prefs.edit().putBoolean(KEY_LISTEN_ACTIVITY, value).apply()
         com.meth.music.extension.ListenMirror.publish()
     }
 
@@ -1098,6 +1106,9 @@ object AppSettings {
     val discordName = MutableStateFlow("")
     val discordAvatar = MutableStateFlow("")
 
+    /** METH: connection/progress status for the Discord settings screen. */
+    val discordRpcStatus = MutableStateFlow("")
+
     val discordRpcEnabled = MutableStateFlow(true)
 
     /** Put the track title on the bold profile line, in place of the artist. */
@@ -1348,8 +1359,9 @@ object AppSettings {
         quickPanelShown.value = prefs.getBoolean(KEY_QUICK_PANEL_SHOWN, true)
         quickTiles.value = prefs.getString(KEY_QUICK_TILES, null)?.split(",")?.filter { it.isNotBlank() } ?: DEFAULT_QUICK_TILES
         settingsRecent.value = prefs.getString(KEY_SETTINGS_RECENT, "").orEmpty().split("\n").filter { it.isNotBlank() }
-        sendListens.value = prefs.getBoolean(KEY_SEND_LISTENS, false)
-        sendListensWifiOnly.value = prefs.getBoolean(KEY_SEND_LISTENS_WIFI_ONLY, true)
+        sendListens.value = prefs.getBoolean(KEY_SEND_LISTENS, true)
+        listenActivity.value = prefs.getBoolean(KEY_LISTEN_ACTIVITY, true)
+        sendListensWifiOnly.value = prefs.getBoolean(KEY_SEND_LISTENS_WIFI_ONLY, false)
         singMicShown.value = singOnLyrics.value && singEnabled.value
         _autoMixArtwork.value = AutoMixArtworkPreferences(
             artTransition = prefs.getBoolean(KEY_AUTOMIX_ART_TRANSITION, false),
@@ -1497,6 +1509,8 @@ object AppSettings {
         listenBrainzPrimaryArtistOnly.value = prefs.getBoolean(KEY_LISTENBRAINZ_PRIMARY_ARTIST_ONLY, false)
         spotifySpdcToken.value = secret(KEY_SPOTIFY_SPDC_TOKEN)
         // METH: "Play from" is for one song only (D41); an old saved "every song from Spotify" is cleared.
+        // The Sources copy of Send listens was also written before the Extensions switch existed;
+        // reading the switch's value keeps history sending in sync on an existing install.
         sourceSettings.value = readSourceSettings().let { it.copy(sendListens = sendListens.value, playFrom = PlayFrom.YOUTUBE) }
         homeLayout.value = readHomeLayout()
         replayGenres.value = prefs.getBoolean(KEY_REPLAY_GENRES, true)
@@ -2569,6 +2583,10 @@ object AppSettings {
             .apply()
     }
 
+    fun setDiscordRpcStatus(value: String) {
+        discordRpcStatus.value = value
+    }
+
     fun setDiscordRpcEnabled(value: Boolean) {
         discordRpcEnabled.value = value
         prefs.edit().putBoolean(KEY_DISCORD_RPC_ENABLED, value).apply()
@@ -2979,6 +2997,7 @@ object AppSettings {
     private const val KEY_SETTINGS_RECENT = "meth_settings_recent"
     val DEFAULT_QUICK_TILES: List<String> get() = listOf("lossless_mobile", "automix", "lyrics", "wifi_downloads")
     private const val KEY_SEND_LISTENS = "kilex_extensions_send_listens"
+    private const val KEY_LISTEN_ACTIVITY = "kilex_extensions_listen_activity"
     private const val KEY_SEND_LISTENS_WIFI_ONLY = "kilex_extensions_send_listens_wifi"
     private const val KEY_AUTOMIX_ART_TRANSITION = "automix_art_transition"
     private const val KEY_AUTOMIX_MINI_ART_TRANSITION = "automix_mini_art_transition"

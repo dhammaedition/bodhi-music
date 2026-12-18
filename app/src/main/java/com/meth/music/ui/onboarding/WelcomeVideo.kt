@@ -11,7 +11,6 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
@@ -30,35 +29,38 @@ import androidx.media3.exoplayer.ExoPlayer
 import kotlin.math.roundToInt
 
 /**
- * A short silent welcome clip. Its own small player, never the
+ * A short silent welcome clip, looping. Its own small player, never the
  * music player: no sound, no audio focus, nothing in the notification. Paused while the app is in
  * the background, released when the welcome goes.
  */
 @Composable
-internal fun rememberWelcomeVideo(@RawRes clip: Int, onFinished: () -> Unit): ExoPlayer {
+internal fun rememberWelcomeVideo(@RawRes clip: Int): ExoPlayer {
     val context = LocalContext.current
-    val finish by rememberUpdatedState(onFinished)
     val player = remember(clip) {
         ExoPlayer.Builder(context).build().apply {
             setMediaItem(MediaItem.fromUri(Uri.parse("android.resource://${context.packageName}/$clip")))
+            repeatMode = Player.REPEAT_MODE_ONE
             volume = 0f
         }
     }
     val lifecycle = LocalLifecycleOwner.current.lifecycle
     DisposableEffect(player, lifecycle) {
+        var failed = false
         val listener = object : Player.Listener {
-            override fun onPlaybackStateChanged(state: Int) {
-                if (state == Player.STATE_ENDED) finish()
+            override fun onPlayerError(error: PlaybackException) {
+                failed = true
             }
-
-            override fun onPlayerError(error: PlaybackException) = finish()
         }
         player.addListener(listener)
         player.prepare()
+        // Composed while already resumed (a rotation, or returning to the screen): no ON_RESUME
+        // event will arrive, so start here instead of leaving the poster still forever.
+        if (lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)) player.play()
         val watcher = LifecycleEventObserver { _, event ->
             when (event) {
                 Lifecycle.Event.ON_PAUSE -> player.pause()
-                Lifecycle.Event.ON_RESUME -> if (player.playbackState != Player.STATE_ENDED) player.play()
+                Lifecycle.Event.ON_RESUME ->
+                    if (!failed && player.playerError == null) player.play()
                 else -> Unit
             }
         }
@@ -87,7 +89,7 @@ internal fun VideoCover(
     DisposableEffect(player) {
         val listener = object : Player.Listener {
             override fun onRenderedFirstFrame() {
-                shown = true
+                if (!shown) shown = true
             }
         }
         player.addListener(listener)

@@ -7,7 +7,9 @@ import android.os.Handler
 import android.os.Looper
 import android.provider.Settings
 import android.widget.Toast
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.State
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
@@ -58,6 +60,7 @@ class AndroidPlayerHost(context: Context) : PlayerHost {
     private val app = context.applicationContext
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
     private val main = Handler(Looper.getMainLooper())
+    private var spicyHostLogged: String? = null
 
     override val autoMixVisualState get() = AutoMixVisualFeed.state
 
@@ -281,6 +284,79 @@ class AndroidPlayerHost(context: Context) : PlayerHost {
         request: LyricsShareRequest,
         onDismiss: () -> Unit,
     ) = AndroidLyricsShareSheet(hazeState = hazeState, request = request, onDismiss = onDismiss)
+
+    @Composable
+    override fun SpicyLyrics(
+        lines: List<LyricLine>,
+        subLines: List<LyricLine>?,
+        positionMs: () -> Long,
+        isPlaying: Boolean,
+        visible: Boolean,
+        coverUrl: String?,
+        onSeek: (Long) -> Unit,
+        modifier: Modifier,
+        showBackground: Boolean,
+    ): Boolean {
+        val on = com.meth.music.ui.lyrics.SpicyLinePref.on
+        val view = com.meth.music.ui.lyrics.SpicyLinePref.viewOn
+        val state = "on=$on view=$view lines=${lines.size}"
+        if (!on || !view) {
+            if (spicyHostLogged != "skip:$state") {
+                spicyHostLogged = "skip:$state"
+                com.meth.music.data.TrackLog.i("Spicy", "host classic fallback $state")
+                println("SpicyDbg host classic fallback $state")
+            }
+            return false
+        }
+        if (spicyHostLogged != "draw:$state") {
+            spicyHostLogged = "draw:$state"
+            com.meth.music.data.TrackLog.i("Spicy", "host canvas start $state visible=$visible")
+            println("SpicyDbg host canvas start $state visible=$visible")
+        }
+        com.meth.music.ui.spicy.SpicyLyricsCanvas(
+            lines = lines,
+            subLines = subLines,
+            positionMs = positionMs,
+            isPlaying = isPlaying,
+            onSeek = onSeek,
+            coverUrl = coverUrl,
+            modifier = modifier.fillMaxSize(),
+            visible = { visible },
+            showBackground = showBackground,
+        )
+        return true
+    }
+
+    @Composable
+    override fun SpicyLyricsBackground(
+        coverUrl: String?,
+        isPlaying: Boolean,
+        visible: Boolean,
+        modifier: Modifier,
+    ) {
+        if (!com.meth.music.ui.lyrics.SpicyLinePref.on || !com.meth.music.ui.lyrics.SpicyLinePref.viewOn) return
+        com.meth.music.ui.spicy.SpicyLyricsBackground(
+            coverUrl = coverUrl,
+            isPlaying = isPlaying,
+            visible = { visible },
+            modifier = modifier,
+        )
+    }
+
+    override val spicyLyricsOn: State<Boolean> get() = com.meth.music.ui.lyrics.SpicyLinePref.onState
+
+    override fun setSpicyLyricsOn(on: Boolean) = com.meth.music.ui.lyrics.SpicyLinePref.set(app, on)
+
+    override val spicyLyricsView: State<Boolean> get() = com.meth.music.ui.lyrics.SpicyLinePref.viewOnState
+
+    override fun setSpicyLyricsView(on: Boolean) = com.meth.music.ui.lyrics.SpicyLinePref.setView(app, on)
+
+    override fun toggleSpicyLyricsView() =
+        com.meth.music.ui.lyrics.SpicyLinePref.setView(app, !com.meth.music.ui.lyrics.SpicyLinePref.viewOn)
+
+    @Composable
+    override fun SpicyLyricsSettings(onClose: () -> Unit) =
+        com.meth.music.ui.components.SpicySettingsDialog(onClose = onClose)
 }
 
 /**

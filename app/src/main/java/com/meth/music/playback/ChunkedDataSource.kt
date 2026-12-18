@@ -117,6 +117,7 @@ class ChunkedDataSource(
         upstream = rangedUpstream ?: plain
         rangedFile = file
         links = RangedStreams.linksFor(file, dataSpec.uri.toString())
+        if (links.isEmpty()) throw java.io.IOException("ranged stream has no links")
         linkIndex = 0
         rangedTotal = null
         rangeBytes = minOf(chunkBytes, RANGED_CHUNK_BYTES)

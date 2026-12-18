@@ -93,6 +93,8 @@ kotlin {
             implementation("junit:junit:4.13.2")
         }
         androidMain.dependencies {
+            // METH: Flinger's scroll physics (JitPack), Android only; the desktop keeps Compose's.
+            implementation("com.github.iamjosephmj:flinger:2.1.1")
             // The phone's own versions, so nothing here moves them.
             implementation("androidx.activity:activity-compose:1.9.3")
             implementation("androidx.core:core-ktx:1.15.0")

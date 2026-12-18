@@ -1,5 +1,6 @@
 package com.meth.music.ui.player
 
+import com.meth.music.ui.motion.methFlingBehavior
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.SizeTransform
 import androidx.compose.animation.core.Animatable
@@ -50,6 +51,7 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material.icons.rounded.Language
 import androidx.compose.material.icons.rounded.Translate
 import androidx.compose.material3.CircularProgressIndicator
@@ -1654,6 +1656,53 @@ internal fun RomanizationToggleButton(
     }
 }
 
+/** METH: the Spicy canvas renderer toggle, beside the translation toggles. Long-press opens its settings. */
+@OptIn(ExperimentalFoundationApi::class)
+@Composable
+internal fun SpicyToggleButton(
+    on: Boolean,
+    enabled: Boolean,
+    onClick: () -> Unit,
+    onLongClick: (() -> Unit)? = null,
+) {
+    val chrome = LocalPlayerChrome.current
+    val tint = when {
+        !enabled -> chromeWhite(0.42f)
+        on -> Color.White.copy(alpha = if (chrome) CHROME_FULL_ALPHA else 1f)
+        else -> chromeWhite(0.78f)
+    }
+    val discAlpha by animateFloatAsState(
+        targetValue = if (on) 0.34f else 0.18f,
+        label = "spicyDisc",
+    )
+    Box(
+        modifier = Modifier
+            .size(34.dp)
+            .clip(CircleShape)
+            .additiveChrome(chrome)
+            .background(Color.White.copy(alpha = discAlpha))
+            .combinedClickable(
+                enabled = enabled,
+                interactionSource = remember { MutableInteractionSource() },
+                indication = null,
+                onLongClick = onLongClick,
+                onClick = {
+                    com.meth.music.data.TrackLog.i("Spicy", "icon click on=$on enabled=$enabled")
+                    println("SpicyDbg icon click on=$on enabled=$enabled")
+                    onClick()
+                },
+            ),
+        contentAlignment = Alignment.Center,
+    ) {
+        Icon(
+            imageVector = Icons.Rounded.AutoAwesome,
+            contentDescription = stringResource(Res.string.spicy_lyrics),
+            tint = tint,
+            modifier = Modifier.size(19.dp),
+        )
+    }
+}
+
 /**
  * A short text-material transition: the list and its playback clock stay in
  * place while a field of tiny glyph-like particles resolves into the new text.
@@ -1900,8 +1949,35 @@ internal fun LyricsPanel(
      * read from its top edge leaves most of the screen below the words.
      */
     centerFocus: Boolean = false,
+    /** Artwork URL for the platform's canvas renderer's drifting cover background. */
+    coverUrl: String? = null,
     modifier: Modifier = Modifier,
+    /** False when the fullscreen background is drawn outside the panel by the player. */
+    showSpicyBackground: Boolean = true,
 ) {
+    // Empty lyrics keep the classic skeleton and "no lyrics" states below.
+    val spicyOn by PlayerPlatform.host.spicyLyricsOn
+    val spicyView by PlayerPlatform.host.spicyLyricsView
+    val spicy = lines.isNotEmpty() && spicyOn && spicyView && PlayerPlatform.host.SpicyLyrics(
+        lines = lines,
+        subLines = subLines,
+        positionMs = {
+            val base = playhead.positionMs
+            val sampledAt = playhead.sampledAtNanos
+            if (isPlaying && sampledAt > 0L) {
+                base + ((System.nanoTime() - sampledAt).coerceAtLeast(0L) / 1_000_000L)
+            } else {
+                base
+            }
+        },
+        isPlaying = isPlaying && active,
+        visible = active,
+        coverUrl = coverUrl,
+        onSeek = onSeekToLine,
+        modifier = modifier,
+        showBackground = showSpicyBackground,
+    )
+    if (spicy) return
     val panelPlaying = isPlaying && active
     val clock = rememberLyricClock(trackKey, playhead, isPlaying, active)
     val subReveal = rememberSubLyricsReveal(subLines, trackKey)
@@ -2138,6 +2214,7 @@ internal fun LyricsPanel(
             end = PLAYER_GUTTER - GLOW_ROOM,
         ),
         verticalArrangement = Arrangement.spacedBy(0.dp),
+        flingBehavior = methFlingBehavior(),
     ) {
         itemsIndexed(lines) { index, line ->
             if (!isSynced && isGeniusSectionHeader(line.text)) {

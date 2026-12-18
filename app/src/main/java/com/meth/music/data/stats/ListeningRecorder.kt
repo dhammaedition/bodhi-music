@@ -43,9 +43,12 @@ object ListeningRecorder {
             // Kilex DJ: the one before it ended here — heard, or skipped.
             currentSong?.let { com.meth.music.dj.DjMemory.onListened(it, playedThisTrack, playCounted) }
             currentSong = song
+            currentId = song.videoId
+            // METH: the History page records what this phone actually started hearing,
+            // immediately, not only songs that reached a full-listen threshold.
+            com.meth.music.data.local.ListenHistory.record(song)
             // A new track anchors the clock and contributes nothing yet — see
             // the class note on undercounting.
-            currentId = song.videoId
             lastSampleAt = now
             playedThisTrack = 0L
             playCounted = false
@@ -65,7 +68,8 @@ object ListeningRecorder {
         val counts = !playCounted && playedThisTrack >= threshold
         if (counts) playCounted = true
 
-        ListeningStats.record(enriched(song), step, counts)
+        val full = enriched(song)
+        ListeningStats.record(full, step, counts)
 
         if (++samplesSinceFlush >= FLUSH_EVERY) {
             samplesSinceFlush = 0

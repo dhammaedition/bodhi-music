@@ -580,6 +580,8 @@ internal fun LandscapeLyricsPane(
     pickBar: @Composable () -> Unit = {},
     romanizationToggle: @Composable () -> Unit,
     translationToggle: @Composable () -> Unit,
+    /** METH: the Spicy canvas toggle, beside romanization. */
+    spicyToggle: (@Composable () -> Unit)? = null,
     /** METH: Sing (karaoke), beside the translate toggle. */
     singButton: (@Composable () -> Unit)? = null,
     modifier: Modifier = Modifier,
@@ -623,6 +625,10 @@ internal fun LandscapeLyricsPane(
             // Fixed slots either side whether or not the toggles are drawn, so
             // the status line stays centred as lyrics arrive.
             Box(Modifier.size(34.dp)) { if (hasLyrics) romanizationToggle() }
+            if (spicyToggle != null) {
+                Spacer(Modifier.width(8.dp))
+                Box(Modifier.size(34.dp)) { if (hasLyrics) spicyToggle() }
+            }
             // An empty slot the Sing button's size, so the status line stays centred.
             if (singButton != null) Spacer(Modifier.width(42.dp))
             Box(
@@ -639,6 +645,8 @@ internal fun LandscapeLyricsPane(
             if (singButton != null) {
                 Box(Modifier.width(42.dp), contentAlignment = Alignment.CenterStart) { if (hasLyrics) singButton() }
             }
+            // Keeps the status line centred against the Spicy slot on the left.
+            if (spicyToggle != null) Spacer(Modifier.width(42.dp))
             Box(Modifier.size(34.dp)) { if (hasLyrics) translationToggle() }
         }
         }

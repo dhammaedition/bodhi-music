@@ -101,6 +101,7 @@ import com.meth.music.data.model.ServiceProfileInfo
 import com.meth.music.ui.screens.SERVICE_LIKED_PREFIX
 import com.meth.music.data.model.UiState
 import com.meth.music.data.model.UserPlaylist
+import com.meth.music.data.model.EntityType
 import com.meth.music.data.model.SearchHistoryEntity
 import com.meth.music.data.settings.SearchHistory
 import com.meth.music.download.Downloads
@@ -4105,22 +4106,61 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
      * history on.
      */
     fun loadHistory() {
-        if (!_signedIn.value) {
-            _history.value = UiState.Error(text(R.string.history_sign_in_required))
-            return
-        }
         val identity = listenerKey()
         _history.value = UiState.Loading
         viewModelScope.launch {
-            val next = YtMusicRepository.history().fold(
-                onSuccess = { songs ->
-                    if (songs.isEmpty()) UiState.Error(text(R.string.history_empty))
-                    else UiState.Success(songs)
-                },
-                onFailure = { UiState.Error(it.friendly()) },
-            )
+            // METH: the account's real Spotify "Recently played" when the extension is connected.
+            // Only when no extension can answer does History fall back to the local send-listen log.
+            val extensionHistory = runCatching { ExtensionCalls.history() }.getOrNull()
+            val songs = if (extensionHistory != null) {
+                extensionHistory.second.map { song ->
+                    Song(
+                        videoId = SPOTIFY_MISSING_PREFIX + song.id,
+                        title = song.title,
+                        artist = song.artist,
+                        thumbnailUrl = song.imageUrl,
+                        durationText = song.durationMs.takeIf { it > 0 }?.let { ms ->
+                            "%d:%02d".format(ms / 60000, ms / 1000 % 60)
+                        },
+                        albumName = song.album,
+                        externalId = song.id,
+                        origin = Provider.EXTENSION,
+                    )
+                }
+            } else {
+                val context = getApplication<Application>()
+                runCatching { com.meth.music.extension.SentListens.load(context) }
+                com.meth.music.extension.SentListens.entries.value.map { entry ->
+                    val origin = entry.origin?.let { name -> runCatching { Provider.valueOf(name) }.getOrNull() }
+                        ?: Provider.EXTENSION
+                    Song(
+                        videoId = entry.trackId?.takeIf { it.isNotBlank() }
+                            ?.let { SPOTIFY_MISSING_PREFIX + it }
+                            ?: ("sent:" + entry.title + "\u0000" + entry.artist),
+                        title = entry.title,
+                        artist = entry.artist,
+                        thumbnailUrl = entry.art,
+                        durationText = entry.durationText,
+                        albumName = entry.album,
+                        externalId = entry.trackId,
+                        origin = origin,
+                    )
+                }
+            }.distinctBy(::historyIdentity).take(200)
+            val next = if (songs.isEmpty()) UiState.Error(text(R.string.history_empty)) else UiState.Success(songs)
             if (identity == listenerKey()) _history.value = next
         }
+    }
+
+    private fun historyIdentity(song: Song): String {
+        if (song.videoId.startsWith(SPOTIFY_MISSING_PREFIX)) {
+            return "sp:" + song.videoId.removePrefix(SPOTIFY_MISSING_PREFIX)
+        }
+        if (song.videoId.startsWith("src:")) {
+            song.videoId.substringAfter("::", "").takeIf { it.isNotEmpty() }?.let { return "sp:$it" }
+        }
+        song.externalId?.takeIf { it.isNotEmpty() }?.let { return "sp:$it" }
+        return song.videoId
     }
 
     /** Removes a track from the account's listening history via its feedback token. Optimistically removes it from the in-memory list on success; leaves the list untouched on failure. */
@@ -4169,6 +4209,9 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         searchSubmitted = true
         _suggestions.value = emptyList()
         _typeaheadResults.value = emptyList()
+        if (_searchSource.value != SearchSource.LIBRARY && _searchSource.value != SearchSource.ADDONS) {
+            recordSearchQuery(term)
+        }
         if (_searchSource.value == SearchSource.EXTENSION) {
             runExtensionSearch(term)
             return
@@ -4283,11 +4326,27 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
             runAddonSearch(q)
             return
         }
+        recordSearchQuery(q)
         if (_searchSource.value == SearchSource.EXTENSION) {
             runExtensionSearch(q)
             return
         }
         runSearch(refresh = true)
+    }
+
+    /** Saves a submitted query as a recent search; tapping it runs the search again. */
+    private fun recordSearchQuery(query: String) {
+        val term = query.trim()
+        if (term.isEmpty()) return
+        SearchHistory.record(
+            SearchHistoryEntity(
+                id = "q:" + term.lowercase(Locale.ROOT),
+                title = term,
+                subtitle = "",
+                artworkUrl = null,
+                entityType = EntityType.OTHER,
+            ),
+        )
     }
 
     /**

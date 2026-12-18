@@ -16,6 +16,7 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.isActive
 import kotlinx.coroutines.async
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.withLock
@@ -38,11 +39,17 @@ import java.text.Normalizer
 internal object SpotifyMirror {
     private const val TAG = "KilexSpotify"
     private const val PREPARED_TRACK_LIMIT = 24
-    private const val PREPARE_TIMEOUT_MS = 10_000L
-    private const val IDLE_MS = 60_000L
+    private const val PREPARE_TIMEOUT_MS = 60_000L
+    private const val LOAD_TIMEOUT_MS = 60_000L
+    private const val AWAIT_SONG_OR_AD_MS = 60_000L
+    private const val ENGINE_START_TIMEOUT_MS = 60_000L
+    private const val IDLE_KEEPALIVE_MS = 5_000L
     private const val SEEK_SLACK_MS = 3_000L
     private const val RELINK_LOOKUP_MS = 2_000L
-    private const val RETRY_START_MS = 5 * 60_000L
+    /** A link this close to expiry is treated as expired before it reaches the player. */
+    private const val LINK_EXPIRY_MARGIN_MS = 2_000L
+    private const val RETRY_START_MS = 12_000L
+    private const val RETRY_AFTER_DROP_MS = 5_000L
     /** The name METH shows in Spotify Connect (MirrorPlatform). */
     private const val OWN_DEVICE_NAME = "METH"
 
@@ -51,6 +58,7 @@ internal object SpotifyMirror {
     )
     private val wanted = MutableStateFlow<ListenState?>(null)
     @Volatile private var worker: Job? = null
+    @Volatile private var retryJob: Job? = null
     private var idle: Job? = null
 
     private var engine: NativeEngine? = null
@@ -66,6 +74,8 @@ internal object SpotifyMirror {
     private var mirroredTrackUri: String? = null
     private var mirroredPlaying = false
     private var adWaiting: String? = null
+    /** The track another Spotify device is playing now, for the status line; null when none. */
+    @Volatile private var externalUri: String? = null
     /**
      * Every device id METH has used this run. When Spotify's connection drops, METH comes back as
      * a new device, but Spotify can keep the old one ("METH") as the active player for a while.
@@ -104,9 +114,10 @@ internal object SpotifyMirror {
         idle?.cancel()
         if (state == null) {
             pauseMirror()
+            // Keep the Connect device registered while METH is idle so Spotify sees it.
             idle = scope.launch {
-                delay(IDLE_MS)
-                lock.withLock { if (wanted.value == null) closeEngine() }
+                delay(IDLE_KEEPALIVE_MS)
+                lock.withLock { if (wanted.value == null) engine() }
             }
             return
         }
@@ -116,7 +127,10 @@ internal object SpotifyMirror {
             status = "Not on Spotify: ${state.title}"
             return
         }
-        val e = engine() ?: return
+        val e = engine() ?: run {
+            scheduleRetry()
+            return
+        }
         val heard = id in heardIds
         // Someone is listening on another device (their Spotify app): leave it alone. Not for a
         // song METH plays aloud from Spotify: the listener chose to hear it here.
@@ -135,7 +149,7 @@ internal object SpotifyMirror {
         val loaded = e.now.value?.takeIf { it.uri == uri || it.uri == playableUri }
         // Direct audio may already have started this track while the app was
         // preparing it. Adopt that load instead of resetting its position.
-        if (heard && loaded != null && mirrored != uri) {
+        if (loaded != null && mirrored != uri) {
             mirrored = uri
             mirroredTrackUri = loaded.uri
             mirroredPlaying = loaded.playing
@@ -143,7 +157,7 @@ internal object SpotifyMirror {
         // The same song again after it ended here (repeat one, or played twice): a new listen.
         val endedHere = loaded != null && !loaded.playing && !loaded.buffering &&
             loaded.positionMs >= loaded.durationMs - 2_000
-        if (mirrored != uri || e.now.value == null || (endedHere && state.playing && position < SEEK_SLACK_MS)) {
+        if (mirrored != uri || loaded == null || (endedHere && state.playing && position < SEEK_SLACK_MS)) {
             if (adWaiting == uri) return
             val since = e.clockMs()
             e.lowestQuality = !heard
@@ -152,12 +166,26 @@ internal object SpotifyMirror {
             mirrored = uri
             mirroredTrackUri = playableUri
             mirroredPlaying = true
-            if (!e.awaitLoaded(uri, since, 15_000, playableUri)) {
+            if (!e.awaitLoaded(uri, since, LOAD_TIMEOUT_MS, playableUri)) {
                 status = if (adWaiting == uri) "Spotify has an ad waiting; this song isn't sent" else "Spotify didn't start ${state.title}"
+                // A mirror-only failure must retry on the next state; a heard track is
+                // already streaming in METH and keeps its one-shot behaviour.
+                if (!heard) {
+                    mirrored = null
+                    mirroredTrackUri = null
+                    mirroredPlaying = false
+                }
                 return
             }
             if (position > SEEK_SLACK_MS) e.seekTo(position)
-            if (!state.playing) { e.pause(); mirroredPlaying = false }
+            // An initial buffering emission at the start is not a pause. Leave the
+            // engine playing so a real pause right after still pauses via the state path.
+            if (!state.playing && position > SEEK_SLACK_MS) {
+                e.pause()
+                mirroredPlaying = false
+            } else if (!state.playing) {
+                mirroredPlaying = true
+            }
             status = "Sending your listen: ${state.title}"
             TrackLog.i(TAG, "mirror: $uri at ${position / 1000}s${if (state.playing) "" else " (paused)"}")
             return
@@ -266,7 +294,7 @@ internal object SpotifyMirror {
                 mirrored = uri
                 mirroredTrackUri = playableUri
                 mirroredPlaying = true
-                e.awaitLoaded(uri, since, 15_000, playableUri)
+                e.awaitLoaded(uri, since, LOAD_TIMEOUT_MS, playableUri)
             }
         }
         status = "Playing from Spotify"
@@ -306,7 +334,8 @@ internal object SpotifyMirror {
         player.heard.addAll(listOf(uri, playableUri))
         val ready = player.relayed.value?.takeIf {
             (it.trackUri == uri || it.trackUri == playableUri) && mirrored == uri &&
-                e.now.value?.uri == it.trackUri && it.expiresAtMs > System.currentTimeMillis()
+                e.now.value?.uri == it.trackUri &&
+                it.expiresAtMs > System.currentTimeMillis() + LINK_EXPIRY_MARGIN_MS
         }
         val media = ready ?: try {
             var heardAd = false
@@ -322,10 +351,10 @@ internal object SpotifyMirror {
                 mirroredPlaying = true
                 when (awaitSongOrAd(e, uri, playableUri, since)) {
                     Start.SONG -> {
-                        if (!e.awaitLoaded(uri, since, 15_000, playableUri)) break
+                        if (!e.awaitLoaded(uri, since, LOAD_TIMEOUT_MS, playableUri)) break
                         got = player.relayed.value?.takeIf {
                             (it.trackUri == uri || it.trackUri == playableUri) &&
-                                it.expiresAtMs > System.currentTimeMillis()
+                                it.expiresAtMs > System.currentTimeMillis() + LINK_EXPIRY_MARGIN_MS
                         }
                         break
                     }
@@ -383,7 +412,7 @@ internal object SpotifyMirror {
      * holds first that is not played, or nothing within 15 seconds.
      */
     private suspend fun awaitSongOrAd(e: NativeEngine, uri: String, playableUri: String, since: Long): Start {
-        val until = System.currentTimeMillis() + 15_000
+        val until = System.currentTimeMillis() + AWAIT_SONG_OR_AD_MS
         while (System.currentTimeMillis() < until) {
             val now = e.now.value
             if (now != null && (now.uri == uri || now.uri == playableUri) && now.atMs >= since) return Start.SONG
@@ -460,6 +489,7 @@ internal object SpotifyMirror {
                         if (engine === e) {
                             TrackLog.w(TAG, "mirror: Spotify connection closed")
                             dropEngine()
+                            scheduleRetry()
                         }
                     }
                     is EngineEvent.Failure -> TrackLog.w(TAG, "mirror: ${ev.message}")
@@ -470,7 +500,7 @@ internal object SpotifyMirror {
         }
         var started = false
         try {
-            started = withTimeoutOrNull(20_000) { e.start(); true } == true
+            started = withTimeoutOrNull(ENGINE_START_TIMEOUT_MS) { e.start(); true } == true
         } catch (cancelled: CancellationException) {
             throw cancelled
         } catch (failure: Exception) {
@@ -491,6 +521,8 @@ internal object SpotifyMirror {
         engine = e
         engineScope = s
         silent = player
+        // The registration answer already carried the account's cluster.
+        noteCluster()
         return e
     }
 
@@ -503,8 +535,77 @@ internal object SpotifyMirror {
         mirroredTrackUri = null
         mirroredPlaying = false
         adWaiting = null
+        externalUri = null
+        synchronized(preparing) {
+            preparing.values.forEach { it.cancel() }
+            preparing.clear()
+        }
         engineScope?.coroutineContext?.get(Job)?.cancel()
         engineScope = null
+    }
+
+    /** Re-registers the hidden device while a song is still playing after a drop. */
+    private fun scheduleRetry() {
+        if (retryJob?.isActive == true) return
+        retryJob = scope.launch {
+            while (isActive && wanted.value != null) {
+                delay(RETRY_AFTER_DROP_MS)
+                if (engine != null) return@launch
+                try {
+                    lock.withLock { wanted.value?.let { apply(it) } }
+                } catch (cancelled: CancellationException) {
+                    throw cancelled
+                } catch (failure: Exception) {
+                    fail(failure)
+                }
+            }
+        }
+    }
+
+    /**
+     * METH: reads the account's Connect cluster after the engine publishes it. When another
+     * Spotify device is playing a track, Spotify already shows that listen; record it for the
+     * extension's status line and log, and clear when it pauses, stops or returns to METH.
+     */
+    internal fun noteCluster() {
+        val e = engine
+        val cluster = e?.cluster?.value
+        if (e == null || cluster == null) {
+            if (externalUri != null) {
+                externalUri = null
+                if (status.startsWith("Playing on Spotify")) status = "Off"
+            }
+            return
+        }
+        val active = cluster.devices.firstOrNull { it.id == cluster.activeDeviceId }
+        val activeIsUs = cluster.activeDeviceId in ownDeviceIds || active?.name == OWN_DEVICE_NAME
+        val uri = cluster.trackUri
+        val external = cluster.activeDeviceId != null && !activeIsUs && !cluster.paused &&
+            uri != null && uri.startsWith("spotify:track:")
+        if (!external) {
+            if (externalUri != null) {
+                externalUri = null
+                if (status.startsWith("Playing on Spotify")) status = "Off"
+            }
+            return
+        }
+        val trackUri = uri ?: return
+        if (externalUri == trackUri) return
+        externalUri = trackUri
+        val id = trackUri.removePrefix("spotify:track:")
+        TrackLog.i(TAG, "mirror: external Spotify on ${active?.name ?: "another device"}: $trackUri")
+        val now = e.now.value
+        if (now != null && now.uri == trackUri) {
+            status = "Playing on Spotify: ${now.name}" + if (now.artists.isNotBlank()) " — ${now.artists}" else ""
+        } else {
+            status = "Playing on Spotify: $id"
+        }
+        scope.launch {
+            val song = runCatching { app.kilex.extension.spotify.SpotifyExtension().song(id) }.getOrNull()
+            if (externalUri == trackUri && song != null) {
+                status = "Playing on Spotify: ${song.title}" + if (song.artist.isNotBlank()) " — ${song.artist}" else ""
+            }
+        }
     }
 
     private suspend fun closeEngine() {

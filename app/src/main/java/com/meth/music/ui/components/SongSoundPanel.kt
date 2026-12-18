@@ -1,5 +1,6 @@
 package com.meth.music.ui.components
 
+import com.meth.music.ui.motion.methFlingBehavior
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -109,7 +110,7 @@ private fun SongSoundSheet() {
             horizontalArrangement = Arrangement.spacedBy(8.dp),
             modifier = Modifier
                 .fillMaxWidth()
-                .horizontalScroll(rememberScrollState())
+                .horizontalScroll(rememberScrollState(), flingBehavior = methFlingBehavior())
                 .padding(horizontal = 18.dp, vertical = 16.dp),
         ) {
             val picked = presetOf(sound)

@@ -15,11 +15,13 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.viewinterop.AndroidView
 import com.meth.music.data.TrackLog
 import com.meth.music.data.web.QuietWebChromeClient
+import kotlinx.coroutines.launch
 
 /**
  * Reads the token out of a completed login by dropping an iframe into the page
@@ -40,9 +42,15 @@ private const val TOKEN_SNIPPET = """
       try {
         var frame = document.createElement('iframe');
         document.body.appendChild(frame);
-        var token = frame.contentWindow.localStorage.token;
+        var raw = frame.contentWindow.localStorage.getItem('token');
         document.body.removeChild(frame);
-        alert(token ? token.slice(1, -1) : '');
+        var token = '';
+        if (raw) {
+          try { token = JSON.parse(raw); } catch (e) { token = raw; }
+          if (typeof token !== 'string') token = '';
+          token = token.replace(/^"|"$/g, '');
+        }
+        alert(token || '');
       } catch (e) {
         alert('');
       }
@@ -169,11 +177,12 @@ private fun isSignedIn(url: String?): Boolean =
 @SuppressLint("SetJavaScriptEnabled")
 @Composable
 fun DiscordLoginScreen(
-    onTokenCaptured: (token: String) -> Unit,
+    onTokenCaptured: suspend (token: String) -> Boolean,
     modifier: Modifier = Modifier,
 ) {
     var webView by remember { mutableStateOf<WebView?>(null) }
     var canGoBack by remember { mutableStateOf(false) }
+    val scope = rememberCoroutineScope()
 
     AndroidView(
         modifier = modifier.fillMaxSize(),
@@ -274,9 +283,20 @@ fun DiscordLoginScreen(
                         TrackLog.d("Discord", "token captured after $attempts read(s)", about = null)
                         // Hide before handing the token over, so the Discord
                         // client we're sitting on doesn't flash up as the
-                        // overlay tears down.
+                        // overlay tears down. The token is checked with Discord
+                        // before it is accepted: an invalid one would leave the
+                        // settings looking connected while every presence push
+                        // silently fails.
                         view.visibility = View.GONE
-                        onTokenCaptured(token)
+                        scope.launch {
+                            val accepted = runCatching { onTokenCaptured(token) }.getOrDefault(false)
+                            if (!accepted) {
+                                TrackLog.w("Discord", "captured token was rejected; still waiting for a working login", about = null)
+                                captured = false
+                                view.visibility = View.VISIBLE
+                                view.postDelayed({ harvestToken() }, TOKEN_RETRY_MS)
+                            }
+                        }
                         return true
                     }
                 }

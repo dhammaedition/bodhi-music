@@ -12,6 +12,12 @@
 | BitChord `84e796cd`, `11b6b6d1` | Keep-screen-on preference and localization | Outside this batch; holding the display awake does not address reported drain. |
 | BitChord `624e84b9`, `2a4f1014` | Queue repeat retention change and its upstream revert | Left out; no independent reason to change METH’s repeat behavior. |
 | BitChord `7eeef7b7`, `b942e13c` | TV build and karaoke architecture | Outside the playback and Android performance repairs. |
+| BitChord `ad3f107b` | Evict idle source connections off the main thread | Adapted as `Http.evictConnections()` on a daemon executor. |
+| BitChord `fa70d8b7` | IPv4 fallback for refused YouTube links; InnerTubeX 0.14 and Kotlin 2.4.21 | IPv4 network trial, persistence and Android network key adapted. Dependency and Kotlin upgrade left out to keep this release on the tested InnerTubeX 0.7.0 stack. |
+| BitChord `a9656c0a` | Keep the shared OkHttp dispatcher alive when a Ktor client closes | Adapted with `ProcessLifetimeExecutor` and `HttpDispatcherLifetimeTest`. |
+| BitChord `72641869` | Read `[bg:]` background vocal rows and drop closing syllable stamps | Adapted with `BackgroundTagTest`. |
+| BitChord `9e813dd4` | More playable-stream fallbacks when YouTube refuses | Adapted: playability logging, signed-in WEB_REMIX first, hedged ask, named visionOS fallback, NewPipe video fallback and `PlayabilityLogTest`. METH's Premium route now avoids racing the ordinary ask. |
+| BitChord `99f43f42` | Check releases at TeamBitChord/BitChord too | Left out; METH uses its own release repository (`MethReleases`). |
 | Revera 6d76eee, Gql.kt | Client-token persistence, device isolation, coalesced authentication | Reviewed. METH already serializes bearer harvesting and caches valid bearer/client tokens in process. A durable store needs account-switch, logout, expiry and reinstall verification before a port. |
 | Revera 388d4f6bb31071073f3128a3abd1fda66fe04e21 | Spotify seek-table bounds and fragment transport | Adapted in 539c704 to the existing host reader, using the same seek-table data with bounded ranges. Retained Media3, URL failover and existing account behavior. |
 | Revera 9ceb54e | Buffering playback clock | Reviewed. METH uses its own Media3 clock and already marks the mirror paused while buffering. The upstream patch changes position extrapolation and does not address METH's CDN read. |

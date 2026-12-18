@@ -1,5 +1,6 @@
 package com.meth.music.ui.automix
 
+import com.meth.music.ui.motion.methFlingBehavior
 import android.content.Context
 import android.view.HapticFeedbackConstants
 import androidx.compose.foundation.background
@@ -116,7 +117,7 @@ fun MixPlaylistDialog(
         ) {
             val pair = editing
             if (pair != null) {
-                Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 8.dp)) {
+                Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState(), flingBehavior = methFlingBehavior()).padding(horizontal = 16.dp, vertical = 8.dp)) {
                     TransitionEditorPage(
                         pair = pair,
                         onBack = { editing = null },
@@ -205,7 +206,7 @@ private fun MixList(
             fontSize = 12.5.sp,
             modifier = Modifier.padding(start = 6.dp, bottom = 8.dp),
         )
-        LazyColumn(Modifier.fillMaxWidth().weight(1f)) {
+        LazyColumn(Modifier.fillMaxWidth().weight(1f), flingBehavior = methFlingBehavior()) {
             itemsIndexed(list, key = { _, song -> song.videoId }) { index, song ->
                 val lifted = held == song.videoId
                 val next = list.getOrNull(index + 1)

@@ -464,6 +464,9 @@
     <string name="meth_send_listens">Send listens to %1$s</string>
     <string name="meth_send_listens_subtitle">Off. Nothing you play here goes to %1$s.</string>
     <string name="meth_send_listens_on">On. Songs you play here also go to your %1$s history, Wrapped and top artists.</string>
+    <string name="meth_listen_activity">Listening activity</string>
+    <string name="meth_listen_activity_subtitle">Show what you play on Instagram and Discord</string>
+    <string name="meth_send_listens_activity_off">Listening activity is off, so nothing is sent to %1$s.</string>
     <string name="meth_send_listens_wifi">Send to %1$s only on Wi-Fi</string>
     <string name="meth_send_listens_wifi_subtitle">On: sent only on Wi-Fi. Off: sent on mobile data too.</string>
     <string name="meth_extensions_updates_header">Updates</string>
@@ -509,6 +512,7 @@
     <string name="meth_set_s_crossfade">Crossfade %1$d s</string>
     <string name="meth_set_s_no_crossfade">No crossfade</string>
     <string name="meth_set_s_player">Cover, buttons and what shows</string>
+    <string name="meth_set_s_lyrics">Words, sources and translation</string>
     <string name="meth_set_s_lyrics_off">Lyrics off</string>
     <string name="meth_set_s_services">YouTube Music and %1$s</string>
     <string name="meth_set_s_services_one">YouTube Music and sources</string>
@@ -570,7 +574,7 @@
     <string name="meth_swipe_title">Swiping a song</string>
     <string name="meth_swipe_sub">What a swipe on a song in a list does</string>
     <string name="meth_swipe_end">Add to end</string>
-    <string name="meth_lyrics_sources_more">%1$s and %2$d more, tried in this order</string>
+    <string name="meth_lyrics_sources_sub">Where lyrics come from</string>
     <string name="meth_add_source">Add a source</string>
     <string name="meth_add_source_sub">An addon link, your own server or a file share</string>
     <string name="meth_add_addon_link">Addon link</string>
@@ -594,23 +598,8 @@
     <string name="meth_lead_backup">Your year in music, kept safe</string>
     <string name="meth_lead_look">Colours, fonts, effects and smoothness</string>
     <string name="meth_lead_beta">New things still being finished</string>
-    <string name="meth_hero_sound">Now: %1$s on Wi-Fi, %2$s on mobile data</string>
-    <string name="meth_hero_playback_automix">Automix blends each song into the next like a DJ</string>
-    <string name="meth_hero_playback_fade">Songs fade into each other over %1$d s</string>
-    <string name="meth_hero_playback_none">Songs play one after another, no fade</string>
-    <string name="meth_hero_player">The lit parts are on. Change them below.</string>
-    <string name="meth_hero_lyric_1">Hold the moment, let it play</string>
-    <string name="meth_hero_lyric_2">Every beat brings you closer</string>
-    <string name="meth_hero_lyric_2_translated">Kila mdundo unakusogeza karibu</string>
-    <string name="meth_hero_lyric_3">Turn it up and stay a while</string>
-    <string name="meth_hero_services">YouTube Music and Spotify, together</string>
-    <string name="meth_hero_services_sub">Pick who fills each part below</string>
-    <string name="meth_storage_free">%1$s free on the phone</string>
     <string name="meth_storage_song_cache">Song cache</string>
     <string name="meth_storage_pictures">Pictures</string>
-    <string name="meth_hero_local">Where METH looks for your songs</string>
-    <string name="meth_ext_card_none">Add Spotify and more</string>
-    <string name="meth_ext_card_on">%1$d on</string>
     <string name="meth_pick_youtube">The biggest catalogue, music videos too</string>
     <string name="meth_pick_extension">From your %1$s account</string>
     <string name="meth_pick_both">From each, side by side</string>
@@ -633,10 +622,6 @@
     <string name="meth_accent_pink">Pink</string>
     <string name="meth_accent_white">White</string>
     <string name="meth_canvas_row_sub">Moving videos behind songs, from your Spotify sign-in</string>
-    <string name="meth_short_who">Who does what</string>
-    <string name="meth_short_who_sub">Home: %1$s</string>
-    <string name="meth_short_sources">Sources</string>
-    <string name="meth_short_sources_sub">Where songs play from, lossless</string>
     <!-- METH: where downloads go, moving older ones, whose likes -->
     <string name="meth_spotify_liked">Spotify Liked Songs</string>
     <string name="meth_save_downloads_to">Save downloads to</string>
@@ -774,6 +759,7 @@
     <string name="meth_nerd_listen_sending">%1$s: this play goes to your history</string>
     <string name="meth_nerd_listen_paused">%1$s: paused, nothing sent now</string>
     <string name="meth_nerd_listen_off">%1$s: not sent (Send listens is off)</string>
+    <string name="meth_nerd_listen_activity_off">%1$s: not sent (Listening activity is off)</string>
     <string name="meth_nerd_listen_mobile">%1$s: not sent on mobile data</string>
     <string name="meth_sent_listens">Sent to %1$s</string>
     <string name="meth_sent_listens_sub">The songs METH sent to your %1$s history</string>
@@ -926,4 +912,19 @@
     <string name="meth_edit_preview_hint">Tap Preview to listen before you pick.</string>
     <string name="meth_edit_preview_failed">Can\'t play this one</string>
     <string name="meth_edit_needs_library">Add this song to your library first. Like it or download it, then you can edit it.</string>
+    <string name="spicy_settings_title">Spicy lyrics</string>
+    <string name="spicy_lyrics_title">Spicy lyrics</string>
+    <string name="spicy_settings_close">Done</string>
+    <string name="spicy_setting_letters">Animate every letter</string>
+    <string name="spicy_setting_background">Drifting cover</string>
+    <string name="spicy_setting_glow">Glow</string>
+    <string name="spicy_setting_blur">Blur</string>
+    <string name="spicy_setting_smooth">Smooth scrolling</string>
+    <string name="spicy_setting_motion">Extra word motion</string>
+    <string name="spicy_setting_motion_sub">Sung words lift a little more</string>
+    <string name="spicy_setting_scale">%1$d%%</string>
+    <string name="spicy_setting_size">Text size</string>
+    <string name="lyrics_back_to_line">Back to the line playing</string>
+    <string name="meth_spicy_row">Spicy lyrics</string>
+    <string name="meth_spicy_row_sub">Word-by-word canvas</string>
 </resources>

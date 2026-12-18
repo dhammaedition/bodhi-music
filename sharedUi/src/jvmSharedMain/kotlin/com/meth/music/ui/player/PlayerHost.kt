@@ -1,6 +1,7 @@
 package com.meth.music.ui.player
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.State
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.ImageBitmap
@@ -196,6 +197,51 @@ interface PlayerHost {
      */
     @Composable
     fun LyricsShareSheet(hazeState: HazeState, request: LyricsShareRequest, onDismiss: () -> Unit) = Unit
+
+    /**
+     * Meth: the ported Spicy Lyrics canvas in place of the classic lyric panel. Returns true when
+     * the platform drew it; the default false keeps the classic panel.
+     */
+    @Composable
+    fun SpicyLyrics(
+        lines: List<LyricLine>,
+        subLines: List<LyricLine>?,
+        positionMs: () -> Long,
+        isPlaying: Boolean,
+        visible: Boolean,
+        coverUrl: String?,
+        onSeek: (Long) -> Unit,
+        modifier: Modifier = Modifier,
+        showBackground: Boolean = true,
+    ): Boolean
+
+    /** The fullscreen drifting cover behind the Spicy lyrics, kept outside the lyric panel's gutters. */
+    @Composable
+    fun SpicyLyricsBackground(
+        coverUrl: String?,
+        isPlaying: Boolean,
+        visible: Boolean,
+        modifier: Modifier = Modifier,
+    ) = Unit
+
+    /** Meth: whether the Spicy canvas renderer is on; read `.value` in the caller's scope. */
+    val spicyLyricsOn: State<Boolean>
+
+    /** Meth: turns the Spicy canvas renderer on or off. */
+    fun setSpicyLyricsOn(on: Boolean)
+
+    /** Meth: whether the player's lyric page is showing the Spicy canvas. */
+    val spicyLyricsView: State<Boolean>
+
+    /** Meth: switches the player's lyric page between the Spicy canvas and the classic panel. */
+    fun setSpicyLyricsView(on: Boolean)
+
+    /** Meth: flips the Spicy view from the current state, so rapid taps cannot cancel each other. */
+    fun toggleSpicyLyricsView() = Unit
+
+    /** Meth: the Spicy renderer's settings sheet, opened from the lyrics controls. */
+    @Composable
+    fun SpicyLyricsSettings(onClose: () -> Unit)
 }
 
 private val NoCast = MutableStateFlow(CastUi())

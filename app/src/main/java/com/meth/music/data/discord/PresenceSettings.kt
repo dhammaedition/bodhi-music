@@ -133,10 +133,29 @@ object PresenceText {
         val text = fill(template, song, appName, quality, playing).trim().replace(Whitespace, " ")
         return when {
             text.isEmpty() -> null
-            text.length == 1 -> text + Blank
-            text.length > max -> text.take(max - 1).trimEnd() + "…"
-            else -> text
+            text.length == 1 -> limit(text + Blank, max)
+            else -> limit(text, max)
         }
+    }
+
+    /** Discord limits activity text by UTF-8 bytes, not characters (128 normal, 32 button). */
+    fun limit(text: String, maxBytes: Int): String {
+        if (text.encodeToByteArray().size <= maxBytes) return text
+        val ellipsis = "…"
+        val budget = (maxBytes - ellipsis.encodeToByteArray().size).coerceAtLeast(0)
+        val out = StringBuilder()
+        var used = 0
+        var i = 0
+        while (i < text.length) {
+            val cp = text.codePointAt(i)
+            val piece = String(Character.toChars(cp))
+            val size = piece.encodeToByteArray().size
+            if (used + size > budget) break
+            out.append(piece)
+            used += size
+            i += Character.charCount(cp)
+        }
+        return out.toString().trimEnd() + ellipsis
     }
 
     private val Whitespace = Regex("\\s+")

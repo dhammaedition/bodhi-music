@@ -1,5 +1,6 @@
 package com.meth.music.ui.player
 
+import com.meth.music.ui.motion.methFlingBehavior
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.core.Animatable
@@ -248,6 +249,7 @@ private fun StoryBody(song: Song, story: SongStory?, geniusOn: Boolean, actions:
         state = list,
         contentPadding = PaddingValues(top = 6.dp, bottom = 40.dp),
         modifier = Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.navigationBars),
+        flingBehavior = methFlingBehavior(),
     ) {
         item(key = "hero") { StoryHero(song, story?.info, actions, story) }
         if (geniusOn) {
@@ -752,7 +754,7 @@ fun LyricNoteCard(
         Column(
             Modifier
                 .weight(1f, fill = false)
-                .verticalScroll(rememberScrollState())
+                .verticalScroll(rememberScrollState(), flingBehavior = methFlingBehavior())
                 .padding(horizontal = 24.dp)
                 .padding(top = 14.dp),
         ) {

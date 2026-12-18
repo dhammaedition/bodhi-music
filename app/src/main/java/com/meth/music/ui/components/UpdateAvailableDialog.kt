@@ -1,5 +1,6 @@
 package com.meth.music.ui.components
 
+import com.meth.music.ui.motion.methFlingBehavior
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -215,7 +216,7 @@ fun UpdateAvailableDialog(
                         modifier = Modifier
                             .padding(top = 4.dp)
                             .heightIn(max = NOTES_MAX_HEIGHT)
-                            .verticalScroll(rememberScrollState()),
+                            .verticalScroll(rememberScrollState(), flingBehavior = methFlingBehavior()),
                     ) {
                         // RichText's Material3 Text leans on LocalContentColor,
                         // which nothing here provides — this card is a plain

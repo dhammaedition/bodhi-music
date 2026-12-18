@@ -1,5 +1,6 @@
 package com.meth.music.ui.screens
 
+import com.meth.music.ui.motion.methFlingBehavior
 import androidx.compose.ui.graphics.Color
 import com.meth.music.ui.icons.SfIcons
 import android.content.Intent
@@ -176,6 +177,7 @@ fun DiscordScreen(
     val status by AppSettings.discordStatus.collectAsStateWithLifecycle()
     val activityType by AppSettings.discordActivityType.collectAsStateWithLifecycle()
     val infoDismissed by AppSettings.discordInfoDismissed.collectAsStateWithLifecycle()
+    val rpcStatus by AppSettings.discordRpcStatus.collectAsStateWithLifecycle()
 
     val connected = token.isNotEmpty()
     val discordIcon = ImageVector.vectorResource(R.drawable.ic_discord)
@@ -240,7 +242,7 @@ fun DiscordScreen(
         modifier = Modifier
             .fillMaxWidth()
             .weight(1f)
-            .verticalScroll(rememberScrollState())
+            .verticalScroll(rememberScrollState(), flingBehavior = methFlingBehavior())
             .padding(
                 top = if (connected) 0.dp else contentPadding.calculateTopPadding(),
                 bottom = contentPadding.calculateBottomPadding(),
@@ -283,7 +285,11 @@ fun DiscordScreen(
 
         SettingsGroup(
             header = stringResource(R.string.rich_presence),
-            footer = stringResource(R.string.discord_presence_footer),
+            footer = if (connected && rpcEnabled && rpcStatus.isNotBlank()) {
+                "$rpcStatus\n${stringResource(R.string.discord_presence_footer)}"
+            } else {
+                stringResource(R.string.discord_presence_footer)
+            },
         ) {
             SettingsRow(
                 icon = discordIcon,

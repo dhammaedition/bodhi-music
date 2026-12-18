@@ -1208,6 +1208,9 @@ fun NowPlayingScreen(
     var lyricsControlsOpen by remember {
         mutableStateOf(restoredPlayerScreen == LastPlayerScreen.LYRICS)
     }
+    var spicySettingsOpen by remember { mutableStateOf(false) }
+    val spicyOn by PlayerPlatform.host.spicyLyricsOn
+    val spicyView by PlayerPlatform.host.spicyLyricsView
     var queueControlsOpen by remember { mutableStateOf(true) }
     var queuePaneMounted by remember { mutableStateOf(false) }
     LaunchedEffect(queueSelection.active) {
@@ -1501,6 +1504,7 @@ fun NowPlayingScreen(
     val collapsePastHalf by remember { derivedStateOf { p() >= 0.5f } }
     val collapseAlmostDone by remember { derivedStateOf { p() >= 0.999f } }
     val collapseDone by remember { derivedStateOf { p() >= 1f } }
+    val spicyPanelVisible = spicyOn && spicyView && lyricsOpen && collapseDone && !lyrics.isNullOrEmpty()
     val queueShowing by remember { derivedStateOf { queueSlide.floatValue > 0.01f } }
 
     // Whether the sleeve has finished getting out of the way, and how far the
@@ -1907,6 +1911,9 @@ fun NowPlayingScreen(
                 onSelect = onSelectLyricsProvider,
                 onDismiss = { showLyricsProviders = false },
             )
+        }
+        if (spicySettingsOpen) {
+            PlayerPlatform.host.SpicyLyricsSettings(onClose = { spicySettingsOpen = false })
         }
         LaunchedEffect(PlayerPopups.pipeline) {
             if (PlayerPopups.pipeline) {
@@ -2636,6 +2643,16 @@ fun NowPlayingScreen(
                                     onClick = lyricsTranslation.toggleTranslation,
                                 )
                             },
+                            spicyToggle = if (spicyOn) {
+                                {
+                                    SpicyToggleButton(
+                                        on = spicyView,
+                                        enabled = !lyrics.isNullOrEmpty(),
+                                        onClick = { PlayerPlatform.host.toggleSpicyLyricsView() },
+                                        onLongClick = { spicySettingsOpen = true },
+                                    )
+                                }
+                            } else null,
                             singButton = { SingLyricsButton(enabled = !lyrics.isNullOrEmpty()) },
                         ) { panelModifier ->
                             LyricsTranslationMotion(
@@ -2662,6 +2679,7 @@ fun NowPlayingScreen(
                                     onPickLine = lyricPicker.pick,
                                     onTogglePick = lyricPicker.toggle,
                                     centerFocus = true,
+                                    coverUrl = song.thumbnailUrl,
                                     modifier = Modifier.fillMaxSize(),
                                 )
                             }
@@ -3106,6 +3124,17 @@ fun NowPlayingScreen(
                         Modifier.matchParentSize()
                             .graphicsLayer { alpha = spotifyCanvasDim.value }
                             .background(Color.Black),
+                    )
+                }
+
+                // Spicy's drifting cover runs edge to edge behind the chrome, outside the
+                // lyric panel's gutters. The panel draws only the words over it.
+                if (spicyPanelVisible) {
+                    PlayerPlatform.host.SpicyLyricsBackground(
+                        coverUrl = song.thumbnailUrl,
+                        isPlaying = isPlaying && position.advancing,
+                        visible = true,
+                        modifier = Modifier.fillMaxSize(),
                     )
                 }
 
@@ -3652,6 +3681,7 @@ fun NowPlayingScreen(
                         // is not where the stats sit, nor where a drag should start.
                         Box(
                             modifier = Modifier
+                                .zIndex(if (lyricsOpen) 1f else 0f)
                                 // Measured and placed at layout time rather than in
                                 // composition, so the collapse costs a layout pass and
                                 // not a recomposition per frame. Reports no height and
@@ -4137,6 +4167,7 @@ fun NowPlayingScreen(
                         // ---- Title + menu ----
                         Row(
                             modifier = Modifier
+                                .zIndex(2f)
                                 .fillMaxWidth()
                                 // Collapsed, this row shares the header with the sleeve
                                 // rather than sitting under it, and the two are not the
@@ -4411,7 +4442,9 @@ fun NowPlayingScreen(
                                         picked = lyricPicker.picks,
                                         onPickLine = lyricPicker.pick,
                                         onTogglePick = lyricPicker.toggle,
+                                        coverUrl = song.thumbnailUrl,
                                         modifier = Modifier.fillMaxSize(),
+                                        showSpicyBackground = false,
                                     )
                                 }
 
@@ -4439,12 +4472,23 @@ fun NowPlayingScreen(
                                         .align(Alignment.BottomStart)
                                         .graphicsLayer { alpha = translateFade },
                                 ) {
-                                    RomanizationToggleButton(
-                                        state = lyricsTranslation.romanizationState,
-                                        showingRomanization = lyricsTranslation.showingRomanization,
-                                        enabled = translateShown && !lyrics.isNullOrEmpty(),
-                                        onClick = lyricsTranslation.toggleRomanization,
-                                    )
+                                    Row(verticalAlignment = Alignment.CenterVertically) {
+                                        RomanizationToggleButton(
+                                            state = lyricsTranslation.romanizationState,
+                                            showingRomanization = lyricsTranslation.showingRomanization,
+                                            enabled = translateShown && !lyrics.isNullOrEmpty(),
+                                            onClick = lyricsTranslation.toggleRomanization,
+                                        )
+                                        if (spicyOn) {
+                                            Spacer(Modifier.width(10.dp))
+                                            SpicyToggleButton(
+                                                on = spicyView,
+                                                enabled = translateShown,
+                                                onClick = { PlayerPlatform.host.toggleSpicyLyricsView() },
+                                                onLongClick = { spicySettingsOpen = true },
+                                            )
+                                        }
+                                    }
                                 }
                                 // METH: Sing, between the two, as Apple Music has its mic.
                                 SingLyricsButton(
