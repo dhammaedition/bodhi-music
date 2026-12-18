@@ -14,12 +14,6 @@ data class Identify(
     val largeThreshold: Int,
     @SerialName("properties")
     val properties: Properties,
-    @SerialName("client_state")
-    val clientState: ClientState = ClientState(),
-    @SerialName("presence")
-    val presence: Presence? = null,
-    @SerialName("shard")
-    val shard: List<Int> = listOf(0, 1),
     @SerialName("token")
     val token: String,
 ) {
@@ -36,12 +30,6 @@ data class Identify(
                 os = os,
                 browser = browser,
                 device = device,
-            ),
-            presence = Presence(
-                status = "online",
-                since = 0,
-                activities = emptyList(),
-                afk = false,
             ),
             token = this,
         )

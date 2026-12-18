@@ -84,6 +84,7 @@ open class DiscordWebSocket(
     private val json = Json {
         ignoreUnknownKeys = true
         encodeDefaults = true
+        explicitNulls = false
     }
 
     /**

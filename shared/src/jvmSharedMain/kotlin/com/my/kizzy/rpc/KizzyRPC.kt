@@ -117,37 +117,42 @@ open class KizzyRPC(
             }
         }
 
-        val presence = Presence(
-            activities = listOf(
-                Activity(
-                    name = name,
-                    state = state,
-                    stateUrl = stateUrl,
-                    details = details,
-                    detailsUrl = detailsUrl,
-                    type = type.value,
-                    statusDisplayType = statusDisplayType.value,
-                    timestamps = Timestamps(startTime, endTime),
-                    assets = if (largeImage != null || smallImage != null) {
-                        Assets(
-                            largeImage = largeImage?.resolveImage(resolveExternal),
-                            smallImage = smallImage?.resolveImage(resolveExternal),
-                            largeText = largeText,
-                            smallText = smallText,
-                        )
-                    } else {
-                        null
-                    },
-                    buttons = buttons?.map { it.first },
-                    metadata = buttons?.let { Metadata(buttonUrls = it.map { button -> button.second }) },
-                    applicationId = applicationId?.takeIf { it.isNotBlank() },
-                    url = streamUrl,
+        val presence = run {
+            val resolvedLarge = largeImage?.resolveImage(resolveExternal)
+            val resolvedSmall = resolvedLarge?.let { smallImage?.resolveImage(resolveExternal) }
+            val assets = if (resolvedLarge != null) {
+                Assets(
+                    largeImage = resolvedLarge,
+                    smallImage = resolvedSmall,
+                    largeText = largeText,
+                    smallText = if (resolvedSmall != null) smallText else null,
+                )
+            } else {
+                null
+            }
+            Presence(
+                activities = listOf(
+                    Activity(
+                        name = name,
+                        state = state,
+                        stateUrl = null,
+                        details = details,
+                        detailsUrl = detailsUrl,
+                        type = type.value,
+                        statusDisplayType = null,
+                        timestamps = Timestamps(startTime, endTime),
+                        assets = assets,
+                        buttons = buttons?.map { it.first },
+                        metadata = buttons?.let { Metadata(buttonUrls = it.map { button -> button.second }) },
+                        applicationId = applicationId?.takeIf { it.isNotBlank() },
+                        url = streamUrl,
+                    ),
                 ),
-            ),
-            afk = false,
-            since = since,
-            status = status ?: "online",
-        )
+                afk = false,
+                since = since,
+                status = status ?: "online",
+            )
+        }
         discordWebSocket.sendActivity(presence)
     }
 

@@ -38,6 +38,8 @@ object ListenHistory {
     private val json = Json { ignoreUnknownKeys = true; encodeDefaults = true }
     private val lock = Any()
     @Volatile private var file: File? = null
+    @Volatile private var lastId: String? = null
+    @Volatile private var lastRecordedAt: Long = 0L
 
     fun init(context: Context) {
         file = File(context.filesDir, FILE_NAME)
@@ -46,8 +48,13 @@ object ListenHistory {
     fun record(song: Song) {
         if (song.title.isBlank() || song.videoId.isBlank()) return
         val f = file ?: return
+        val now = System.currentTimeMillis()
+        val previous = lastId
+        if (song.videoId == previous && now - lastRecordedAt < SAME_TRACK_MS) return
+        lastId = song.videoId
+        lastRecordedAt = now
         val row = Row(
-            at = System.currentTimeMillis(),
+            at = now,
             id = song.videoId,
             title = song.title,
             artist = song.artist,
@@ -106,4 +113,6 @@ object ListenHistory {
         val lines = f.readLines().takeLast(MAX_ENTRIES)
         f.writeText(lines.joinToString("\n", postfix = if (lines.isEmpty()) "" else "\n"))
     }
+
+    private const val SAME_TRACK_MS = 60_000L
 }

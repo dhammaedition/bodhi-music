@@ -4109,37 +4109,15 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         val identity = listenerKey()
         _history.value = UiState.Loading
         viewModelScope.launch {
-            // METH: the phone's own listens are exact; a connected service extension adds
-            // account history from other devices behind them.
-            val local = runCatching { com.meth.music.data.local.ListenHistory.recent() }.getOrDefault(emptyList())
-            val extensionHistory = runCatching { ExtensionCalls.history() }.getOrNull()
-            val accountSongs = extensionHistory?.second.orEmpty().map { song ->
-                Song(
-                    videoId = SPOTIFY_MISSING_PREFIX + song.id,
-                    title = song.title,
-                    artist = song.artist,
-                    thumbnailUrl = song.imageUrl,
-                    durationText = song.durationMs.takeIf { it > 0 }?.let { ms ->
-                        "%d:%02d".format(ms / 60000, ms / 1000 % 60)
-                    },
-                    albumName = song.album,
-                    externalId = song.id,
-                    origin = Provider.EXTENSION,
-                )
+            // METH: History is what this phone actually played, newest first, the
+            // same local listen log Revera keeps. Existing listening stats seed it
+            // for songs heard before the event log was introduced.
+            val local = runCatching { com.meth.music.data.local.ListenHistory.recent(200) }.getOrDefault(emptyList())
+            val fromStats = if (local.size >= 200) emptyList() else {
+                runCatching { com.meth.music.data.stats.ListeningStats.recentTracks(200) }.getOrDefault(emptyList())
             }
-            val combined = (local + accountSongs).distinctBy(::historyIdentity)
-            val next = when {
-                combined.isNotEmpty() -> UiState.Success(combined)
-                extensionHistory != null -> UiState.Error(text(R.string.history_empty))
-                !_signedIn.value -> UiState.Error(text(R.string.history_sign_in_required))
-                else -> YtMusicRepository.history().fold(
-                    onSuccess = { songs ->
-                        if (songs.isEmpty()) UiState.Error(text(R.string.history_empty))
-                        else UiState.Success(songs)
-                    },
-                    onFailure = { UiState.Error(it.friendly()) },
-                )
-            }
+            val songs = (local + fromStats).distinctBy(::historyIdentity).take(200)
+            val next = if (songs.isEmpty()) UiState.Error(text(R.string.history_empty)) else UiState.Success(songs)
             if (identity == listenerKey()) _history.value = next
         }
     }

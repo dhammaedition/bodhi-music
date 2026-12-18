@@ -417,6 +417,40 @@ object ListeningStats {
         ReplayYearData(year, summary, dayMs, monthTops, busiestDaySong)
     }
 
+    /**
+     * The tracks this phone played most recently, newest first, from the existing
+     * listening stats. Used to seed History for songs heard before the local event
+     * log existed.
+     */
+    suspend fun recentTracks(limit: Int = 200): List<Song> = withContext(Dispatchers.IO) {
+        if (!ready) return@withContext emptyList()
+        flushAndAwait()
+        val byId = LinkedHashMap<String, TrackEntry>()
+        allMonths().forEach { month ->
+            bucketsOf(month).forEach { bucket ->
+                bucket.tracks.forEach { entry ->
+                    val current = byId[entry.id]
+                    if (current == null) byId[entry.id] = entry.copy() else current.absorb(entry)
+                }
+            }
+        }
+        byId.values
+            .filter { it.last > 0L && it.title.isNotBlank() && it.id.isNotBlank() }
+            .sortedByDescending { it.last }
+            .take(limit)
+            .map {
+                Song(
+                    videoId = it.id,
+                    title = it.title,
+                    artist = it.artist,
+                    thumbnailUrl = it.art,
+                    artistId = it.artistId,
+                    albumId = it.albumId,
+                    albumName = it.album,
+                )
+            }
+    }
+
     /** This device's copy of [month], then every other device's. See [summary]. */
     private fun bucketsOf(month: YearMonth): List<StoredBucket> =
         listOfNotNull(read(month.toString())) + PeerListening.buckets(month.toString())
