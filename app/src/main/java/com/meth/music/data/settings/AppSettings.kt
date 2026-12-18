@@ -472,12 +472,12 @@ object AppSettings {
         prefs.edit().putBoolean(KEY_EXTENSION_AUTO_UPDATE, value).apply()
     }
 
-    /** METH: send what plays to the extension's service history (Spotify). Off by default. */
-    val sendListens = MutableStateFlow(false)
+    /** METH: send what plays to the extension's service history (Spotify). On by default. */
+    val sendListens = MutableStateFlow(true)
     /** METH: show what plays as a native listening activity on Instagram, Discord and elsewhere. On by default. */
     val listenActivity = MutableStateFlow(true)
-    /** METH: only on Wi-Fi (a listen costs about 1 MB a minute). On by default. */
-    val sendListensWifiOnly = MutableStateFlow(true)
+    /** METH: only on Wi-Fi. Off by default so history still works on mobile data. */
+    val sendListensWifiOnly = MutableStateFlow(false)
 
     fun setSendListens(value: Boolean) {
         sendListens.value = value
@@ -1359,9 +1359,9 @@ object AppSettings {
         quickPanelShown.value = prefs.getBoolean(KEY_QUICK_PANEL_SHOWN, true)
         quickTiles.value = prefs.getString(KEY_QUICK_TILES, null)?.split(",")?.filter { it.isNotBlank() } ?: DEFAULT_QUICK_TILES
         settingsRecent.value = prefs.getString(KEY_SETTINGS_RECENT, "").orEmpty().split("\n").filter { it.isNotBlank() }
-        sendListens.value = prefs.getBoolean(KEY_SEND_LISTENS, false)
+        sendListens.value = prefs.getBoolean(KEY_SEND_LISTENS, true)
         listenActivity.value = prefs.getBoolean(KEY_LISTEN_ACTIVITY, true)
-        sendListensWifiOnly.value = prefs.getBoolean(KEY_SEND_LISTENS_WIFI_ONLY, true)
+        sendListensWifiOnly.value = prefs.getBoolean(KEY_SEND_LISTENS_WIFI_ONLY, false)
         singMicShown.value = singOnLyrics.value && singEnabled.value
         _autoMixArtwork.value = AutoMixArtworkPreferences(
             artTransition = prefs.getBoolean(KEY_AUTOMIX_ART_TRANSITION, false),

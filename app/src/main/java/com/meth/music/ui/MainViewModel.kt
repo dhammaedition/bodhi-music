@@ -4113,10 +4113,24 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
             // same local listen log Revera keeps. Existing listening stats seed it
             // for songs heard before the event log was introduced.
             val local = runCatching { com.meth.music.data.local.ListenHistory.recent(200) }.getOrDefault(emptyList())
-            val fromStats = if (local.size >= 200) emptyList() else {
-                runCatching { com.meth.music.data.stats.ListeningStats.recentTracks(200) }.getOrDefault(emptyList())
+            val fromStats = runCatching { com.meth.music.data.stats.ListeningStats.recentTracks(200) }.getOrDefault(emptyList())
+            // METH: the account's real Spotify "Recently played" first, then anything played
+            // on this phone that Spotify has not listed yet (offline, local or still syncing).
+            val accountSongs = runCatching { ExtensionCalls.history() }.getOrNull()?.second.orEmpty().map { song ->
+                Song(
+                    videoId = SPOTIFY_MISSING_PREFIX + song.id,
+                    title = song.title,
+                    artist = song.artist,
+                    thumbnailUrl = song.imageUrl,
+                    durationText = song.durationMs.takeIf { it > 0 }?.let { ms ->
+                        "%d:%02d".format(ms / 60000, ms / 1000 % 60)
+                    },
+                    albumName = song.album,
+                    externalId = song.id,
+                    origin = Provider.EXTENSION,
+                )
             }
-            val songs = (local + fromStats).distinctBy(::historyIdentity).take(200)
+            val songs = (accountSongs + local + fromStats).distinctBy(::historyIdentity).take(200)
             val next = if (songs.isEmpty()) UiState.Error(text(R.string.history_empty)) else UiState.Success(songs)
             if (identity == listenerKey()) _history.value = next
         }

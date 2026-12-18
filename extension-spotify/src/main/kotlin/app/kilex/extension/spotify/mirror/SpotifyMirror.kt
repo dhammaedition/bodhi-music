@@ -16,6 +16,7 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.isActive
 import kotlinx.coroutines.async
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.withLock
@@ -47,7 +48,8 @@ internal object SpotifyMirror {
     private const val RELINK_LOOKUP_MS = 2_000L
     /** A link this close to expiry is treated as expired before it reaches the player. */
     private const val LINK_EXPIRY_MARGIN_MS = 2_000L
-    private const val RETRY_START_MS = 5 * 60_000L
+    private const val RETRY_START_MS = 12_000L
+    private const val RETRY_AFTER_DROP_MS = 5_000L
     /** The name METH shows in Spotify Connect (MirrorPlatform). */
     private const val OWN_DEVICE_NAME = "METH"
 
@@ -56,6 +58,7 @@ internal object SpotifyMirror {
     )
     private val wanted = MutableStateFlow<ListenState?>(null)
     @Volatile private var worker: Job? = null
+    @Volatile private var retryJob: Job? = null
     private var idle: Job? = null
 
     private var engine: NativeEngine? = null
@@ -124,7 +127,10 @@ internal object SpotifyMirror {
             status = "Not on Spotify: ${state.title}"
             return
         }
-        val e = engine() ?: return
+        val e = engine() ?: run {
+            scheduleRetry()
+            return
+        }
         val heard = id in heardIds
         // Someone is listening on another device (their Spotify app): leave it alone. Not for a
         // song METH plays aloud from Spotify: the listener chose to hear it here.
@@ -483,6 +489,7 @@ internal object SpotifyMirror {
                         if (engine === e) {
                             TrackLog.w(TAG, "mirror: Spotify connection closed")
                             dropEngine()
+                            scheduleRetry()
                         }
                     }
                     is EngineEvent.Failure -> TrackLog.w(TAG, "mirror: ${ev.message}")
@@ -529,8 +536,30 @@ internal object SpotifyMirror {
         mirroredPlaying = false
         adWaiting = null
         externalUri = null
+        synchronized(preparing) {
+            preparing.values.forEach { it.cancel() }
+            preparing.clear()
+        }
         engineScope?.coroutineContext?.get(Job)?.cancel()
         engineScope = null
+    }
+
+    /** Re-registers the hidden device while a song is still playing after a drop. */
+    private fun scheduleRetry() {
+        if (retryJob?.isActive == true) return
+        retryJob = scope.launch {
+            while (isActive && wanted.value != null) {
+                delay(RETRY_AFTER_DROP_MS)
+                if (engine != null) return@launch
+                try {
+                    lock.withLock { wanted.value?.let { apply(it) } }
+                } catch (cancelled: CancellationException) {
+                    throw cancelled
+                } catch (failure: Exception) {
+                    fail(failure)
+                }
+            }
+        }
     }
 
     /**
