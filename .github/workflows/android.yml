@@ -118,7 +118,9 @@ jobs:
           fi
 
           ./gradlew --no-daemon "${build_options[@]}" \
-            :app:assembleProdDebug :app:assembleProdRelease :extension-spotify:packageExtension
+            :app:assembleProdRelease :extension-spotify:packageExtension
+          # A second Gradle run: building debug beside release R8 exhausts the runner's memory.
+          ./gradlew --no-daemon "${build_options[@]}" :app:assembleProdDebug
 
       - name: Verify release extension compatibility
         run: python3 scripts/check_extension_release.py prod
