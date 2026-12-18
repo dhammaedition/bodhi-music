@@ -719,7 +719,10 @@ fun LyricsView(
                 val lineStartX = getLineStartX(layout)
 
                 when {
-                    layout.isInterlude -> drawInterludeGroup(layout, lineAnim, lineStartX, scrollOffset, dynamicY, ownScale = config.isBloom)
+                    // The dots carry their own enter, breathing hold and exit (BloomMotion.dotGroup),
+                    // whatever the look: a long instrumental gap must not wait on the row's
+                    // transition clock to show them moving.
+                    layout.isInterlude -> drawInterludeGroup(layout, lineAnim, lineStartX, scrollOffset, dynamicY, ownScale = true)
                     layout.line.translationReplaces -> drawTranslationText(layout, lineAnim, lineStartX, scrollOffset, dynamicY, config, lyricsType == LyricsType.Static, replacement = true)
                     lyricsType == LyricsType.Static -> drawStaticLine(layout, lineAnim, lineStartX, scrollOffset, dynamicY)
                     lyricsType == LyricsType.Line || layout.line.lineTimed -> drawLineModeLine(layout, lineAnim, lineStartX, scrollOffset, dynamicY, config)

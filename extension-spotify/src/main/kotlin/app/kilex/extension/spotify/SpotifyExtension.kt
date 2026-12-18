@@ -400,7 +400,12 @@ class SpotifyExtension : ExtensionService {
             var offset: Int? = 0
             var pages = 0
             while (offset != null && pages < 2) {
-                val p = runCatching { SpotifyGql.recents.recentEntries(offset, HISTORY_LIMIT) }.getOrNull() ?: break
+                val p = runCatching { SpotifyGql.recents.recentEntries(offset, HISTORY_LIMIT) }.getOrNull()
+                if (p == null) {
+                    // A failed Spotify request is not an empty history: let the app fall back.
+                    if (pages == 0) return null
+                    break
+                }
                 addAll(p.items)
                 offset = p.nextOffset?.takeIf { it != offset && it > 0 }
                 pages++

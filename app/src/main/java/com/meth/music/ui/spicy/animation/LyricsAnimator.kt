@@ -57,16 +57,12 @@ class LyricsAnimator(
     // ── Splines ──────────────────────────────────────────────────────────────────────────
     private val scaleSpline = spline(0f to 0.95f, 0.7f to 1.0505f, 1f to 1f)
     private val glowSpline = spline(0f to 0f, 0.15f to 1f, 0.6f to 1f, 1f to 0f)
-    private val dotScaleSpline = spline(0f to 0.75f, 0.7f to 1.05f, 1f to 1f)
-    private val dotYOffsetSpline = spline(0f to 0f, 0.9f to -0.12f, 1f to 0f)
-    private val dotGlowSpline = spline(0f to 0f, 0.6f to 1f, 1f to 1f)
     private val lineGlowSpline = spline(0f to 0f, 0.5f to 1f, 1f to 0f)
 
     // Mode-dependent splines (rebuilt when the quality mode changes).
     private lateinit var yOffsetSpline: CubicSplineInterpolator
     private lateinit var letterScaleSpline: CubicSplineInterpolator
     private lateinit var letterYOffsetSpline: CubicSplineInterpolator
-    private lateinit var dotOpacitySpline: CubicSplineInterpolator
 
     init { rebuildModeSplines() }
 
@@ -78,7 +74,6 @@ class LyricsAnimator(
             else spline(0f to 0.95f, 0.7f to 1.175f, 1f to 1f)
         letterYOffsetSpline = if (bloom) spline(0f to 0.01f, 0.9f to -1f / 62f, 1f to 0f)
             else spline(0f to 0.01f, 0.9f to -1f / 56f, 1f to 0f)
-        dotOpacitySpline = spline(0f to (if (bloom) 0.27f else 0.35f), 0.6f to 1f, 1f to 1f)
     }
 
     internal companion object {
@@ -91,14 +86,6 @@ class LyricsAnimator(
         const val GLOW_DAMPING = 0.56f
 
         // Dot spring tuning.
-        const val DOT_SCALE_FREQUENCY = 0.7f
-        const val DOT_SCALE_DAMPING = 0.6f
-        const val DOT_Y_OFFSET_FREQUENCY = 1.25f
-        const val DOT_Y_OFFSET_DAMPING = 0.4f
-        const val DOT_GLOW_FREQUENCY = 1f
-        const val DOT_GLOW_DAMPING = 0.5f
-        const val DOT_OPACITY_FREQUENCY = 1f
-        const val DOT_OPACITY_DAMPING = 0.5f
 
         /** Added to a line's index to key the springs of its under-line row apart from the line's own. */
         const val ROW_KEY = 1 shl 20
@@ -191,17 +178,10 @@ class LyricsAnimator(
         val glow = SpringSimulation(glowSpline.at(0f), GLOW_FREQUENCY, GLOW_DAMPING)
     }
 
-    private inner class DotSprings {
-        val scale = SpringSimulation(dotScaleSpline.at(0f), DOT_SCALE_FREQUENCY, DOT_SCALE_DAMPING)
-        val yOffset = SpringSimulation(dotYOffsetSpline.at(0f), DOT_Y_OFFSET_FREQUENCY, DOT_Y_OFFSET_DAMPING)
-        val glow = SpringSimulation(dotGlowSpline.at(0f), DOT_GLOW_FREQUENCY, DOT_GLOW_DAMPING)
-        val opacity = SpringSimulation(dotOpacitySpline.at(0f), DOT_OPACITY_FREQUENCY, DOT_OPACITY_DAMPING)
-    }
 
     // ── Per-element animation state ─────────────────────────────────────────────────
     private val wordSpringsMap = mutableMapOf<Long, WordSprings>()
     private val letterSpringsMap = mutableMapOf<Long, LetterSprings>()
-    private val dotSpringsMap = mutableMapOf<Long, DotSprings>()
     private val lineGlowSprings = mutableMapOf<Int, SpringSimulation>()
 
     private val lineOpacityAnims = mutableMapOf<Int, Animatable<Float, AnimationVector1D>>()
@@ -235,7 +215,6 @@ class LyricsAnimator(
     fun reset() {
         wordSpringsMap.clear()
         letterSpringsMap.clear()
-        dotSpringsMap.clear()
         lineGlowSprings.clear()
         lineOpacityAnims.clear()
         lineScaleAnims.clear()
@@ -301,7 +280,6 @@ class LyricsAnimator(
             rowHighlights.clear()
             wordSpringsMap.clear()
             letterSpringsMap.clear()
-            dotSpringsMap.clear()
             presenceAnims.clear()
             popFadeAnims.clear()
             popLeads = null
@@ -417,7 +395,7 @@ class LyricsAnimator(
                     }
                     lineState == ElementState.Active -> {
                         val states = if (line.isInterlude) {
-                            animateInterludeDots(line, processedPosition, deltaTime, lineIdx, finalize = false)
+                            animateInterludeDots(line, processedPosition, finalize = false)
                         } else {
                             line.words.mapIndexed { wordIdx, word ->
                                 animateWord(word, processedPosition, deltaTime, lineIdx, wordIdx)
@@ -429,7 +407,7 @@ class LyricsAnimator(
                     stillFinalizing -> {
                         // checkNextLine: keep settling toward final targets until the next line is Sung.
                         val states = if (line.isInterlude) {
-                            animateInterludeDots(line, processedPosition, deltaTime, lineIdx, finalize = true)
+                            animateInterludeDots(line, processedPosition, finalize = true)
                         } else {
                             line.words.mapIndexed { wordIdx, word ->
                                 finalizeWord(word, deltaTime, lineIdx, wordIdx)
@@ -510,7 +488,7 @@ class LyricsAnimator(
                 scale = if (presence == 1f) lineScale else lineScale * (folded + (1f - folded) * presence),
                 presence = presence,
                 presenceGoal = presenceGoal,
-                groupScale = if (config.isBloom && line.isInterlude)
+                groupScale = if (line.isInterlude)
                     BloomMotion.dotGroup(processedPosition - line.startMs, line.duration, PRE_HIDDEN_DOT_LINE_MS).scale else 1f,
                 lit = lit,
                 rowLit = if (config.isBloom && config.animatedUnderRows && !line.isInterlude && !line.isSongwriter) bloomRowTone(lineIdx, isActive) else 0f,
@@ -1143,37 +1121,25 @@ class LyricsAnimator(
     private fun animateInterludeDots(
         line: Line,
         processedPosition: Double,
-        deltaTime: Float,
-        lineIndex: Int,
         finalize: Boolean,
     ): List<WordAnimState> {
-        // Dot timing: each dot ends slightly early (applier: dotPadding = -550/3 per dot).
-        val span = ((line.duration - 550L).coerceAtLeast(90L)).toFloat() / 3f
+        // The dots run off Bloom's own clock rather than per-dot spans: over a long gap the
+        // span-based version stepped long stretches of a dot's life in a few frames, which read
+        // as a jump. Bloom's fill-in-turn, breathing hold and group exit are the reference
+        // animation for this row, and the default look needs the same curve, not a second one.
+        val elapsed = processedPosition - line.startMs
+        val group = BloomMotion.dotGroup(elapsed, line.duration, PRE_HIDDEN_DOT_LINE_MS)
+        val state = if (finalize) ElementState.Sung
+            else elementState(processedPosition, line.startMs, line.endMs)
         return (0 until 3).map { dotIdx ->
-            val dotStart = line.startMs + (dotIdx * span).toLong()
-            val dotEnd = line.startMs + ((dotIdx + 1) * span).toLong()
-            val state = if (finalize) ElementState.Sung
-                else elementState(processedPosition, dotStart, dotEnd)
-            val pct = progress(processedPosition, dotStart, dotEnd)
-
-            fun sample(sp: CubicSplineInterpolator) = when (state) {
-                ElementState.Active -> sp.at(pct)
-                ElementState.NotSung -> sp.at(0f)
-                ElementState.Sung -> sp.at(1f)
-            }
-
-            val key = lineIndex.toLong() * 3L + dotIdx.toLong()
-            val springs = dotSpringsMap.getOrPut(key) { DotSprings() }
-            springs.scale.setGoal(sample(dotScaleSpline))
-            springs.yOffset.setGoal(sample(dotYOffsetSpline))
-            springs.glow.setGoal(sample(dotGlowSpline))
-            springs.opacity.setGoal(sample(dotOpacitySpline))
-
+            val lit = BloomMotion.dotOpacity(elapsed, line.duration, dotIdx, 3, PRE_HIDDEN_DOT_LINE_MS) * group.opacity
             WordAnimState(
-                scale = springs.scale.step(deltaTime),
-                yOffset = springs.yOffset.step(deltaTime),
-                glow = springs.opacity.step(deltaTime),   // 'glow' carries dot opacity for the base draw
-                dotGlow = springs.glow.step(deltaTime),
+                scale = 1f,
+                yOffset = 0f,
+                // 'glow' carries a dot's opacity for the interlude draw; the halo it lights
+                // rises with the dot's fill.
+                glow = lit,
+                dotGlow = lit,
                 gradientPosition = if (state == ElementState.Sung) 100f else 0f,
                 state = state,
             )
@@ -1267,7 +1233,6 @@ class LyricsAnimator(
         lineGlowSprings.remove(lineIdx)
         wordSpringsMap.keys.removeAll { it / 100000L == lineIdx.toLong() || it / 100000L == (lineIdx + ROW_KEY).toLong() }
         letterSpringsMap.keys.removeAll { it / 1000000L == lineIdx.toLong() || it / 1000000L == (lineIdx + ROW_KEY).toLong() }
-        dotSpringsMap.keys.removeAll { it / 3L == lineIdx.toLong() }
         bloomFinal.remove(lineIdx)
     }
 

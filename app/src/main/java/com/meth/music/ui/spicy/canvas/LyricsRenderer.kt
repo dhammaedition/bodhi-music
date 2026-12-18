@@ -266,7 +266,7 @@ internal fun DrawScope.drawInterludeGroup(
     lineStartX: Float,
     scrollOffset: Float,
     dynamicY: Float,
-    /** Bloom: the group swells, shrinks and fades itself out, so the line closing doesn't scale it. */
+    /** The group swells, shrinks and fades itself out (BloomMotion.dotGroup), so the line closing doesn't scale it. */
     ownScale: Boolean = false,
 ) {
     // Widened past 1 (but not below 0 — a negative scale would mirror-flip the dots) so the

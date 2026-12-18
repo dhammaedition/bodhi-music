@@ -4109,26 +4109,43 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         val identity = listenerKey()
         _history.value = UiState.Loading
         viewModelScope.launch {
-            // METH: History is the send-listen log itself: the same records Settings → Extensions →
-            // Send listens shows, with artwork, album and service id when the playback carried them.
-            val context = getApplication<Application>()
-            runCatching { com.meth.music.extension.SentListens.load(context) }
-            val sent = com.meth.music.extension.SentListens.entries.value
-            val songs = sent.map { entry ->
-                val origin = entry.origin?.let { name -> runCatching { Provider.valueOf(name) }.getOrNull() }
-                    ?: Provider.EXTENSION
-                Song(
-                    videoId = entry.trackId?.takeIf { it.isNotBlank() }
-                        ?.let { SPOTIFY_MISSING_PREFIX + it }
-                        ?: ("sent:" + entry.title + "\u0000" + entry.artist),
-                    title = entry.title,
-                    artist = entry.artist,
-                    thumbnailUrl = entry.art,
-                    durationText = entry.durationText,
-                    albumName = entry.album,
-                    externalId = entry.trackId,
-                    origin = origin,
-                )
+            // METH: the account's real Spotify "Recently played" when the extension is connected.
+            // Only when no extension can answer does History fall back to the local send-listen log.
+            val extensionHistory = runCatching { ExtensionCalls.history() }.getOrNull()
+            val songs = if (extensionHistory != null) {
+                extensionHistory.second.map { song ->
+                    Song(
+                        videoId = SPOTIFY_MISSING_PREFIX + song.id,
+                        title = song.title,
+                        artist = song.artist,
+                        thumbnailUrl = song.imageUrl,
+                        durationText = song.durationMs.takeIf { it > 0 }?.let { ms ->
+                            "%d:%02d".format(ms / 60000, ms / 1000 % 60)
+                        },
+                        albumName = song.album,
+                        externalId = song.id,
+                        origin = Provider.EXTENSION,
+                    )
+                }
+            } else {
+                val context = getApplication<Application>()
+                runCatching { com.meth.music.extension.SentListens.load(context) }
+                com.meth.music.extension.SentListens.entries.value.map { entry ->
+                    val origin = entry.origin?.let { name -> runCatching { Provider.valueOf(name) }.getOrNull() }
+                        ?: Provider.EXTENSION
+                    Song(
+                        videoId = entry.trackId?.takeIf { it.isNotBlank() }
+                            ?.let { SPOTIFY_MISSING_PREFIX + it }
+                            ?: ("sent:" + entry.title + "\u0000" + entry.artist),
+                        title = entry.title,
+                        artist = entry.artist,
+                        thumbnailUrl = entry.art,
+                        durationText = entry.durationText,
+                        albumName = entry.album,
+                        externalId = entry.trackId,
+                        origin = origin,
+                    )
+                }
             }.distinctBy(::historyIdentity).take(200)
             val next = if (songs.isEmpty()) UiState.Error(text(R.string.history_empty)) else UiState.Success(songs)
             if (identity == listenerKey()) _history.value = next
