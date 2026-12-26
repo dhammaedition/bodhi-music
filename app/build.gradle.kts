@@ -56,11 +56,11 @@ val lastfmSecret: String = (
  * builds and runs, and simply asks for an address the first time somebody opens
  * the screen. See ListenTogether.DEFAULT_SERVER.
  */
-val listenTogetherServer: String = (
-    localProps.getProperty("LISTEN_TOGETHER_SERVER")
-        ?: System.getenv("LISTEN_TOGETHER_SERVER")
-        ?: "https://bitchord-listen-together.onrender.com"
-    ).trim().trimEnd('/')
+val listenTogetherServer: String = listOfNotNull(
+    localProps.getProperty("LISTEN_TOGETHER_SERVER"),
+    System.getenv("LISTEN_TOGETHER_SERVER"),
+).firstOrNull { it.isNotBlank() }?.trim()?.trimEnd('/')
+    ?: "https://bitchord-listen-together.onrender.com"
 
 val betaSuffix = rootProject.extra["methBetaSuffix"] as String
 
@@ -213,6 +213,44 @@ android {
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
+    }
+    /*
+     * Android Lint as a gate, not a report.
+     *
+     * There is no detekt or ktlint here on purpose: this is the analyser AGP
+     * already ships, so a gate costs one dependency of zero and runs in the
+     * build every time. `abortOnError` makes it fail the build; the baseline
+     * records what is wrong today so the gate fails only on what is new.
+     *
+     * Regenerate the baseline deliberately, after fixing something:
+     *   ./gradlew :app:updateLintBaseline
+     * Never to make a red build green.
+     */
+    lint {
+        abortOnError = true
+        baseline = file("lint-baseline.xml")
+        // The gate is for correctness and safety, not for the whole catalogue.
+        // Warnings that only ever mean "tidy this up" stay off the gate so they
+        // cannot bury the ones that mean "this crashes" or "this leaks".
+        checkOnly += listOf(
+            "UnsafeOptInUsageError",
+            "MissingPermission",
+            "NewApi",
+            "WrongThread",
+            "Recycle",
+            "StaticFieldLeak",
+            "CommitPrefEdits",
+            "ApplySharedPref",
+            "ObsoleteSdkInt",
+            "InvalidPackage",
+            "MissingSuperCall",
+            "WakelockTimeout",
+            "UnsafeIntentLaunch",
+            "ExportedReceiver",
+            "ExportedService",
+            "ExportedActivity",
+            "SetJavaScriptEnabled",
+        )
     }
     packaging {
         // Only phone ABIs: the universal APK would otherwise carry the emulator

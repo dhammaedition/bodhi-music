@@ -1,0 +1,37 @@
+name: Build Android APKs (artifacts)
+
+# Release APKs, built the same way as a published release, but left as
+# workflow artifacts: nothing is published and no tag or release is touched.
+#
+# Dispatch it from the Actions tab on any branch, or push to the branch named
+# in the push filter below. The four APKs (32-bit, 64-bit, universal, debug)
+# and the Spotify extension land under the run's Artifacts.
+on:
+  workflow_dispatch:
+    inputs:
+      version_name:
+        description: Version name such as 0.0.6. Leave blank for the source version.
+        type: string
+        required: false
+      version_code:
+        description: Android version code. Leave blank for the source version code.
+        type: string
+        required: false
+  push:
+    branches:
+      - feat/spicy-lyrics-settings-presence
+
+permissions:
+  contents: read
+
+concurrency:
+  group: android-artifacts-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    uses: ./.github/workflows/android.yml
+    with:
+      version_name: ${{ inputs.version_name }}
+      version_code: ${{ inputs.version_code }}
+    secrets: inherit

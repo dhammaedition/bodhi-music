@@ -1,0 +1,46 @@
+#!/bin/sh
+#
+# The gate. Runs everything that proves this branch is not broken, before it
+# leaves the machine.
+#
+# Why a pre-push hook and not CI: this repo has no CI, and the 273 tests that
+# already exist only ran when someone remembered. That is how a data-loss bug
+# and a double-scrobble bug lived in the tree. A push is the last moment a
+# mistake is still cheap, so this is where the check belongs.
+#
+# Deliberately not the full assemble: a release build is ten minutes and this
+# must stay under one, or it gets skipped with --no-verify.
+#
+# Skip it when you must: git push --no-verify
+set -e
+
+cd "$(git rev-parse --show-toplevel)"
+
+# No SDK, no Android tasks. Say so rather than failing a push for a reason the
+# pusher cannot fix.
+if [ -z "$ANDROID_HOME" ] && [ -z "$ANDROID_SDK_ROOT" ]; then
+  for candidate in "$HOME/android-sdk" "$HOME/Android/Sdk"; do
+    if [ -d "$candidate" ]; then
+      ANDROID_HOME="$candidate"
+      export ANDROID_HOME
+      break
+    fi
+  done
+fi
+
+if [ -z "$ANDROID_HOME" ] && [ -z "$ANDROID_SDK_ROOT" ]; then
+  echo "pre-push: no Android SDK found, so the Android tests and lint cannot run." >&2
+  echo "pre-push: run the shared ones anyway, and fix ANDROID_HOME before the next push." >&2
+  ./gradlew --quiet :shared:jvmTest :sharedUi:jvmTest :extension-spotify:test
+  exit $?
+fi
+
+echo "pre-push: shared, sharedUi and extension tests, then lint"
+./gradlew --quiet \
+  :shared:jvmTest \
+  :sharedUi:jvmTest \
+  :extension-spotify:test \
+  :app:testProdDebugUnitTest \
+  :app:lintProdDebug
+
+echo "pre-push: green"

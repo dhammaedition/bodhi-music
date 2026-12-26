@@ -1,0 +1,2408 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<issues format="6" by="lint 8.10.1" type="baseline" client="gradle" dependencies="false" name="AGP (8.10.1)" variant="all" version="8.10.1">
+
+    <issue
+        id="UnknownIssueId"
+        message="Unknown issue id &quot;ExportedActivity&quot;"
+        errorLine1="            &quot;ExportedActivity&quot;,"
+        errorLine2="             ~~~~~~~~~~~~~~~~">
+        <location
+            file="build.gradle.kts"
+            line="251"
+            column="14"/>
+    </issue>
+
+    <issue
+        id="ApplySharedPref"
+        message="Consider using `apply()` instead; `commit` writes its data to persistent storage immediately, whereas `apply` will handle it in the background"
+        errorLine1="        prefs.edit().clear().commit()"
+        errorLine2="                             ~~~~~~~~">
+        <location
+            file="src/main/java/com/meth/music/playback/BoundedContextPersistence.kt"
+            line="171"
+            column="30"/>
+    </issue>
+
+    <issue
+        id="ApplySharedPref"
+        message="Consider using `apply()` instead; `commit` writes its data to persistent storage immediately, whereas `apply` will handle it in the background"
+        errorLine1="        progress.edit().clear().commit()"
+        errorLine2="                                ~~~~~~~~">
+        <location
+            file="src/main/java/com/meth/music/playback/BoundedContextPersistence.kt"
+            line="172"
+            column="33"/>
+    </issue>
+
+    <issue
+        id="ApplySharedPref"
+        message="Consider using `apply()` instead; `commit` writes its data to persistent storage immediately, whereas `apply` will handle it in the background"
+        errorLine1="            .commit()"
+        errorLine2="             ~~~~~~~~">
+        <location
+            file="src/debug/java/com/meth/music/download/DownloadTestReceiver.kt"
+            line="217"
+            column="14"/>
+    </issue>
+
+
+    <issue
+        id="ApplySharedPref"
+        message="Consider using `apply()` instead; `commit` writes its data to persistent storage immediately, whereas `apply` will handle it in the background"
+        errorLine1="            .commit()"
+        errorLine2="             ~~~~~~~~">
+        <location
+            file="src/main/java/com/meth/music/playback/LastPlayed.kt"
+            line="94"
+            column="14"/>
+    </issue>
+
+    <issue
+        id="ApplySharedPref"
+        message="Consider using `apply()` instead; `commit` writes its data to persistent storage immediately, whereas `apply` will handle it in the background"
+        errorLine1="        prefs.edit().clear().commit()"
+        errorLine2="                             ~~~~~~~~">
+        <location
+            file="src/main/java/com/meth/music/playback/LastPlayed.kt"
+            line="138"
+            column="30"/>
+    </issue>
+
+    <issue
+        id="ApplySharedPref"
+        message="Consider using `apply()` instead; `commit` writes its data to persistent storage immediately, whereas `apply` will handle it in the background"
+        errorLine1="        progress.edit().clear().commit()"
+        errorLine2="                                ~~~~~~~~">
+        <location
+            file="src/main/java/com/meth/music/playback/LastPlayed.kt"
+            line="139"
+            column="33"/>
+    </issue>
+
+    <issue
+        id="ApplySharedPref"
+        message="Consider using `apply()` instead; `commit` writes its data to persistent storage immediately, whereas `apply` will handle it in the background"
+        errorLine1="        prefs.edit().putString(KEY_STASH, encoded).commit()"
+        errorLine2="                                                   ~~~~~~~~">
+        <location
+            file="src/main/java/com/meth/music/playback/PartyPersonalQueueStash.kt"
+            line="80"
+            column="52"/>
+    </issue>
+
+    <issue
+        id="ApplySharedPref"
+        message="Consider using `apply()` instead; `commit` writes its data to persistent storage immediately, whereas `apply` will handle it in the background"
+        errorLine1="        prefs.edit().remove(KEY_STASH).commit()"
+        errorLine2="                                       ~~~~~~~~">
+        <location
+            file="src/main/java/com/meth/music/playback/PartyPersonalQueueStash.kt"
+            line="105"
+            column="40"/>
+    </issue>
+
+    <issue
+        id="ApplySharedPref"
+        message="Consider using `apply()` instead; `commit` writes its data to persistent storage immediately, whereas `apply` will handle it in the background"
+        errorLine1="            prefs.edit().putString(PREF_KEY, text).commit()"
+        errorLine2="                                                   ~~~~~~~~">
+        <location
+            file="src/main/java/com/meth/music/data/scrobbling/ScrobbleRetry.kt"
+            line="336"
+            column="52"/>
+    </issue>
+
+    <issue
+        id="InvalidPackage"
+        message="Invalid package reference in library; not included in Android: `javax.naming.directory`. Referenced from `org.bouncycastle.jce.provider.CrlCache`.">
+        <location
+            file="$GRADLE_USER_HOME/caches/modules-2/files-2.1/org.bouncycastle/bcprov-jdk18on/1.85.2/aeb3dac02f799ed4783d5ed5900513339880727f/bcprov-jdk18on-1.85.2.jar"/>
+    </issue>
+
+    <issue
+        id="InvalidPackage"
+        message="Invalid package reference in library; not included in Android: `javax.naming`. Referenced from `org.bouncycastle.jce.provider.X509LDAPCertStoreSpi`.">
+        <location
+            file="$GRADLE_USER_HOME/caches/modules-2/files-2.1/org.bouncycastle/bcprov-jdk18on/1.85.2/aeb3dac02f799ed4783d5ed5900513339880727f/bcprov-jdk18on-1.85.2.jar"/>
+    </issue>
+
+    <issue
+        id="InvalidPackage"
+        message="Invalid package reference in org.jsoup:jsoup; not included in Android: `java.net.http`. Referenced from `org.jsoup.helper.HttpClientExecutor`.">
+        <location
+            file="$GRADLE_USER_HOME/caches/modules-2/files-2.1/org.jsoup/jsoup/1.22.2/3e7aa5e79f51efa3d0ec15140e186140173119f7/jsoup-1.22.2.jar"/>
+    </issue>
+
+    <issue
+        id="InvalidPackage"
+        message="Invalid package reference in io.ktor:ktor-utils-jvm; not included in Android: `java.lang.management`. Referenced from `io.ktor.util.debug.IntellijIdeaDebugDetector`.">
+        <location
+            file="$GRADLE_USER_HOME/caches/modules-2/files-2.1/io.ktor/ktor-utils-jvm/3.5.2/dc58dadecf1646d013ba0dda5dffab0b71a3fefd/ktor-utils-jvm-3.5.2.jar"/>
+    </issue>
+
+    <issue
+        id="InvalidPackage"
+        message="Invalid package reference in library; not included in Android: `javax.el`. Referenced from `net.engio.mbassy.dispatch.el.ElFilter`.">
+        <location
+            file="$GRADLE_USER_HOME/caches/modules-2/files-2.1/net.engio/mbassador/1.3.2/4ebb2c5f853bf8a5f87147b186a9758d2e2ec0af/mbassador-1.3.2.jar"/>
+    </issue>
+
+    <issue
+        id="InvalidPackage"
+        message="Invalid package reference in org.mozilla:rhino-engine; not included in Android: `javax.script`. Referenced from `org.mozilla.javascript.engine.BindingsObject`.">
+        <location
+            file="$GRADLE_USER_HOME/caches/modules-2/files-2.1/org.mozilla/rhino-engine/1.8.1/c25f7e0f699892f56e34c6c59c1bd783c8580d37/rhino-engine-1.8.1.jar"/>
+    </issue>
+
+    <issue
+        id="NewApi"
+        message="Call requires API level 29 (current min is 26): `setOffloadMode`"
+        errorLine1="    override fun setOffloadMode(offloadMode: Int) = normal.setOffloadMode(offloadMode)"
+        errorLine2="                                                           ~~~~~~~~~~~~~~">
+        <location
+            file="src/main/java/com/meth/music/playback/audio/bitperfect/BitPerfectRoutingSink.kt"
+            line="211"
+            column="60"/>
+    </issue>
+
+    <issue
+        id="NewApi"
+        message="Call requires API level 29 (current min is 26): `setOffloadDelayPadding`"
+        errorLine1="        normal.setOffloadDelayPadding(delayInFrames, paddingInFrames)"
+        errorLine2="               ~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/java/com/meth/music/playback/audio/bitperfect/BitPerfectRoutingSink.kt"
+            line="213"
+            column="16"/>
+    </issue>
+
+    <issue
+        id="NewApi"
+        message="Call requires API level 33 (current min is 26): `RuntimeShader`"
+        errorLine1="        return runtimeShaders.getOrPut(key) { RuntimeShader(string) }"
+        errorLine2="                                              ~~~~~~~~~~~~~">
+        <location
+            file="src/main/java/com/meth/music/ui/components/backdrop/RuntimeShaderCache.kt"
+            line="24"
+            column="47"/>
+    </issue>
+
+    <issue
+        id="UnsafeOptInUsageError"
+        message="This declaration is opt-in and its usage should be marked with `@androidx.media3.common.util.UnstableApi` or `@OptIn(markerClass = androidx.media3.common.util.UnstableApi.class)`"
+        errorLine1="        if (LocalAudioSource.isLocal(song.uri) || AudioCache.isFullyCached(song.uri)) return true"
+        errorLine2="                                                  ~~~~~~~~~~">
+        <location
+            file="src/main/java/com/meth/music/playback/AiSing.kt"
+            line="191"
+            column="51"/>
+    </issue>
+
+    <issue
+        id="UnsafeOptInUsageError"
+        message="This declaration is opt-in and its usage should be marked with `@androidx.media3.common.util.UnstableApi` or `@OptIn(markerClass = androidx.media3.common.util.UnstableApi.class)`"
+        errorLine1="        if (LocalAudioSource.isLocal(song.uri) || AudioCache.isFullyCached(song.uri)) return true"
+        errorLine2="                                                             ~~~~~~~~~~~~~">
+        <location
+            file="src/main/java/com/meth/music/playback/AiSing.kt"
+            line="191"
+            column="62"/>
+    </issue>
+
+    <issue
+        id="UnsafeOptInUsageError"
+        message="This declaration is opt-in and its usage should be marked with `@androidx.media3.common.util.UnstableApi` or `@OptIn(markerClass = androidx.media3.common.util.UnstableApi.class)`"
+        errorLine1="        val length = AudioCache.contentLengthOf(song.uri)"
+        errorLine2="                     ~~~~~~~~~~">
+        <location
+            file="src/main/java/com/meth/music/playback/AiSing.kt"
+            line="192"
+            column="22"/>
+    </issue>
+
+    <issue
+        id="UnsafeOptInUsageError"
+        message="This declaration is opt-in and its usage should be marked with `@androidx.media3.common.util.UnstableApi` or `@OptIn(markerClass = androidx.media3.common.util.UnstableApi.class)`"
+        errorLine1="        val length = AudioCache.contentLengthOf(song.uri)"
+        errorLine2="                                ~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/java/com/meth/music/playback/AiSing.kt"
+            line="192"
+            column="33"/>
+    </issue>
+
+    <issue
+        id="UnsafeOptInUsageError"
+        message="This declaration is opt-in and its usage should be marked with `@androidx.media3.common.util.UnstableApi` or `@OptIn(markerClass = androidx.media3.common.util.UnstableApi.class)`"
+        errorLine1="        val reach = AudioCache.cachedPrefixBytes(song.uri).toDouble() / length * (song.durationMs / 1000.0)"
+        errorLine2="                    ~~~~~~~~~~">
+        <location
+            file="src/main/java/com/meth/music/playback/AiSing.kt"
+            line="194"
+            column="21"/>
+    </issue>
+
+    <issue
+        id="UnsafeOptInUsageError"
+        message="This declaration is opt-in and its usage should be marked with `@androidx.media3.common.util.UnstableApi` or `@OptIn(markerClass = androidx.media3.common.util.UnstableApi.class)`"
+        errorLine1="        val reach = AudioCache.cachedPrefixBytes(song.uri).toDouble() / length * (song.durationMs / 1000.0)"
+        errorLine2="                               ~~~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/java/com/meth/music/playback/AiSing.kt"
+            line="194"
+            column="32"/>
+    </issue>
+
+    <issue
+        id="UnsafeOptInUsageError"
+        message="This declaration is opt-in and its usage should be marked with `@androidx.media3.common.util.UnstableApi` or `@OptIn(markerClass = androidx.media3.common.util.UnstableApi.class)`"
+        errorLine1="        AudioCache.isFullyCached(song.uri) -> AudioCache.mediaDataSource(song.uri)"
+        errorLine2="        ~~~~~~~~~~">
+        <location
+            file="src/main/java/com/meth/music/playback/AiSing.kt"
+            line="200"
+            column="9"/>
+    </issue>
+
+    <issue
+        id="UnsafeOptInUsageError"
+        message="This declaration is opt-in and its usage should be marked with `@androidx.media3.common.util.UnstableApi` or `@OptIn(markerClass = androidx.media3.common.util.UnstableApi.class)`"
+        errorLine1="        AudioCache.isFullyCached(song.uri) -> AudioCache.mediaDataSource(song.uri)"
+        errorLine2="                   ~~~~~~~~~~~~~">
+        <location
+            file="src/main/java/com/meth/music/playback/AiSing.kt"
+            line="200"
+            column="20"/>
+    </issue>
+
+    <issue
+        id="UnsafeOptInUsageError"
+        message="This declaration is opt-in and its usage should be marked with `@androidx.media3.common.util.UnstableApi` or `@OptIn(markerClass = androidx.media3.common.util.UnstableApi.class)`"
+        errorLine1="        AudioCache.isFullyCached(song.uri) -> AudioCache.mediaDataSource(song.uri)"
+        errorLine2="                                              ~~~~~~~~~~">
+        <location
+            file="src/main/java/com/meth/music/playback/AiSing.kt"
+            line="200"
+            column="47"/>
+    </issue>
+
+    <issue
+        id="UnsafeOptInUsageError"
+        message="This declaration is opt-in and its usage should be marked with `@androidx.media3.common.util.UnstableApi` or `@OptIn(markerClass = androidx.media3.common.util.UnstableApi.class)`"
+        errorLine1="        AudioCache.isFullyCached(song.uri) -> AudioCache.mediaDataSource(song.uri)"
+        errorLine2="                                                         ~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/java/com/meth/music/playback/AiSing.kt"
+            line="200"
+            column="58"/>
+    </issue>
+
+    <issue
+        id="UnsafeOptInUsageError"
+        message="This declaration is opt-in and its usage should be marked with `@androidx.media3.common.util.UnstableApi` or `@OptIn(markerClass = androidx.media3.common.util.UnstableApi.class)`"
+        errorLine1="        else -> AudioCache.headMediaDataSource(song.uri)"
+        errorLine2="                ~~~~~~~~~~">
+        <location
+            file="src/main/java/com/meth/music/playback/AiSing.kt"
+            line="201"
+            column="17"/>
+    </issue>
+
+    <issue
+        id="UnsafeOptInUsageError"
+        message="This declaration is opt-in and its usage should be marked with `@androidx.media3.common.util.UnstableApi` or `@OptIn(markerClass = androidx.media3.common.util.UnstableApi.class)`"
+        errorLine1="        else -> AudioCache.headMediaDataSource(song.uri)"
+        errorLine2="                           ~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/java/com/meth/music/playback/AiSing.kt"
+            line="201"
+            column="28"/>
+    </issue>
+
+    <issue
+        id="UnsafeOptInUsageError"
+        message="This declaration is opt-in and its usage should be marked with `@androidx.media3.common.util.UnstableApi` or `@OptIn(markerClass = androidx.media3.common.util.UnstableApi.class)`"
+        errorLine1="@OptIn(UnstableApi::class)"
+        errorLine2="       ~~~~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/java/com/meth/music/ui/player/CanvasArtworkPlayer.kt"
+            line="138"
+            column="8"/>
+    </issue>
+
+    <issue
+        id="UnsafeOptInUsageError"
+        message="This declaration is opt-in and its usage should be marked with `@androidx.media3.common.util.UnstableApi` or `@OptIn(markerClass = androidx.media3.common.util.UnstableApi.class)`"
+        errorLine1="        .setLoadControl("
+        errorLine2="         ~~~~~~~~~~~~~~">
+        <location
+            file="src/main/java/com/meth/music/ui/player/CanvasArtworkPlayer.kt"
+            line="1115"
+            column="10"/>
+    </issue>
+
+    <issue
+        id="UnsafeOptInUsageError"
+        message="This declaration is opt-in and its usage should be marked with `@androidx.media3.common.util.UnstableApi` or `@OptIn(markerClass = androidx.media3.common.util.UnstableApi.class)`"
+        errorLine1="            DefaultLoadControl.Builder()"
+        errorLine2="                               ~~~~~~~">
+        <location
+            file="src/main/java/com/meth/music/ui/player/CanvasArtworkPlayer.kt"
+            line="1116"
+            column="32"/>
+    </issue>
+
+    <issue
+        id="UnsafeOptInUsageError"
+        message="This declaration is opt-in and its usage should be marked with `@androidx.media3.common.util.UnstableApi` or `@OptIn(markerClass = androidx.media3.common.util.UnstableApi.class)`"
+        errorLine1="                .setBufferDurationsMs(1_500, 6_000, 250, 750)"
+        errorLine2="                 ~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/java/com/meth/music/ui/player/CanvasArtworkPlayer.kt"
+            line="1117"
+            column="18"/>
+    </issue>
+
+    <issue
+        id="UnsafeOptInUsageError"
+        message="This declaration is opt-in and its usage should be marked with `@androidx.media3.common.util.UnstableApi` or `@OptIn(markerClass = androidx.media3.common.util.UnstableApi.class)`"
+        errorLine1="                .setTargetBufferBytes(3 * 1024 * 1024)"
+        errorLine2="                 ~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/java/com/meth/music/ui/player/CanvasArtworkPlayer.kt"
+            line="1118"
+            column="18"/>
+    </issue>
+
+    <issue
+        id="UnsafeOptInUsageError"
+        message="This declaration is opt-in and its usage should be marked with `@androidx.media3.common.util.UnstableApi` or `@OptIn(markerClass = androidx.media3.common.util.UnstableApi.class)`"
+        errorLine1="                .build(),"
+        errorLine2="                 ~~~~~">
+        <location
+            file="src/main/java/com/meth/music/ui/player/CanvasArtworkPlayer.kt"
+            line="1119"
+            column="18"/>
+    </issue>
+
+    <issue
+        id="UnsafeOptInUsageError"
+        message="This declaration is opt-in and its usage should be marked with `@androidx.media3.common.util.UnstableApi` or `@OptIn(markerClass = androidx.media3.common.util.UnstableApi.class)`"
+        errorLine1="            DefaultMediaSourceFactory(CanvasCache.dataSourceFactory(OkHttpDataSource.Factory(Http.client))),"
+        errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/java/com/meth/music/ui/player/CanvasArtworkPlayer.kt"
+            line="1122"
+            column="13"/>
+    </issue>
+
+    <issue
+        id="UnsafeOptInUsageError"
+        message="This declaration is opt-in and its usage should be marked with `@androidx.media3.common.util.UnstableApi` or `@OptIn(markerClass = androidx.media3.common.util.UnstableApi.class)`"
+        errorLine1="            DefaultMediaSourceFactory(CanvasCache.dataSourceFactory(OkHttpDataSource.Factory(Http.client))),"
+        errorLine2="                                      ~~~~~~~~~~~">
+        <location
+            file="src/main/java/com/meth/music/ui/player/CanvasArtworkPlayer.kt"
+            line="1122"
+            column="39"/>
+    </issue>
+
+    <issue
+        id="UnsafeOptInUsageError"
+        message="This declaration is opt-in and its usage should be marked with `@androidx.media3.common.util.UnstableApi` or `@OptIn(markerClass = androidx.media3.common.util.UnstableApi.class)`"
+        errorLine1="            DefaultMediaSourceFactory(CanvasCache.dataSourceFactory(OkHttpDataSource.Factory(Http.client))),"
+        errorLine2="                                                  ~~~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/java/com/meth/music/ui/player/CanvasArtworkPlayer.kt"
+            line="1122"
+            column="51"/>
+    </issue>
+
+    <issue
+        id="UnsafeOptInUsageError"
+        message="This declaration is opt-in and its usage should be marked with `@androidx.media3.common.util.UnstableApi` or `@OptIn(markerClass = androidx.media3.common.util.UnstableApi.class)`"
+        errorLine1="        val viaMedia3 = media3Decoders()"
+        errorLine2="                        ~~~~~~~~~~~~~~">
+        <location
+            file="src/main/java/com/meth/music/data/sources/DeviceCodecs.kt"
+            line="131"
+            column="25"/>
+    </issue>
+
+    <issue
+        id="UnsafeOptInUsageError"
+        message="This declaration is opt-in and its usage should be marked with `@androidx.media3.common.util.UnstableApi` or `@OptIn(markerClass = androidx.media3.common.util.UnstableApi.class)`"
+        errorLine1="        val ready = AudioCache.cachedPrefixBytes(uri) >= READY_BYTES || AudioCache.isFullyCached(uri)"
+        errorLine2="                    ~~~~~~~~~~">
+        <location
+            file="src/main/java/com/meth/music/playback/DirectSourceGate.kt"
+            line="154"
+            column="21"/>
+    </issue>
+
+    <issue
+        id="UnsafeOptInUsageError"
+        message="This declaration is opt-in and its usage should be marked with `@androidx.media3.common.util.UnstableApi` or `@OptIn(markerClass = androidx.media3.common.util.UnstableApi.class)`"
+        errorLine1="        val ready = AudioCache.cachedPrefixBytes(uri) >= READY_BYTES || AudioCache.isFullyCached(uri)"
+        errorLine2="                               ~~~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/java/com/meth/music/playback/DirectSourceGate.kt"
+            line="154"
+            column="32"/>
+    </issue>
+
+    <issue
+        id="UnsafeOptInUsageError"
+        message="This declaration is opt-in and its usage should be marked with `@androidx.media3.common.util.UnstableApi` or `@OptIn(markerClass = androidx.media3.common.util.UnstableApi.class)`"
+        errorLine1="        val ready = AudioCache.cachedPrefixBytes(uri) >= READY_BYTES || AudioCache.isFullyCached(uri)"
+        errorLine2="                                                                        ~~~~~~~~~~">
+        <location
+            file="src/main/java/com/meth/music/playback/DirectSourceGate.kt"
+            line="154"
+            column="73"/>
+    </issue>
+
+    <issue
+        id="UnsafeOptInUsageError"
+        message="This declaration is opt-in and its usage should be marked with `@androidx.media3.common.util.UnstableApi` or `@OptIn(markerClass = androidx.media3.common.util.UnstableApi.class)`"
+        errorLine1="        val ready = AudioCache.cachedPrefixBytes(uri) >= READY_BYTES || AudioCache.isFullyCached(uri)"
+        errorLine2="                                                                                   ~~~~~~~~~~~~~">
+        <location
+            file="src/main/java/com/meth/music/playback/DirectSourceGate.kt"
+            line="154"
+            column="84"/>
+    </issue>
+
+    <issue
+        id="UnsafeOptInUsageError"
+        message="This declaration is opt-in and its usage should be marked with `@androidx.media3.common.util.UnstableApi` or `@OptIn(markerClass = androidx.media3.common.util.UnstableApi.class)`"
+        errorLine1="        videoId in fromCache &amp;&amp; AudioCache.completeCopyOf(videoId)?.let(::cachedRoute) != null"
+        errorLine2="                                ~~~~~~~~~~">
+        <location
+            file="src/main/java/com/meth/music/download/Downloads.kt"
+            line="435"
+            column="33"/>
+    </issue>
+
+    <issue
+        id="UnsafeOptInUsageError"
+        message="This declaration is opt-in and its usage should be marked with `@androidx.media3.common.util.UnstableApi` or `@OptIn(markerClass = androidx.media3.common.util.UnstableApi.class)`"
+        errorLine1="        videoId in fromCache &amp;&amp; AudioCache.completeCopyOf(videoId)?.let(::cachedRoute) != null"
+        errorLine2="                                           ~~~~~~~~~~~~~~">
+        <location
+            file="src/main/java/com/meth/music/download/Downloads.kt"
+            line="435"
+            column="44"/>
+    </issue>
+
+    <issue
+        id="UnsafeOptInUsageError"
+        message="This declaration is opt-in and its usage should be marked with `@androidx.media3.common.util.UnstableApi` or `@OptIn(markerClass = androidx.media3.common.util.UnstableApi.class)`"
+        errorLine1="            AudioCache.completeCopyOf(song.videoId)?.let(::cachedRoute)?.let { route ->"
+        errorLine2="            ~~~~~~~~~~">
+        <location
+            file="src/main/java/com/meth/music/download/Downloads.kt"
+            line="1329"
+            column="13"/>
+    </issue>
+
+    <issue
+        id="UnsafeOptInUsageError"
+        message="This declaration is opt-in and its usage should be marked with `@androidx.media3.common.util.UnstableApi` or `@OptIn(markerClass = androidx.media3.common.util.UnstableApi.class)`"
+        errorLine1="            AudioCache.completeCopyOf(song.videoId)?.let(::cachedRoute)?.let { route ->"
+        errorLine2="                       ~~~~~~~~~~~~~~">
+        <location
+            file="src/main/java/com/meth/music/download/Downloads.kt"
+            line="1329"
+            column="24"/>
+    </issue>
+
+    <issue
+        id="UnsafeOptInUsageError"
+        message="This declaration is opt-in and its usage should be marked with `@androidx.media3.common.util.UnstableApi` or `@OptIn(markerClass = androidx.media3.common.util.UnstableApi.class)`"
+        errorLine1="            AudioCache.completeCopyOf(song.videoId)?.let(::cachedRoute)"
+        errorLine2="            ~~~~~~~~~~">
+        <location
+            file="src/main/java/com/meth/music/download/Downloads.kt"
+            line="1344"
+            column="13"/>
+    </issue>
+
+    <issue
+        id="UnsafeOptInUsageError"
+        message="This declaration is opt-in and its usage should be marked with `@androidx.media3.common.util.UnstableApi` or `@OptIn(markerClass = androidx.media3.common.util.UnstableApi.class)`"
+        errorLine1="            AudioCache.completeCopyOf(song.videoId)?.let(::cachedRoute)"
+        errorLine2="                       ~~~~~~~~~~~~~~">
+        <location
+            file="src/main/java/com/meth/music/download/Downloads.kt"
+            line="1344"
+            column="24"/>
+    </issue>
+
+    <issue
+        id="UnsafeOptInUsageError"
+        message="This declaration is opt-in and its usage should be marked with `@androidx.media3.common.util.UnstableApi` or `@OptIn(markerClass = androidx.media3.common.util.UnstableApi.class)`"
+        errorLine1="    private fun cachedRoute(copy: AudioCache.CompleteCopy): Route? {"
+        errorLine2="                                  ~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/java/com/meth/music/download/Downloads.kt"
+            line="1692"
+            column="35"/>
+    </issue>
+
+    <issue
+        id="UnsafeOptInUsageError"
+        message="This declaration is opt-in and its usage should be marked with `@androidx.media3.common.util.UnstableApi` or `@OptIn(markerClass = androidx.media3.common.util.UnstableApi.class)`"
+        errorLine1="            write = { sink, onProgress -> AudioCache.copyOut(copy, sink, onProgress) },"
+        errorLine2="                                          ~~~~~~~~~~">
+        <location
+            file="src/main/java/com/meth/music/download/Downloads.kt"
+            line="1699"
+            column="43"/>
+    </issue>
+
+    <issue
+        id="UnsafeOptInUsageError"
+        message="This declaration is opt-in and its usage should be marked with `@androidx.media3.common.util.UnstableApi` or `@OptIn(markerClass = androidx.media3.common.util.UnstableApi.class)`"
+        errorLine1="            write = { sink, onProgress -> AudioCache.copyOut(copy, sink, onProgress) },"
+        errorLine2="                                                     ~~~~~~~">
+        <location
+            file="src/main/java/com/meth/music/download/Downloads.kt"
+            line="1699"
+            column="54"/>
+    </issue>
+
+    <issue
+        id="UnsafeOptInUsageError"
+        message="This declaration is opt-in and its usage should be marked with `@androidx.media3.common.util.UnstableApi` or `@OptIn(markerClass = androidx.media3.common.util.UnstableApi.class)`"
+        errorLine1="    val spatial: SpatialAudioProcessor = SpatialAudioProcessor(),"
+        errorLine2="                 ~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/java/com/meth/music/playback/audio/DspChain.kt"
+            line="35"
+            column="18"/>
+    </issue>
+
+    <issue
+        id="UnsafeOptInUsageError"
+        message="This declaration is opt-in and its usage should be marked with `@androidx.media3.common.util.UnstableApi` or `@OptIn(markerClass = androidx.media3.common.util.UnstableApi.class)`"
+        errorLine1="    val spatial: SpatialAudioProcessor = SpatialAudioProcessor(),"
+        errorLine2="                                         ~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/java/com/meth/music/playback/audio/DspChain.kt"
+            line="35"
+            column="42"/>
+    </issue>
+
+    <issue
+        id="UnsafeOptInUsageError"
+        message="This declaration is opt-in and its usage should be marked with `@androidx.media3.common.util.UnstableApi` or `@OptIn(markerClass = androidx.media3.common.util.UnstableApi.class)`"
+        errorLine1="    val equalizer: EqualizerProcessor = EqualizerProcessor(),"
+        errorLine2="                   ~~~~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/java/com/meth/music/playback/audio/DspChain.kt"
+            line="36"
+            column="20"/>
+    </issue>
+
+    <issue
+        id="UnsafeOptInUsageError"
+        message="This declaration is opt-in and its usage should be marked with `@androidx.media3.common.util.UnstableApi` or `@OptIn(markerClass = androidx.media3.common.util.UnstableApi.class)`"
+        errorLine1="    val equalizer: EqualizerProcessor = EqualizerProcessor(),"
+        errorLine2="                                        ~~~~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/java/com/meth/music/playback/audio/DspChain.kt"
+            line="36"
+            column="41"/>
+    </issue>
+
+    <issue
+        id="UnsafeOptInUsageError"
+        message="This declaration is opt-in and its usage should be marked with `@androidx.media3.common.util.UnstableApi` or `@OptIn(markerClass = androidx.media3.common.util.UnstableApi.class)`"
+        errorLine1="    val transition: TransitionFilterProcessor = TransitionFilterProcessor(),"
+        errorLine2="                    ~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/java/com/meth/music/playback/audio/DspChain.kt"
+            line="37"
+            column="21"/>
+    </issue>
+
+    <issue
+        id="UnsafeOptInUsageError"
+        message="This declaration is opt-in and its usage should be marked with `@androidx.media3.common.util.UnstableApi` or `@OptIn(markerClass = androidx.media3.common.util.UnstableApi.class)`"
+        errorLine1="    val transition: TransitionFilterProcessor = TransitionFilterProcessor(),"
+        errorLine2="                                                ~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/java/com/meth/music/playback/audio/DspChain.kt"
+            line="37"
+            column="49"/>
+    </issue>
+
+    <issue
+        id="UnsafeOptInUsageError"
+        message="This declaration is opt-in and its usage should be marked with `@androidx.media3.common.util.UnstableApi` or `@OptIn(markerClass = androidx.media3.common.util.UnstableApi.class)`"
+        errorLine1="        spatial.configure(sampleRate, channelCount)"
+        errorLine2="                ~~~~~~~~~">
+        <location
+            file="src/main/java/com/meth/music/playback/audio/DspChain.kt"
+            line="50"
+            column="17"/>
+    </issue>
+
+    <issue
+        id="UnsafeOptInUsageError"
+        message="This declaration is opt-in and its usage should be marked with `@androidx.media3.common.util.UnstableApi` or `@OptIn(markerClass = androidx.media3.common.util.UnstableApi.class)`"
+        errorLine1="        equalizer.configure(sampleRate, channelCount)"
+        errorLine2="                  ~~~~~~~~~">
+        <location
+            file="src/main/java/com/meth/music/playback/audio/DspChain.kt"
+            line="51"
+            column="19"/>
+    </issue>
+
+    <issue
+        id="UnsafeOptInUsageError"
+        message="This declaration is opt-in and its usage should be marked with `@androidx.media3.common.util.UnstableApi` or `@OptIn(markerClass = androidx.media3.common.util.UnstableApi.class)`"
+        errorLine1="        transition.configure(sampleRate, channelCount)"
+        errorLine2="                   ~~~~~~~~~">
+        <location
+            file="src/main/java/com/meth/music/playback/audio/DspChain.kt"
+            line="52"
+            column="20"/>
+    </issue>
+
+    <issue
+        id="UnsafeOptInUsageError"
+        message="This declaration is opt-in and its usage should be marked with `@androidx.media3.common.util.UnstableApi` or `@OptIn(markerClass = androidx.media3.common.util.UnstableApi.class)`"
+        errorLine1="        spatial.process(block)"
+        errorLine2="                ~~~~~~~">
+        <location
+            file="src/main/java/com/meth/music/playback/audio/DspChain.kt"
+            line="88"
+            column="17"/>
+    </issue>
+
+    <issue
+        id="UnsafeOptInUsageError"
+        message="This declaration is opt-in and its usage should be marked with `@androidx.media3.common.util.UnstableApi` or `@OptIn(markerClass = androidx.media3.common.util.UnstableApi.class)`"
+        errorLine1="        equalizer.process(block)"
+        errorLine2="                  ~~~~~~~">
+        <location
+            file="src/main/java/com/meth/music/playback/audio/DspChain.kt"
+            line="89"
+            column="19"/>
+    </issue>
+
+    <issue
+        id="UnsafeOptInUsageError"
+        message="This declaration is opt-in and its usage should be marked with `@androidx.media3.common.util.UnstableApi` or `@OptIn(markerClass = androidx.media3.common.util.UnstableApi.class)`"
+        errorLine1="        transition.process(block)"
+        errorLine2="                   ~~~~~~~">
+        <location
+            file="src/main/java/com/meth/music/playback/audio/DspChain.kt"
+            line="91"
+            column="20"/>
+    </issue>
+
+    <issue
+        id="UnsafeOptInUsageError"
+        message="This declaration is opt-in and its usage should be marked with `@androidx.media3.common.util.UnstableApi` or `@OptIn(markerClass = androidx.media3.common.util.UnstableApi.class)`"
+        errorLine1="        spatial.flush()"
+        errorLine2="                ~~~~~">
+        <location
+            file="src/main/java/com/meth/music/playback/audio/DspChain.kt"
+            line="108"
+            column="17"/>
+    </issue>
+
+    <issue
+        id="UnsafeOptInUsageError"
+        message="This declaration is opt-in and its usage should be marked with `@androidx.media3.common.util.UnstableApi` or `@OptIn(markerClass = androidx.media3.common.util.UnstableApi.class)`"
+        errorLine1="        equalizer.flush()"
+        errorLine2="                  ~~~~~">
+        <location
+            file="src/main/java/com/meth/music/playback/audio/DspChain.kt"
+            line="109"
+            column="19"/>
+    </issue>
+
+    <issue
+        id="UnsafeOptInUsageError"
+        message="This declaration is opt-in and its usage should be marked with `@androidx.media3.common.util.UnstableApi` or `@OptIn(markerClass = androidx.media3.common.util.UnstableApi.class)`"
+        errorLine1="        transition.flush()"
+        errorLine2="                   ~~~~~">
+        <location
+            file="src/main/java/com/meth/music/playback/audio/DspChain.kt"
+            line="110"
+            column="20"/>
+    </issue>
+
+    <issue
+        id="UnsafeOptInUsageError"
+        message="This declaration is opt-in and its usage should be marked with `@androidx.media3.common.util.UnstableApi` or `@OptIn(markerClass = androidx.media3.common.util.UnstableApi.class)`"
+        errorLine1="        spatial.reset()"
+        errorLine2="                ~~~~~">
+        <location
+            file="src/main/java/com/meth/music/playback/audio/DspChain.kt"
+            line="118"
+            column="17"/>
+    </issue>
+
+    <issue
+        id="UnsafeOptInUsageError"
+        message="This declaration is opt-in and its usage should be marked with `@androidx.media3.common.util.UnstableApi` or `@OptIn(markerClass = androidx.media3.common.util.UnstableApi.class)`"
+        errorLine1="        equalizer.reset()"
+        errorLine2="                  ~~~~~">
+        <location
+            file="src/main/java/com/meth/music/playback/audio/DspChain.kt"
+            line="119"
+            column="19"/>
+    </issue>
+
+    <issue
+        id="UnsafeOptInUsageError"
+        message="This declaration is opt-in and its usage should be marked with `@androidx.media3.common.util.UnstableApi` or `@OptIn(markerClass = androidx.media3.common.util.UnstableApi.class)`"
+        errorLine1="        transition.reset()"
+        errorLine2="                   ~~~~~">
+        <location
+            file="src/main/java/com/meth/music/playback/audio/DspChain.kt"
+            line="120"
+            column="20"/>
+    </issue>
+
+    <issue
+        id="UnsafeOptInUsageError"
+        message="This declaration is opt-in and its usage should be marked with `@androidx.media3.common.util.UnstableApi` or `@OptIn(markerClass = androidx.media3.common.util.UnstableApi.class)`"
+        errorLine1="fun com.meth.music.playback.SpatialAudioProcessor.asFloatAudioProcessor(): FloatAudioProcessor ="
+        errorLine2="                            ~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/java/com/meth/music/playback/audio/FloatAudioProcessor.kt"
+            line="35"
+            column="29"/>
+    </issue>
+
+    <issue
+        id="UnsafeOptInUsageError"
+        message="This declaration is opt-in and its usage should be marked with `@androidx.media3.common.util.UnstableApi` or `@OptIn(markerClass = androidx.media3.common.util.UnstableApi.class)`"
+        errorLine1="            this@asFloatAudioProcessor.configure(sampleRate, channelCount)"
+        errorLine2="                                       ~~~~~~~~~">
+        <location
+            file="src/main/java/com/meth/music/playback/audio/FloatAudioProcessor.kt"
+            line="38"
+            column="40"/>
+    </issue>
+
+    <issue
+        id="UnsafeOptInUsageError"
+        message="This declaration is opt-in and its usage should be marked with `@androidx.media3.common.util.UnstableApi` or `@OptIn(markerClass = androidx.media3.common.util.UnstableApi.class)`"
+        errorLine1="            this@asFloatAudioProcessor.process(block)"
+        errorLine2="                                       ~~~~~~~">
+        <location
+            file="src/main/java/com/meth/music/playback/audio/FloatAudioProcessor.kt"
+            line="40"
+            column="40"/>
+    </issue>
+
+    <issue
+        id="UnsafeOptInUsageError"
+        message="This declaration is opt-in and its usage should be marked with `@androidx.media3.common.util.UnstableApi` or `@OptIn(markerClass = androidx.media3.common.util.UnstableApi.class)`"
+        errorLine1="        override fun flush() = this@asFloatAudioProcessor.flush()"
+        errorLine2="                                                          ~~~~~">
+        <location
+            file="src/main/java/com/meth/music/playback/audio/FloatAudioProcessor.kt"
+            line="42"
+            column="59"/>
+    </issue>
+
+    <issue
+        id="UnsafeOptInUsageError"
+        message="This declaration is opt-in and its usage should be marked with `@androidx.media3.common.util.UnstableApi` or `@OptIn(markerClass = androidx.media3.common.util.UnstableApi.class)`"
+        errorLine1="        override fun reset() = this@asFloatAudioProcessor.reset()"
+        errorLine2="                                                          ~~~~~">
+        <location
+            file="src/main/java/com/meth/music/playback/audio/FloatAudioProcessor.kt"
+            line="43"
+            column="59"/>
+    </issue>
+
+    <issue
+        id="UnsafeOptInUsageError"
+        message="This declaration is opt-in and its usage should be marked with `@androidx.media3.common.util.UnstableApi` or `@OptIn(markerClass = androidx.media3.common.util.UnstableApi.class)`"
+        errorLine1="fun com.meth.music.playback.EqualizerProcessor.asFloatAudioProcessor(): FloatAudioProcessor ="
+        errorLine2="                            ~~~~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/java/com/meth/music/playback/audio/FloatAudioProcessor.kt"
+            line="47"
+            column="29"/>
+    </issue>
+
+    <issue
+        id="UnsafeOptInUsageError"
+        message="This declaration is opt-in and its usage should be marked with `@androidx.media3.common.util.UnstableApi` or `@OptIn(markerClass = androidx.media3.common.util.UnstableApi.class)`"
+        errorLine1="            this@asFloatAudioProcessor.configure(sampleRate, channelCount)"
+        errorLine2="                                       ~~~~~~~~~">
+        <location
+            file="src/main/java/com/meth/music/playback/audio/FloatAudioProcessor.kt"
+            line="50"
+            column="40"/>
+    </issue>
+
+    <issue
+        id="UnsafeOptInUsageError"
+        message="This declaration is opt-in and its usage should be marked with `@androidx.media3.common.util.UnstableApi` or `@OptIn(markerClass = androidx.media3.common.util.UnstableApi.class)`"
+        errorLine1="            this@asFloatAudioProcessor.process(block)"
+        errorLine2="                                       ~~~~~~~">
+        <location
+            file="src/main/java/com/meth/music/playback/audio/FloatAudioProcessor.kt"
+            line="52"
+            column="40"/>
+    </issue>
+
+    <issue
+        id="UnsafeOptInUsageError"
+        message="This declaration is opt-in and its usage should be marked with `@androidx.media3.common.util.UnstableApi` or `@OptIn(markerClass = androidx.media3.common.util.UnstableApi.class)`"
+        errorLine1="        override fun flush() = this@asFloatAudioProcessor.flush()"
+        errorLine2="                                                          ~~~~~">
+        <location
+            file="src/main/java/com/meth/music/playback/audio/FloatAudioProcessor.kt"
+            line="54"
+            column="59"/>
+    </issue>
+
+    <issue
+        id="UnsafeOptInUsageError"
+        message="This declaration is opt-in and its usage should be marked with `@androidx.media3.common.util.UnstableApi` or `@OptIn(markerClass = androidx.media3.common.util.UnstableApi.class)`"
+        errorLine1="        override fun reset() = this@asFloatAudioProcessor.reset()"
+        errorLine2="                                                          ~~~~~">
+        <location
+            file="src/main/java/com/meth/music/playback/audio/FloatAudioProcessor.kt"
+            line="55"
+            column="59"/>
+    </issue>
+
+    <issue
+        id="UnsafeOptInUsageError"
+        message="This declaration is opt-in and its usage should be marked with `@androidx.media3.common.util.UnstableApi` or `@OptIn(markerClass = androidx.media3.common.util.UnstableApi.class)`"
+        errorLine1="fun com.meth.music.playback.TransitionFilterProcessor.asFloatAudioProcessor(): FloatAudioProcessor ="
+        errorLine2="                            ~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/java/com/meth/music/playback/audio/FloatAudioProcessor.kt"
+            line="59"
+            column="29"/>
+    </issue>
+
+    <issue
+        id="UnsafeOptInUsageError"
+        message="This declaration is opt-in and its usage should be marked with `@androidx.media3.common.util.UnstableApi` or `@OptIn(markerClass = androidx.media3.common.util.UnstableApi.class)`"
+        errorLine1="            this@asFloatAudioProcessor.configure(sampleRate, channelCount)"
+        errorLine2="                                       ~~~~~~~~~">
+        <location
+            file="src/main/java/com/meth/music/playback/audio/FloatAudioProcessor.kt"
+            line="62"
+            column="40"/>
+    </issue>
+
+    <issue
+        id="UnsafeOptInUsageError"
+        message="This declaration is opt-in and its usage should be marked with `@androidx.media3.common.util.UnstableApi` or `@OptIn(markerClass = androidx.media3.common.util.UnstableApi.class)`"
+        errorLine1="            this@asFloatAudioProcessor.process(block)"
+        errorLine2="                                       ~~~~~~~">
+        <location
+            file="src/main/java/com/meth/music/playback/audio/FloatAudioProcessor.kt"
+            line="64"
+            column="40"/>
+    </issue>
+
+    <issue
+        id="UnsafeOptInUsageError"
+        message="This declaration is opt-in and its usage should be marked with `@androidx.media3.common.util.UnstableApi` or `@OptIn(markerClass = androidx.media3.common.util.UnstableApi.class)`"
+        errorLine1="        override fun flush() = this@asFloatAudioProcessor.flush()"
+        errorLine2="                                                          ~~~~~">
+        <location
+            file="src/main/java/com/meth/music/playback/audio/FloatAudioProcessor.kt"
+            line="66"
+            column="59"/>
+    </issue>
+
+    <issue
+        id="UnsafeOptInUsageError"
+        message="This declaration is opt-in and its usage should be marked with `@androidx.media3.common.util.UnstableApi` or `@OptIn(markerClass = androidx.media3.common.util.UnstableApi.class)`"
+        errorLine1="        override fun reset() = this@asFloatAudioProcessor.reset()"
+        errorLine2="                                                          ~~~~~">
+        <location
+            file="src/main/java/com/meth/music/playback/audio/FloatAudioProcessor.kt"
+            line="67"
+            column="59"/>
+    </issue>
+
+    <issue
+        id="UnsafeOptInUsageError"
+        message="This declaration is opt-in and its usage should be marked with `@androidx.media3.common.util.UnstableApi` or `@OptIn(markerClass = androidx.media3.common.util.UnstableApi.class)`"
+        errorLine1="    return AudioCache.opusShareSource(id)"
+        errorLine2="           ~~~~~~~~~~">
+        <location
+            file="src/main/java/com/meth/music/ui/player/LyricsShareVideo.kt"
+            line="302"
+            column="12"/>
+    </issue>
+
+    <issue
+        id="UnsafeOptInUsageError"
+        message="This declaration is opt-in and its usage should be marked with `@androidx.media3.common.util.UnstableApi` or `@OptIn(markerClass = androidx.media3.common.util.UnstableApi.class)`"
+        errorLine1="    return AudioCache.opusShareSource(id)"
+        errorLine2="                      ~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/java/com/meth/music/ui/player/LyricsShareVideo.kt"
+            line="302"
+            column="23"/>
+    </issue>
+
+    <issue
+        id="UnsafeOptInUsageError"
+        message="This declaration is opt-in and its usage should be marked with `@androidx.media3.common.util.UnstableApi` or `@OptIn(markerClass = androidx.media3.common.util.UnstableApi.class)`"
+        errorLine1="                VersionAudioAligner.getCachedOffsetMs(song.videoId, target.videoId) != null ||"
+        errorLine2="                ~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/java/com/meth/music/MainActivity.kt"
+            line="1571"
+            column="17"/>
+    </issue>
+
+    <issue
+        id="UnsafeOptInUsageError"
+        message="This declaration is opt-in and its usage should be marked with `@androidx.media3.common.util.UnstableApi` or `@OptIn(markerClass = androidx.media3.common.util.UnstableApi.class)`"
+        errorLine1="                VersionAudioAligner.getCachedOffsetMs(song.videoId, target.videoId) != null ||"
+        errorLine2="                                    ~~~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/java/com/meth/music/MainActivity.kt"
+            line="1571"
+            column="37"/>
+    </issue>
+
+    <issue
+        id="UnsafeOptInUsageError"
+        message="This declaration is opt-in and its usage should be marked with `@androidx.media3.common.util.UnstableApi` or `@OptIn(markerClass = androidx.media3.common.util.UnstableApi.class)`"
+        errorLine1="                VersionAudioAligner.getCachedOffsetMs(song.videoId, target.videoId) != null ||"
+        errorLine2="                ~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/java/com/meth/music/MainActivity.kt"
+            line="1644"
+            column="17"/>
+    </issue>
+
+    <issue
+        id="UnsafeOptInUsageError"
+        message="This declaration is opt-in and its usage should be marked with `@androidx.media3.common.util.UnstableApi` or `@OptIn(markerClass = androidx.media3.common.util.UnstableApi.class)`"
+        errorLine1="                VersionAudioAligner.getCachedOffsetMs(song.videoId, target.videoId) != null ||"
+        errorLine2="                                    ~~~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/java/com/meth/music/MainActivity.kt"
+            line="1644"
+            column="37"/>
+    </issue>
+
+    <issue
+        id="UnsafeOptInUsageError"
+        message="This declaration is opt-in and its usage should be marked with `@androidx.media3.common.util.UnstableApi` or `@OptIn(markerClass = androidx.media3.common.util.UnstableApi.class)`"
+        errorLine1="            val removed = songs.sumOf { AudioCache.remove(it.videoId) }"
+        errorLine2="                                        ~~~~~~~~~~">
+        <location
+            file="src/main/java/com/meth/music/MainActivity.kt"
+            line="2553"
+            column="41"/>
+    </issue>
+
+    <issue
+        id="UnsafeOptInUsageError"
+        message="This declaration is opt-in and its usage should be marked with `@androidx.media3.common.util.UnstableApi` or `@OptIn(markerClass = androidx.media3.common.util.UnstableApi.class)`"
+        errorLine1="            val removed = songs.sumOf { AudioCache.remove(it.videoId) }"
+        errorLine2="                                                   ~~~~~~">
+        <location
+            file="src/main/java/com/meth/music/MainActivity.kt"
+            line="2553"
+            column="52"/>
+    </issue>
+
+    <issue
+        id="UnsafeOptInUsageError"
+        message="This declaration is opt-in and its usage should be marked with `@androidx.media3.common.util.UnstableApi` or `@OptIn(markerClass = androidx.media3.common.util.UnstableApi.class)`"
+        errorLine1="                    VersionAudioAligner.getCachedOffsetMs(song.videoId, targetId) == null &amp;&amp;"
+        errorLine2="                    ~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/java/com/meth/music/MainActivity.kt"
+            line="4760"
+            column="21"/>
+    </issue>
+
+    <issue
+        id="UnsafeOptInUsageError"
+        message="This declaration is opt-in and its usage should be marked with `@androidx.media3.common.util.UnstableApi` or `@OptIn(markerClass = androidx.media3.common.util.UnstableApi.class)`"
+        errorLine1="                    VersionAudioAligner.getCachedOffsetMs(song.videoId, targetId) == null &amp;&amp;"
+        errorLine2="                                        ~~~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/java/com/meth/music/MainActivity.kt"
+            line="4760"
+            column="41"/>
+    </issue>
+
+    <issue
+        id="UnsafeOptInUsageError"
+        message="This declaration is opt-in and its usage should be marked with `@androidx.media3.common.util.UnstableApi` or `@OptIn(markerClass = androidx.media3.common.util.UnstableApi.class)`"
+        errorLine1="            val cacheVersion by AudioCache.contentsChanged.collectAsStateWithLifecycle()"
+        errorLine2="                                ~~~~~~~~~~">
+        <location
+            file="src/main/java/com/meth/music/MainActivity.kt"
+            line="4862"
+            column="33"/>
+    </issue>
+
+    <issue
+        id="UnsafeOptInUsageError"
+        message="This declaration is opt-in and its usage should be marked with `@androidx.media3.common.util.UnstableApi` or `@OptIn(markerClass = androidx.media3.common.util.UnstableApi.class)`"
+        errorLine1="                    withContext(Dispatchers.IO) { AudioCache.holds(song.videoId) }"
+        errorLine2="                                                  ~~~~~~~~~~">
+        <location
+            file="src/main/java/com/meth/music/MainActivity.kt"
+            line="4865"
+            column="51"/>
+    </issue>
+
+    <issue
+        id="UnsafeOptInUsageError"
+        message="This declaration is opt-in and its usage should be marked with `@androidx.media3.common.util.UnstableApi` or `@OptIn(markerClass = androidx.media3.common.util.UnstableApi.class)`"
+        errorLine1="                    withContext(Dispatchers.IO) { AudioCache.holds(song.videoId) }"
+        errorLine2="                                                             ~~~~~">
+        <location
+            file="src/main/java/com/meth/music/MainActivity.kt"
+            line="4865"
+            column="62"/>
+    </issue>
+
+    <issue
+        id="UnsafeOptInUsageError"
+        message="This declaration is opt-in and its usage should be marked with `@androidx.media3.common.util.UnstableApi` or `@OptIn(markerClass = androidx.media3.common.util.UnstableApi.class)`"
+        errorLine1="        uri?.let(AudioCache::originOf),"
+        errorLine2="                 ~~~~~~~~~~">
+        <location
+            file="src/main/java/com/meth/music/MainActivity.kt"
+            line="6732"
+            column="18"/>
+    </issue>
+
+    <issue
+        id="UnsafeOptInUsageError"
+        message="This declaration is opt-in and its usage should be marked with `@androidx.media3.common.util.UnstableApi` or `@OptIn(markerClass = androidx.media3.common.util.UnstableApi.class)`"
+        errorLine1="        uri?.let(AudioCache::originOf),"
+        errorLine2="                 ~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/java/com/meth/music/MainActivity.kt"
+            line="6732"
+            column="18"/>
+    </issue>
+
+    <issue
+        id="UnsafeOptInUsageError"
+        message="This declaration is opt-in and its usage should be marked with `@androidx.media3.common.util.UnstableApi` or `@OptIn(markerClass = androidx.media3.common.util.UnstableApi.class)`"
+        errorLine1="            AudioCache.contentsChanged.drop(1).collect {"
+        errorLine2="            ~~~~~~~~~~">
+        <location
+            file="src/main/java/com/meth/music/ui/MainViewModel.kt"
+            line="3147"
+            column="13"/>
+    </issue>
+
+    <issue
+        id="UnsafeOptInUsageError"
+        message="This declaration is opt-in and its usage should be marked with `@androidx.media3.common.util.UnstableApi` or `@OptIn(markerClass = androidx.media3.common.util.UnstableApi.class)`"
+        errorLine1="        val songs = AudioCache.cachedSongs().map { it.song }"
+        errorLine2="                    ~~~~~~~~~~">
+        <location
+            file="src/main/java/com/meth/music/ui/MainViewModel.kt"
+            line="5994"
+            column="21"/>
+    </issue>
+
+    <issue
+        id="UnsafeOptInUsageError"
+        message="This declaration is opt-in and its usage should be marked with `@androidx.media3.common.util.UnstableApi` or `@OptIn(markerClass = androidx.media3.common.util.UnstableApi.class)`"
+        errorLine1="        val songs = AudioCache.cachedSongs().map { it.song }"
+        errorLine2="                               ~~~~~~~~~~~">
+        <location
+            file="src/main/java/com/meth/music/ui/MainViewModel.kt"
+            line="5994"
+            column="32"/>
+    </issue>
+
+    <issue
+        id="UnsafeOptInUsageError"
+        message="This declaration is opt-in and its usage should be marked with `@androidx.media3.common.util.UnstableApi` or `@OptIn(markerClass = androidx.media3.common.util.UnstableApi.class)`"
+        errorLine1="        val token = SessionToken(app, ComponentName(app, PlaybackService::class.java))"
+        errorLine2="                                                         ~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/java/com/meth/music/widget/MediaWidgetActions.kt"
+            line="45"
+            column="58"/>
+    </issue>
+
+    <issue
+        id="UnsafeOptInUsageError"
+        message="This declaration is opt-in and its usage should be marked with `@androidx.media3.common.util.UnstableApi` or `@OptIn(markerClass = androidx.media3.common.util.UnstableApi.class)`"
+        errorLine1="@OptIn(UnstableApi::class)"
+        errorLine2="       ~~~~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/java/com/meth/music/ui/player/MusicVideoPlayer.kt"
+            line="81"
+            column="8"/>
+    </issue>
+
+    <issue
+        id="UnsafeOptInUsageError"
+        message="This declaration is opt-in and its usage should be marked with `@androidx.media3.common.util.UnstableApi` or `@OptIn(markerClass = androidx.media3.common.util.UnstableApi.class)`"
+        errorLine1="        .setLoadControl("
+        errorLine2="         ~~~~~~~~~~~~~~">
+        <location
+            file="src/main/java/com/meth/music/ui/player/MusicVideoPlayer.kt"
+            line="318"
+            column="10"/>
+    </issue>
+
+    <issue
+        id="UnsafeOptInUsageError"
+        message="This declaration is opt-in and its usage should be marked with `@androidx.media3.common.util.UnstableApi` or `@OptIn(markerClass = androidx.media3.common.util.UnstableApi.class)`"
+        errorLine1="            DefaultLoadControl.Builder()"
+        errorLine2="                               ~~~~~~~">
+        <location
+            file="src/main/java/com/meth/music/ui/player/MusicVideoPlayer.kt"
+            line="319"
+            column="32"/>
+    </issue>
+
+    <issue
+        id="UnsafeOptInUsageError"
+        message="This declaration is opt-in and its usage should be marked with `@androidx.media3.common.util.UnstableApi` or `@OptIn(markerClass = androidx.media3.common.util.UnstableApi.class)`"
+        errorLine1="                .setBufferDurationsMs(3_000, 10_000, 500, 1_500)"
+        errorLine2="                 ~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/java/com/meth/music/ui/player/MusicVideoPlayer.kt"
+            line="320"
+            column="18"/>
+    </issue>
+
+    <issue
+        id="UnsafeOptInUsageError"
+        message="This declaration is opt-in and its usage should be marked with `@androidx.media3.common.util.UnstableApi` or `@OptIn(markerClass = androidx.media3.common.util.UnstableApi.class)`"
+        errorLine1="                .setTargetBufferBytes(6 * 1024 * 1024)"
+        errorLine2="                 ~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/java/com/meth/music/ui/player/MusicVideoPlayer.kt"
+            line="321"
+            column="18"/>
+    </issue>
+
+    <issue
+        id="UnsafeOptInUsageError"
+        message="This declaration is opt-in and its usage should be marked with `@androidx.media3.common.util.UnstableApi` or `@OptIn(markerClass = androidx.media3.common.util.UnstableApi.class)`"
+        errorLine1="                .build(),"
+        errorLine2="                 ~~~~~">
+        <location
+            file="src/main/java/com/meth/music/ui/player/MusicVideoPlayer.kt"
+            line="322"
+            column="18"/>
+    </issue>
+
+    <issue
+        id="UnsafeOptInUsageError"
+        message="This declaration is opt-in and its usage should be marked with `@androidx.media3.common.util.UnstableApi` or `@OptIn(markerClass = androidx.media3.common.util.UnstableApi.class)`"
+        errorLine1="                .setDefaultRequestProperties(stream.headers)"
+        errorLine2="                 ~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/java/com/meth/music/ui/player/MusicVideoPlayer.kt"
+            line="553"
+            column="18"/>
+    </issue>
+
+    <issue
+        id="UnsafeOptInUsageError"
+        message="This declaration is opt-in and its usage should be marked with `@androidx.media3.common.util.UnstableApi` or `@OptIn(markerClass = androidx.media3.common.util.UnstableApi.class)`"
+        errorLine1="            val source = ProgressiveMediaSource.Factory(ChunkedDataSource.Factory(upstream, CHUNK_BYTES))"
+        errorLine2="                ~~~~~~">
+        <location
+            file="src/main/java/com/meth/music/ui/player/MusicVideoPlayer.kt"
+            line="554"
+            column="17"/>
+    </issue>
+
+    <issue
+        id="UnsafeOptInUsageError"
+        message="This declaration is opt-in and its usage should be marked with `@androidx.media3.common.util.UnstableApi` or `@OptIn(markerClass = androidx.media3.common.util.UnstableApi.class)`"
+        errorLine1="            val source = ProgressiveMediaSource.Factory(ChunkedDataSource.Factory(upstream, CHUNK_BYTES))"
+        errorLine2="                                                ~~~~~~~">
+        <location
+            file="src/main/java/com/meth/music/ui/player/MusicVideoPlayer.kt"
+            line="554"
+            column="49"/>
+    </issue>
+
+    <issue
+        id="UnsafeOptInUsageError"
+        message="This declaration is opt-in and its usage should be marked with `@androidx.media3.common.util.UnstableApi` or `@OptIn(markerClass = androidx.media3.common.util.UnstableApi.class)`"
+        errorLine1="            val source = ProgressiveMediaSource.Factory(ChunkedDataSource.Factory(upstream, CHUNK_BYTES))"
+        errorLine2="                                                                          ~~~~~~~">
+        <location
+            file="src/main/java/com/meth/music/ui/player/MusicVideoPlayer.kt"
+            line="554"
+            column="75"/>
+    </issue>
+
+    <issue
+        id="UnsafeOptInUsageError"
+        message="This declaration is opt-in and its usage should be marked with `@androidx.media3.common.util.UnstableApi` or `@OptIn(markerClass = androidx.media3.common.util.UnstableApi.class)`"
+        errorLine1="                .createMediaSource(MediaItem.fromUri(stream.url))"
+        errorLine2="                 ~~~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/java/com/meth/music/ui/player/MusicVideoPlayer.kt"
+            line="555"
+            column="18"/>
+    </issue>
+
+    <issue
+        id="UnsafeOptInUsageError"
+        message="This declaration is opt-in and its usage should be marked with `@androidx.media3.common.util.UnstableApi` or `@OptIn(markerClass = androidx.media3.common.util.UnstableApi.class)`"
+        errorLine1="            exo.setMediaSource(source, start + seekLeadMs)"
+        errorLine2="                ~~~~~~~~~~~~~~">
+        <location
+            file="src/main/java/com/meth/music/ui/player/MusicVideoPlayer.kt"
+            line="560"
+            column="17"/>
+    </issue>
+
+    <issue
+        id="UnsafeOptInUsageError"
+        message="This declaration is opt-in and its usage should be marked with `@androidx.media3.common.util.UnstableApi` or `@OptIn(markerClass = androidx.media3.common.util.UnstableApi.class)`"
+        errorLine1="@OptIn(UnstableApi::class)"
+        errorLine2="       ~~~~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/java/com/meth/music/ui/player/MusicVideoPlayer.kt"
+            line="699"
+            column="8"/>
+    </issue>
+
+    <issue
+        id="UnsafeOptInUsageError"
+        message="This declaration is opt-in and its usage should be marked with `@androidx.media3.common.util.UnstableApi` or `@OptIn(markerClass = androidx.media3.common.util.UnstableApi.class)`"
+        errorLine1="private open class FfmpegFallbackRenderersFactory(context: Context) : DefaultRenderersFactory(context) {"
+        errorLine2="                                                                      ~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/java/com/meth/music/playback/PlaybackService.kt"
+            line="11446"
+            column="71"/>
+    </issue>
+
+    <issue
+        id="UnsafeOptInUsageError"
+        message="This declaration is opt-in and its usage should be marked with `@androidx.media3.common.util.UnstableApi` or `@OptIn(markerClass = androidx.media3.common.util.UnstableApi.class)`"
+        errorLine1="private open class FfmpegFallbackRenderersFactory(context: Context) : DefaultRenderersFactory(context) {"
+        errorLine2="                                                                      ~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/java/com/meth/music/playback/PlaybackService.kt"
+            line="11446"
+            column="71"/>
+    </issue>
+
+    <issue
+        id="UnsafeOptInUsageError"
+        message="This declaration is opt-in and its usage should be marked with `@androidx.media3.common.util.UnstableApi` or `@OptIn(markerClass = androidx.media3.common.util.UnstableApi.class)`"
+        errorLine1="        mediaCodecSelector: MediaCodecSelector,"
+        errorLine2="                            ~~~~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/java/com/meth/music/playback/PlaybackService.kt"
+            line="11450"
+            column="29"/>
+    </issue>
+
+    <issue
+        id="UnsafeOptInUsageError"
+        message="This declaration is opt-in and its usage should be marked with `@androidx.media3.common.util.UnstableApi` or `@OptIn(markerClass = androidx.media3.common.util.UnstableApi.class)`"
+        errorLine1="        audioSink: AudioSink,"
+        errorLine2="                   ~~~~~~~~~">
+        <location
+            file="src/main/java/com/meth/music/playback/PlaybackService.kt"
+            line="11452"
+            column="20"/>
+    </issue>
+
+    <issue
+        id="UnsafeOptInUsageError"
+        message="This declaration is opt-in and its usage should be marked with `@androidx.media3.common.util.UnstableApi` or `@OptIn(markerClass = androidx.media3.common.util.UnstableApi.class)`"
+        errorLine1="        eventListener: AudioRendererEventListener,"
+        errorLine2="                       ~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/java/com/meth/music/playback/PlaybackService.kt"
+            line="11454"
+            column="24"/>
+    </issue>
+
+    <issue
+        id="UnsafeOptInUsageError"
+        message="This declaration is opt-in and its usage should be marked with `@androidx.media3.common.util.UnstableApi` or `@OptIn(markerClass = androidx.media3.common.util.UnstableApi.class)`"
+        errorLine1="        out: ArrayList&lt;Renderer>,"
+        errorLine2="                       ~~~~~~~~">
+        <location
+            file="src/main/java/com/meth/music/playback/PlaybackService.kt"
+            line="11455"
+            column="24"/>
+    </issue>
+
+    <issue
+        id="UnsafeOptInUsageError"
+        message="This declaration is opt-in and its usage should be marked with `@androidx.media3.common.util.UnstableApi` or `@OptIn(markerClass = androidx.media3.common.util.UnstableApi.class)`"
+        errorLine1="        super.buildAudioRenderers("
+        errorLine2="              ~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/java/com/meth/music/playback/PlaybackService.kt"
+            line="11457"
+            column="15"/>
+    </issue>
+
+    <issue
+        id="UnsafeOptInUsageError"
+        message="This declaration is opt-in and its usage should be marked with `@androidx.media3.common.util.UnstableApi` or `@OptIn(markerClass = androidx.media3.common.util.UnstableApi.class)`"
+        errorLine1="        out.add(FfmpegAudioRenderer(eventHandler, eventListener, audioSink))"
+        errorLine2="                ~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/java/com/meth/music/playback/PlaybackService.kt"
+            line="11467"
+            column="17"/>
+    </issue>
+
+    <issue
+        id="UnsafeOptInUsageError"
+        message="This declaration is opt-in and its usage should be marked with `@androidx.media3.common.util.UnstableApi` or `@OptIn(markerClass = androidx.media3.common.util.UnstableApi.class)`"
+        errorLine1="private fun withoutUnreliablePlatformDecoders(selector: MediaCodecSelector) ="
+        errorLine2="                                                        ~~~~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/java/com/meth/music/playback/PlaybackService.kt"
+            line="11482"
+            column="57"/>
+    </issue>
+
+    <issue
+        id="UnsafeOptInUsageError"
+        message="This declaration is opt-in and its usage should be marked with `@androidx.media3.common.util.UnstableApi` or `@OptIn(markerClass = androidx.media3.common.util.UnstableApi.class)`"
+        errorLine1="    MediaCodecSelector { mimeType, requiresSecureDecoder, requiresTunnelingDecoder ->"
+        errorLine2="    ~~~~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/java/com/meth/music/playback/PlaybackService.kt"
+            line="11483"
+            column="5"/>
+    </issue>
+
+    <issue
+        id="UnsafeOptInUsageError"
+        message="This declaration is opt-in and its usage should be marked with `@androidx.media3.common.util.UnstableApi` or `@OptIn(markerClass = androidx.media3.common.util.UnstableApi.class)`"
+        errorLine1="    MediaCodecSelector { mimeType, requiresSecureDecoder, requiresTunnelingDecoder ->"
+        errorLine2="                       ^">
+        <location
+            file="src/main/java/com/meth/music/playback/PlaybackService.kt"
+            line="11483"
+            column="24"/>
+    </issue>
+
+    <issue
+        id="UnsafeOptInUsageError"
+        message="This declaration is opt-in and its usage should be marked with `@androidx.media3.common.util.UnstableApi` or `@OptIn(markerClass = androidx.media3.common.util.UnstableApi.class)`"
+        errorLine1="            selector.getDecoderInfos(mimeType, requiresSecureDecoder, requiresTunnelingDecoder)"
+        errorLine2="                     ~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/java/com/meth/music/playback/PlaybackService.kt"
+            line="11492"
+            column="22"/>
+    </issue>
+
+    <issue
+        id="UnsafeOptInUsageError"
+        message="This declaration is opt-in and its usage should be marked with `@androidx.media3.common.util.UnstableApi` or `@OptIn(markerClass = androidx.media3.common.util.UnstableApi.class)`"
+        errorLine1="private val ffmpegDecodesAlac by lazy { FfmpegLibrary.supportsFormat(MimeTypes.AUDIO_ALAC) }"
+        errorLine2="                                                      ~~~~~~~~~~~~~~">
+        <location
+            file="src/main/java/com/meth/music/playback/PlaybackService.kt"
+            line="11501"
+            column="55"/>
+    </issue>
+
+    <issue
+        id="UnsafeOptInUsageError"
+        message="This declaration is opt-in and its usage should be marked with `@androidx.media3.common.util.UnstableApi` or `@OptIn(markerClass = androidx.media3.common.util.UnstableApi.class)`"
+        errorLine1="private val ffmpegDecodesAc4 by lazy { FfmpegLibrary.supportsFormat(MimeTypes.AUDIO_AC4) }"
+        errorLine2="                                                     ~~~~~~~~~~~~~~">
+        <location
+            file="src/main/java/com/meth/music/playback/PlaybackService.kt"
+            line="11502"
+            column="54"/>
+    </issue>
+
+    <issue
+        id="UnsafeOptInUsageError"
+        message="This declaration is opt-in and its usage should be marked with `@androidx.media3.common.util.UnstableApi` or `@OptIn(markerClass = androidx.media3.common.util.UnstableApi.class)`"
+        errorLine1="        val token = SessionToken(context, ComponentName(context, PlaybackService::class.java))"
+        errorLine2="                                                                 ~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/java/com/meth/music/playback/PlayerConnection.kt"
+            line="112"
+            column="66"/>
+    </issue>
+
+    <issue
+        id="UnsafeOptInUsageError"
+        message="This declaration is opt-in and its usage should be marked with `@androidx.media3.common.util.UnstableApi` or `@OptIn(markerClass = androidx.media3.common.util.UnstableApi.class)`"
+        errorLine1="        cachedOrigin: AudioCache.Origin? = null,"
+        errorLine2="                      ~~~~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/java/com/meth/music/playback/QualityUpgrade.kt"
+            line="532"
+            column="23"/>
+    </issue>
+
+    <issue
+        id="UnsafeOptInUsageError"
+        message="This declaration is opt-in and its usage should be marked with `@androidx.media3.common.util.UnstableApi` or `@OptIn(markerClass = androidx.media3.common.util.UnstableApi.class)`"
+        errorLine1="        return cachedOrigin == AudioCache.Origin.YOUTUBE"
+        errorLine2="                               ~~~~~~~~~~">
+        <location
+            file="src/main/java/com/meth/music/playback/QualityUpgrade.kt"
+            line="536"
+            column="32"/>
+    </issue>
+
+    <issue
+        id="UnsafeOptInUsageError"
+        message="This declaration is opt-in and its usage should be marked with `@androidx.media3.common.util.UnstableApi` or `@OptIn(markerClass = androidx.media3.common.util.UnstableApi.class)`"
+        errorLine1="        return cachedOrigin == AudioCache.Origin.YOUTUBE"
+        errorLine2="                                                 ~~~~~~~">
+        <location
+            file="src/main/java/com/meth/music/playback/QualityUpgrade.kt"
+            line="536"
+            column="50"/>
+    </issue>
+
+    <issue
+        id="UnsafeOptInUsageError"
+        message="This declaration is opt-in and its usage should be marked with `@androidx.media3.common.util.UnstableApi` or `@OptIn(markerClass = androidx.media3.common.util.UnstableApi.class)`"
+        errorLine1="    val cacheChanges by AudioCache.contentsChanged.collectAsStateWithLifecycle()"
+        errorLine2="                        ~~~~~~~~~~">
+        <location
+            file="src/main/java/com/meth/music/ui/screens/SettingsHeroes.kt"
+            line="141"
+            column="25"/>
+    </issue>
+
+    <issue
+        id="UnsafeOptInUsageError"
+        message="This declaration is opt-in and its usage should be marked with `@androidx.media3.common.util.UnstableApi` or `@OptIn(markerClass = androidx.media3.common.util.UnstableApi.class)`"
+        errorLine1="    songs = runCatching { AudioCache.usedBytes() }.getOrDefault(0L),"
+        errorLine2="                          ~~~~~~~~~~">
+        <location
+            file="src/main/java/com/meth/music/ui/screens/SettingsHeroes.kt"
+            line="151"
+            column="27"/>
+    </issue>
+
+    <issue
+        id="UnsafeOptInUsageError"
+        message="This declaration is opt-in and its usage should be marked with `@androidx.media3.common.util.UnstableApi` or `@OptIn(markerClass = androidx.media3.common.util.UnstableApi.class)`"
+        errorLine1="    songs = runCatching { AudioCache.usedBytes() }.getOrDefault(0L),"
+        errorLine2="                                     ~~~~~~~~~">
+        <location
+            file="src/main/java/com/meth/music/ui/screens/SettingsHeroes.kt"
+            line="151"
+            column="38"/>
+    </issue>
+
+    <issue
+        id="UnsafeOptInUsageError"
+        message="This declaration is opt-in and its usage should be marked with `@androidx.media3.common.util.UnstableApi` or `@OptIn(markerClass = androidx.media3.common.util.UnstableApi.class)`"
+        errorLine1="            val cacheChanges by AudioCache.contentsChanged.collectAsStateWithLifecycle()"
+        errorLine2="                                ~~~~~~~~~~">
+        <location
+            file="src/main/java/com/meth/music/ui/screens/SettingsSheet.kt"
+            line="1740"
+            column="33"/>
+    </issue>
+
+    <issue
+        id="UnsafeOptInUsageError"
+        message="This declaration is opt-in and its usage should be marked with `@androidx.media3.common.util.UnstableApi` or `@OptIn(markerClass = androidx.media3.common.util.UnstableApi.class)`"
+        errorLine1="                    songCacheBytes = AudioCache.usedBytes()"
+        errorLine2="                    ~~~~~~~~~~~~~~">
+        <location
+            file="src/main/java/com/meth/music/ui/screens/SettingsSheet.kt"
+            line="1746"
+            column="21"/>
+    </issue>
+
+    <issue
+        id="UnsafeOptInUsageError"
+        message="This declaration is opt-in and its usage should be marked with `@androidx.media3.common.util.UnstableApi` or `@OptIn(markerClass = androidx.media3.common.util.UnstableApi.class)`"
+        errorLine1="                    songCacheBytes = AudioCache.usedBytes()"
+        errorLine2="                                     ~~~~~~~~~~">
+        <location
+            file="src/main/java/com/meth/music/ui/screens/SettingsSheet.kt"
+            line="1746"
+            column="38"/>
+    </issue>
+
+    <issue
+        id="UnsafeOptInUsageError"
+        message="This declaration is opt-in and its usage should be marked with `@androidx.media3.common.util.UnstableApi` or `@OptIn(markerClass = androidx.media3.common.util.UnstableApi.class)`"
+        errorLine1="                    songCacheBytes = AudioCache.usedBytes()"
+        errorLine2="                                                ~~~~~~~~~">
+        <location
+            file="src/main/java/com/meth/music/ui/screens/SettingsSheet.kt"
+            line="1746"
+            column="49"/>
+    </issue>
+
+    <issue
+        id="UnsafeOptInUsageError"
+        message="This declaration is opt-in and its usage should be marked with `@androidx.media3.common.util.UnstableApi` or `@OptIn(markerClass = androidx.media3.common.util.UnstableApi.class)`"
+        errorLine1="                    AudioCache.clear {"
+        errorLine2="                    ~~~~~~~~~~">
+        <location
+            file="src/main/java/com/meth/music/ui/screens/SettingsSheet.kt"
+            line="2336"
+            column="21"/>
+    </issue>
+
+    <issue
+        id="UnsafeOptInUsageError"
+        message="This declaration is opt-in and its usage should be marked with `@androidx.media3.common.util.UnstableApi` or `@OptIn(markerClass = androidx.media3.common.util.UnstableApi.class)`"
+        errorLine1="                    AudioCache.clear {"
+        errorLine2="                               ~~~~~">
+        <location
+            file="src/main/java/com/meth/music/ui/screens/SettingsSheet.kt"
+            line="2336"
+            column="32"/>
+    </issue>
+
+    <issue
+        id="UnsafeOptInUsageError"
+        message="This declaration is opt-in and its usage should be marked with `@androidx.media3.common.util.UnstableApi` or `@OptIn(markerClass = androidx.media3.common.util.UnstableApi.class)`"
+        errorLine1="class SmbDataSource : BaseDataSource(/* isNetwork = */ true) {"
+        errorLine2="                      ~~~~~~~~~~~~~~">
+        <location
+            file="src/main/java/com/meth/music/playback/SmbDataSource.kt"
+            line="25"
+            column="23"/>
+    </issue>
+
+    <issue
+        id="UnsafeOptInUsageError"
+        message="This declaration is opt-in and its usage should be marked with `@androidx.media3.common.util.UnstableApi` or `@OptIn(markerClass = androidx.media3.common.util.UnstableApi.class)`"
+        errorLine1="class SmbDataSource : BaseDataSource(/* isNetwork = */ true) {"
+        errorLine2="                      ~~~~~~~~~~~~~~">
+        <location
+            file="src/main/java/com/meth/music/playback/SmbDataSource.kt"
+            line="25"
+            column="23"/>
+    </issue>
+
+    <issue
+        id="UnsafeOptInUsageError"
+        message="This declaration is opt-in and its usage should be marked with `@androidx.media3.common.util.UnstableApi` or `@OptIn(markerClass = androidx.media3.common.util.UnstableApi.class)`"
+        errorLine1="    override fun open(dataSpec: DataSpec): Long {"
+        errorLine2="                 ~~~~">
+        <location
+            file="src/main/java/com/meth/music/playback/SmbDataSource.kt"
+            line="32"
+            column="18"/>
+    </issue>
+
+    <issue
+        id="UnsafeOptInUsageError"
+        message="This declaration is opt-in and its usage should be marked with `@androidx.media3.common.util.UnstableApi` or `@OptIn(markerClass = androidx.media3.common.util.UnstableApi.class)`"
+        errorLine1="    override fun open(dataSpec: DataSpec): Long {"
+        errorLine2="                                ~~~~~~~~">
+        <location
+            file="src/main/java/com/meth/music/playback/SmbDataSource.kt"
+            line="32"
+            column="33"/>
+    </issue>
+
+    <issue
+        id="UnsafeOptInUsageError"
+        message="This declaration is opt-in and its usage should be marked with `@androidx.media3.common.util.UnstableApi` or `@OptIn(markerClass = androidx.media3.common.util.UnstableApi.class)`"
+        errorLine1="        val uri = dataSpec.uri"
+        errorLine2="                           ~~~">
+        <location
+            file="src/main/java/com/meth/music/playback/SmbDataSource.kt"
+            line="33"
+            column="28"/>
+    </issue>
+
+    <issue
+        id="UnsafeOptInUsageError"
+        message="This declaration is opt-in and its usage should be marked with `@androidx.media3.common.util.UnstableApi` or `@OptIn(markerClass = androidx.media3.common.util.UnstableApi.class)`"
+        errorLine1="            position = dataSpec.position.coerceAtLeast(0)"
+        errorLine2="                                ~~~~~~~~">
+        <location
+            file="src/main/java/com/meth/music/playback/SmbDataSource.kt"
+            line="39"
+            column="33"/>
+    </issue>
+
+    <issue
+        id="UnsafeOptInUsageError"
+        message="This declaration is opt-in and its usage should be marked with `@androidx.media3.common.util.UnstableApi` or `@OptIn(markerClass = androidx.media3.common.util.UnstableApi.class)`"
+        errorLine1="            endPosition = if (dataSpec.length != -1L) {"
+        errorLine2="                                       ~~~~~~">
+        <location
+            file="src/main/java/com/meth/music/playback/SmbDataSource.kt"
+            line="40"
+            column="40"/>
+    </issue>
+
+    <issue
+        id="UnsafeOptInUsageError"
+        message="This declaration is opt-in and its usage should be marked with `@androidx.media3.common.util.UnstableApi` or `@OptIn(markerClass = androidx.media3.common.util.UnstableApi.class)`"
+        errorLine1="                (position + dataSpec.length).coerceAtMost(length)"
+        errorLine2="                                     ~~~~~~">
+        <location
+            file="src/main/java/com/meth/music/playback/SmbDataSource.kt"
+            line="41"
+            column="38"/>
+    </issue>
+
+    <issue
+        id="UnsafeOptInUsageError"
+        message="This declaration is opt-in and its usage should be marked with `@androidx.media3.common.util.UnstableApi` or `@OptIn(markerClass = androidx.media3.common.util.UnstableApi.class)`"
+        errorLine1="        transferStarted(dataSpec)"
+        errorLine2="        ~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/java/com/meth/music/playback/SmbDataSource.kt"
+            line="52"
+            column="9"/>
+    </issue>
+
+    <issue
+        id="UnsafeOptInUsageError"
+        message="This declaration is opt-in and its usage should be marked with `@androidx.media3.common.util.UnstableApi` or `@OptIn(markerClass = androidx.media3.common.util.UnstableApi.class)`"
+        errorLine1="        NerdStats.recordSource(dataSpec.key, &quot;SMB&quot;)"
+        errorLine2="                                        ~~~">
+        <location
+            file="src/main/java/com/meth/music/playback/SmbDataSource.kt"
+            line="53"
+            column="41"/>
+    </issue>
+
+    <issue
+        id="UnsafeOptInUsageError"
+        message="This declaration is opt-in and its usage should be marked with `@androidx.media3.common.util.UnstableApi` or `@OptIn(markerClass = androidx.media3.common.util.UnstableApi.class)`"
+        errorLine1="    override fun read(buffer: ByteArray, offset: Int, readLength: Int): Int {"
+        errorLine2="                 ~~~~">
+        <location
+            file="src/main/java/com/meth/music/playback/SmbDataSource.kt"
+            line="57"
+            column="18"/>
+    </issue>
+
+    <issue
+        id="UnsafeOptInUsageError"
+        message="This declaration is opt-in and its usage should be marked with `@androidx.media3.common.util.UnstableApi` or `@OptIn(markerClass = androidx.media3.common.util.UnstableApi.class)`"
+        errorLine1="        bytesTransferred(read)"
+        errorLine2="        ~~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/java/com/meth/music/playback/SmbDataSource.kt"
+            line="72"
+            column="9"/>
+    </issue>
+
+    <issue
+        id="UnsafeOptInUsageError"
+        message="This declaration is opt-in and its usage should be marked with `@androidx.media3.common.util.UnstableApi` or `@OptIn(markerClass = androidx.media3.common.util.UnstableApi.class)`"
+        errorLine1="    override fun getUri(): Uri? = openedUri"
+        errorLine2="                 ~~~~~~">
+        <location
+            file="src/main/java/com/meth/music/playback/SmbDataSource.kt"
+            line="76"
+            column="18"/>
+    </issue>
+
+    <issue
+        id="UnsafeOptInUsageError"
+        message="This declaration is opt-in and its usage should be marked with `@androidx.media3.common.util.UnstableApi` or `@OptIn(markerClass = androidx.media3.common.util.UnstableApi.class)`"
+        errorLine1="    override fun close() {"
+        errorLine2="                 ~~~~~">
+        <location
+            file="src/main/java/com/meth/music/playback/SmbDataSource.kt"
+            line="78"
+            column="18"/>
+    </issue>
+
+    <issue
+        id="UnsafeOptInUsageError"
+        message="This declaration is opt-in and its usage should be marked with `@androidx.media3.common.util.UnstableApi` or `@OptIn(markerClass = androidx.media3.common.util.UnstableApi.class)`"
+        errorLine1="        transferEnded()"
+        errorLine2="        ~~~~~~~~~~~~~">
+        <location
+            file="src/main/java/com/meth/music/playback/SmbDataSource.kt"
+            line="82"
+            column="9"/>
+    </issue>
+
+    <issue
+        id="UnsafeOptInUsageError"
+        message="This declaration is opt-in and its usage should be marked with `@androidx.media3.common.util.UnstableApi` or `@OptIn(markerClass = androidx.media3.common.util.UnstableApi.class)`"
+        errorLine1="        override fun createDataSource(): DataSource = RoutingDataSource(downstream.createDataSource())"
+        errorLine2="                     ~~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/java/com/meth/music/playback/SmbDataSource.kt"
+            line="90"
+            column="22"/>
+    </issue>
+
+    <issue
+        id="UnsafeOptInUsageError"
+        message="This declaration is opt-in and its usage should be marked with `@androidx.media3.common.util.UnstableApi` or `@OptIn(markerClass = androidx.media3.common.util.UnstableApi.class)`"
+        errorLine1="        override fun createDataSource(): DataSource = RoutingDataSource(downstream.createDataSource())"
+        errorLine2="                                                                                   ~~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/java/com/meth/music/playback/SmbDataSource.kt"
+            line="90"
+            column="84"/>
+    </issue>
+
+    <issue
+        id="UnsafeOptInUsageError"
+        message="This declaration is opt-in and its usage should be marked with `@androidx.media3.common.util.UnstableApi` or `@OptIn(markerClass = androidx.media3.common.util.UnstableApi.class)`"
+        errorLine1="            override fun addTransferListener(transferListener: androidx.media3.datasource.TransferListener) {"
+        errorLine2="                         ~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/java/com/meth/music/playback/SmbDataSource.kt"
+            line="96"
+            column="26"/>
+    </issue>
+
+    <issue
+        id="UnsafeOptInUsageError"
+        message="This declaration is opt-in and its usage should be marked with `@androidx.media3.common.util.UnstableApi` or `@OptIn(markerClass = androidx.media3.common.util.UnstableApi.class)`"
+        errorLine1="            override fun addTransferListener(transferListener: androidx.media3.datasource.TransferListener) {"
+        errorLine2="                                                               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/java/com/meth/music/playback/SmbDataSource.kt"
+            line="96"
+            column="64"/>
+    </issue>
+
+    <issue
+        id="UnsafeOptInUsageError"
+        message="This declaration is opt-in and its usage should be marked with `@androidx.media3.common.util.UnstableApi` or `@OptIn(markerClass = androidx.media3.common.util.UnstableApi.class)`"
+        errorLine1="                inner.addTransferListener(transferListener)"
+        errorLine2="                      ~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/java/com/meth/music/playback/SmbDataSource.kt"
+            line="97"
+            column="23"/>
+    </issue>
+
+    <issue
+        id="UnsafeOptInUsageError"
+        message="This declaration is opt-in and its usage should be marked with `@androidx.media3.common.util.UnstableApi` or `@OptIn(markerClass = androidx.media3.common.util.UnstableApi.class)`"
+        errorLine1="                smb.addTransferListener(transferListener)"
+        errorLine2="                    ~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/java/com/meth/music/playback/SmbDataSource.kt"
+            line="98"
+            column="21"/>
+    </issue>
+
+    <issue
+        id="UnsafeOptInUsageError"
+        message="This declaration is opt-in and its usage should be marked with `@androidx.media3.common.util.UnstableApi` or `@OptIn(markerClass = androidx.media3.common.util.UnstableApi.class)`"
+        errorLine1="            override fun open(dataSpec: DataSpec): Long {"
+        errorLine2="                         ~~~~">
+        <location
+            file="src/main/java/com/meth/music/playback/SmbDataSource.kt"
+            line="101"
+            column="26"/>
+    </issue>
+
+    <issue
+        id="UnsafeOptInUsageError"
+        message="This declaration is opt-in and its usage should be marked with `@androidx.media3.common.util.UnstableApi` or `@OptIn(markerClass = androidx.media3.common.util.UnstableApi.class)`"
+        errorLine1="            override fun open(dataSpec: DataSpec): Long {"
+        errorLine2="                                        ~~~~~~~~">
+        <location
+            file="src/main/java/com/meth/music/playback/SmbDataSource.kt"
+            line="101"
+            column="41"/>
+    </issue>
+
+    <issue
+        id="UnsafeOptInUsageError"
+        message="This declaration is opt-in and its usage should be marked with `@androidx.media3.common.util.UnstableApi` or `@OptIn(markerClass = androidx.media3.common.util.UnstableApi.class)`"
+        errorLine1="                active = if (dataSpec.uri.scheme == SmbConfig.SCHEME) smb else inner"
+        errorLine2="                                      ~~~">
+        <location
+            file="src/main/java/com/meth/music/playback/SmbDataSource.kt"
+            line="102"
+            column="39"/>
+    </issue>
+
+    <issue
+        id="UnsafeOptInUsageError"
+        message="This declaration is opt-in and its usage should be marked with `@androidx.media3.common.util.UnstableApi` or `@OptIn(markerClass = androidx.media3.common.util.UnstableApi.class)`"
+        errorLine1="                return active.open(dataSpec)"
+        errorLine2="                              ~~~~">
+        <location
+            file="src/main/java/com/meth/music/playback/SmbDataSource.kt"
+            line="103"
+            column="31"/>
+    </issue>
+
+    <issue
+        id="UnsafeOptInUsageError"
+        message="This declaration is opt-in and its usage should be marked with `@androidx.media3.common.util.UnstableApi` or `@OptIn(markerClass = androidx.media3.common.util.UnstableApi.class)`"
+        errorLine1="            override fun read(buffer: ByteArray, offset: Int, length: Int): Int ="
+        errorLine2="                         ~~~~">
+        <location
+            file="src/main/java/com/meth/music/playback/SmbDataSource.kt"
+            line="106"
+            column="26"/>
+    </issue>
+
+    <issue
+        id="UnsafeOptInUsageError"
+        message="This declaration is opt-in and its usage should be marked with `@androidx.media3.common.util.UnstableApi` or `@OptIn(markerClass = androidx.media3.common.util.UnstableApi.class)`"
+        errorLine1="                active.read(buffer, offset, length)"
+        errorLine2="                       ~~~~">
+        <location
+            file="src/main/java/com/meth/music/playback/SmbDataSource.kt"
+            line="107"
+            column="24"/>
+    </issue>
+
+    <issue
+        id="UnsafeOptInUsageError"
+        message="This declaration is opt-in and its usage should be marked with `@androidx.media3.common.util.UnstableApi` or `@OptIn(markerClass = androidx.media3.common.util.UnstableApi.class)`"
+        errorLine1="            override fun getUri(): Uri? = active.uri"
+        errorLine2="                         ~~~~~~">
+        <location
+            file="src/main/java/com/meth/music/playback/SmbDataSource.kt"
+            line="109"
+            column="26"/>
+    </issue>
+
+    <issue
+        id="UnsafeOptInUsageError"
+        message="This declaration is opt-in and its usage should be marked with `@androidx.media3.common.util.UnstableApi` or `@OptIn(markerClass = androidx.media3.common.util.UnstableApi.class)`"
+        errorLine1="            override fun getUri(): Uri? = active.uri"
+        errorLine2="                                                 ~~~">
+        <location
+            file="src/main/java/com/meth/music/playback/SmbDataSource.kt"
+            line="109"
+            column="50"/>
+    </issue>
+
+    <issue
+        id="UnsafeOptInUsageError"
+        message="This declaration is opt-in and its usage should be marked with `@androidx.media3.common.util.UnstableApi` or `@OptIn(markerClass = androidx.media3.common.util.UnstableApi.class)`"
+        errorLine1="            override fun close() = active.close()"
+        errorLine2="                         ~~~~~">
+        <location
+            file="src/main/java/com/meth/music/playback/SmbDataSource.kt"
+            line="111"
+            column="26"/>
+    </issue>
+
+    <issue
+        id="UnsafeOptInUsageError"
+        message="This declaration is opt-in and its usage should be marked with `@androidx.media3.common.util.UnstableApi` or `@OptIn(markerClass = androidx.media3.common.util.UnstableApi.class)`"
+        errorLine1="            override fun close() = active.close()"
+        errorLine2="                                          ~~~~~">
+        <location
+            file="src/main/java/com/meth/music/playback/SmbDataSource.kt"
+            line="111"
+            column="43"/>
+    </issue>
+
+    <issue
+        id="UnsafeOptInUsageError"
+        message="This declaration is opt-in and its usage should be marked with `@androidx.media3.common.util.UnstableApi` or `@OptIn(markerClass = androidx.media3.common.util.UnstableApi.class)`"
+        errorLine1="        incoming(TransitionFilterProcessor.OPEN_HZ, TransitionFilterProcessor.OFF_HZ)"
+        errorLine2="                 ~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/java/com/meth/music/playback/TransitionFilterProcessor.kt"
+            line="588"
+            column="18"/>
+    </issue>
+
+    <issue
+        id="UnsafeOptInUsageError"
+        message="This declaration is opt-in and its usage should be marked with `@androidx.media3.common.util.UnstableApi` or `@OptIn(markerClass = androidx.media3.common.util.UnstableApi.class)`"
+        errorLine1="        incoming(TransitionFilterProcessor.OPEN_HZ, TransitionFilterProcessor.OFF_HZ)"
+        errorLine2="                                           ~~~~~~~">
+        <location
+            file="src/main/java/com/meth/music/playback/TransitionFilterProcessor.kt"
+            line="588"
+            column="44"/>
+    </issue>
+
+    <issue
+        id="UnsafeOptInUsageError"
+        message="This declaration is opt-in and its usage should be marked with `@androidx.media3.common.util.UnstableApi` or `@OptIn(markerClass = androidx.media3.common.util.UnstableApi.class)`"
+        errorLine1="        incoming(TransitionFilterProcessor.OPEN_HZ, TransitionFilterProcessor.OFF_HZ)"
+        errorLine2="                                                    ~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/java/com/meth/music/playback/TransitionFilterProcessor.kt"
+            line="588"
+            column="53"/>
+    </issue>
+
+    <issue
+        id="UnsafeOptInUsageError"
+        message="This declaration is opt-in and its usage should be marked with `@androidx.media3.common.util.UnstableApi` or `@OptIn(markerClass = androidx.media3.common.util.UnstableApi.class)`"
+        errorLine1="        incoming(TransitionFilterProcessor.OPEN_HZ, TransitionFilterProcessor.OFF_HZ)"
+        errorLine2="                                                                              ~~~~~~">
+        <location
+            file="src/main/java/com/meth/music/playback/TransitionFilterProcessor.kt"
+            line="588"
+            column="79"/>
+    </issue>
+
+    <issue
+        id="UnsafeOptInUsageError"
+        message="This declaration is opt-in and its usage should be marked with `@androidx.media3.common.util.UnstableApi` or `@OptIn(markerClass = androidx.media3.common.util.UnstableApi.class)`"
+        errorLine1="        outgoing(TransitionFilterProcessor.OPEN_HZ, TransitionFilterProcessor.OFF_HZ)"
+        errorLine2="                 ~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/java/com/meth/music/playback/TransitionFilterProcessor.kt"
+            line="589"
+            column="18"/>
+    </issue>
+
+    <issue
+        id="UnsafeOptInUsageError"
+        message="This declaration is opt-in and its usage should be marked with `@androidx.media3.common.util.UnstableApi` or `@OptIn(markerClass = androidx.media3.common.util.UnstableApi.class)`"
+        errorLine1="        outgoing(TransitionFilterProcessor.OPEN_HZ, TransitionFilterProcessor.OFF_HZ)"
+        errorLine2="                                           ~~~~~~~">
+        <location
+            file="src/main/java/com/meth/music/playback/TransitionFilterProcessor.kt"
+            line="589"
+            column="44"/>
+    </issue>
+
+    <issue
+        id="UnsafeOptInUsageError"
+        message="This declaration is opt-in and its usage should be marked with `@androidx.media3.common.util.UnstableApi` or `@OptIn(markerClass = androidx.media3.common.util.UnstableApi.class)`"
+        errorLine1="        outgoing(TransitionFilterProcessor.OPEN_HZ, TransitionFilterProcessor.OFF_HZ)"
+        errorLine2="                                                    ~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/java/com/meth/music/playback/TransitionFilterProcessor.kt"
+            line="589"
+            column="53"/>
+    </issue>
+
+    <issue
+        id="UnsafeOptInUsageError"
+        message="This declaration is opt-in and its usage should be marked with `@androidx.media3.common.util.UnstableApi` or `@OptIn(markerClass = androidx.media3.common.util.UnstableApi.class)`"
+        errorLine1="        outgoing(TransitionFilterProcessor.OPEN_HZ, TransitionFilterProcessor.OFF_HZ)"
+        errorLine2="                                                                              ~~~~~~">
+        <location
+            file="src/main/java/com/meth/music/playback/TransitionFilterProcessor.kt"
+            line="589"
+            column="79"/>
+    </issue>
+
+    <issue
+        id="ExportedService"
+        message="Exported service does not require permission"
+        errorLine1="        &lt;service"
+        errorLine2="         ~~~~~~~">
+        <location
+            file="src/main/AndroidManifest.xml"
+            line="697"
+            column="10"/>
+    </issue>
+
+    <issue
+        id="Recycle"
+        message="This `InputStream` should be freed up after use with `#close()`"
+        errorLine1="            val input = context.contentResolver.openInputStream(old) ?: error(&quot;can&apos;t read $name&quot;)"
+        errorLine2="                                                ~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/java/com/meth/music/download/DownloadMover.kt"
+            line="100"
+            column="49"/>
+    </issue>
+
+    <issue
+        id="Recycle"
+        message="This `Cursor` should be freed up after use with `#close()`"
+        errorLine1="                context.contentResolver.query(uri, arrayOf(MediaStore.MediaColumns.DISPLAY_NAME), null, null, null)?.use { c ->"
+        errorLine2="                                        ~~~~~">
+        <location
+            file="src/main/java/com/meth/music/download/DownloadMover.kt"
+            line="117"
+            column="41"/>
+    </issue>
+
+    <issue
+        id="Recycle"
+        message="This `Cursor` should be freed up after use with `#close()`"
+        errorLine1="        context.contentResolver.query("
+        errorLine2="                                ~~~~~">
+        <location
+            file="src/main/java/com/meth/music/download/DownloadStore.kt"
+            line="251"
+            column="33"/>
+    </issue>
+
+    <issue
+        id="Recycle"
+        message="This `Cursor` should be freed up after use with `#close()`"
+        errorLine1="        context.contentResolver.query("
+        errorLine2="                                ~~~~~">
+        <location
+            file="src/debug/java/com/meth/music/download/DownloadTestReceiver.kt"
+            line="229"
+            column="33"/>
+    </issue>
+
+    <issue
+        id="Recycle"
+        message="This `Cursor` should be freed up after use with `#close()`"
+        errorLine1="                context.contentResolver.query("
+        errorLine2="                                        ~~~~~">
+        <location
+            file="src/main/java/com/meth/music/data/LocalMediaRepository.kt"
+            line="99"
+            column="41"/>
+    </issue>
+
+    <issue
+        id="Recycle"
+        message="This `Cursor` should be freed up after use with `#close()`"
+        errorLine1="            context.contentResolver.query("
+        errorLine2="                                    ~~~~~">
+        <location
+            file="src/main/java/com/meth/music/data/LocalMediaRepository.kt"
+            line="245"
+            column="37"/>
+    </issue>
+
+    <issue
+        id="Recycle"
+        message="This `Cursor` should be freed up after use with `#close()`"
+        errorLine1="        resolver.query(target, AUDIO_PROJECTION, selection, args, null)?.use { cursor ->"
+        errorLine2="                 ~~~~~">
+        <location
+            file="src/main/java/com/meth/music/data/LocalMediaRepository.kt"
+            line="427"
+            column="18"/>
+    </issue>
+
+    <issue
+        id="Recycle"
+        message="This `OutputStream` should be freed up after use with `#close()`"
+        errorLine1="                context.contentResolver.openOutputStream(uri, &quot;wt&quot;)"
+        errorLine2="                                        ~~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/java/com/meth/music/download/MediaTagger.kt"
+            line="374"
+            column="41"/>
+    </issue>
+
+    <issue
+        id="Recycle"
+        message="This `InputStream` should be freed up after use with `#close()`"
+        errorLine1="            context.contentResolver.openInputStream(uri)?.use { it.readBytes() }"
+        errorLine2="                                    ~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/java/com/meth/music/download/MediaTagger.kt"
+            line="460"
+            column="37"/>
+    </issue>
+
+    <issue
+        id="Recycle"
+        message="This `OutputStream` should be freed up after use with `#close()`"
+        errorLine1="                context.contentResolver.openOutputStream(uri, &quot;wt&quot;)?.use { it.write(bytes) }"
+        errorLine2="                                        ~~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/java/com/meth/music/download/MediaTagger.kt"
+            line="469"
+            column="41"/>
+    </issue>
+
+    <issue
+        id="Recycle"
+        message="This `Cursor` should be freed up after use with `#close()`"
+        errorLine1="        resolver.query(uri, arrayOf(OpenableColumns.SIZE), null, null, null)?.use { cursor ->"
+        errorLine2="                 ~~~~~">
+        <location
+            file="src/main/java/com/meth/music/data/webdav/WebDavUploads.kt"
+            line="325"
+            column="18"/>
+    </issue>
+
+    <issue
+        id="ObsoleteSdkInt"
+        message="Unnecessary; `SDK_INT` is always >= 26"
+        errorLine1="        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O &amp;&amp;"
+        errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/java/com/meth/music/data/AppUpdateChecker.kt"
+            line="243"
+            column="13"/>
+    </issue>
+
+    <issue
+        id="ObsoleteSdkInt"
+        message="Unnecessary; `SDK_INT` is always >= 26"
+        errorLine1="            @androidx.annotation.RequiresApi(android.os.Build.VERSION_CODES.O)"
+        errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/java/com/meth/music/data/innertube/potoken/PoTokenWebView.kt"
+            line="124"
+            column="13"/>
+    </issue>
+
+    <issue
+        id="ObsoleteSdkInt"
+        message="Unnecessary; `SDK_INT` is always >= 26"
+        errorLine1="            @androidx.annotation.RequiresApi(android.os.Build.VERSION_CODES.O)"
+        errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/java/com/meth/music/data/innertube/potoken/PoTokenWebView.kt"
+            line="124"
+            column="13"/>
+    </issue>
+
+    <issue
+        id="ObsoleteSdkInt"
+        message="This folder configuration (`v4`) is unnecessary; `minSdkVersion` is 26. Merge all the resources in this folder into `drawable-anydpi`.">
+        <location
+            file="src/main/res/drawable-anydpi-v4"/>
+    </issue>
+
+    <issue
+        id="StaticFieldLeak"
+        message="Do not place Android context classes in static fields (static reference to `AndroidAppUiHost` which has field `context` pointing to `Context`); this is a memory leak"
+        errorLine1="/** The shared pages&apos; settings and downloads, answered from the phone&apos;s own stores. */"
+        errorLine2="^">
+        <location
+            file="src/main/java/com/meth/music/ui/AndroidAppUiHost.kt"
+            line="17"
+            column="1"/>
+    </issue>
+
+    <issue
+        id="StaticFieldLeak"
+        message="Do not place Android context classes in static fields; this is a memory leak"
+        errorLine1="    /** Set by the application before [AppUi.install]. */"
+        errorLine2="    ^">
+        <location
+            file="src/main/java/com/meth/music/ui/AndroidAppUiHost.kt"
+            line="56"
+            column="5"/>
+    </issue>
+
+    <issue
+        id="StaticFieldLeak"
+        message="Do not place Android context classes in static fields (static reference to `CastContext` which has field `zze` pointing to `Context`); this is a memory leak"
+        errorLine1="    private var castContext: CastContext? = null"
+        errorLine2="    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/java/com/meth/music/playback/cast/CastController.kt"
+            line="56"
+            column="5"/>
+    </issue>
+
+    <issue
+        id="StaticFieldLeak"
+        message="Do not place Android context classes in static fields (static reference to `MediaRouter` which has field `mContext` pointing to `Context`); this is a memory leak"
+        errorLine1="    private var router: MediaRouter? = null"
+        errorLine2="    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/java/com/meth/music/playback/cast/CastController.kt"
+            line="57"
+            column="5"/>
+    </issue>
+
+    <issue
+        id="StaticFieldLeak"
+        message="Do not place Android context classes in static fields (static reference to `CastSession` which has field `zzc` pointing to `Context`); this is a memory leak"
+        errorLine1="    /** The session whose volume is being followed, so it can be let go of. */"
+        errorLine2="    ^">
+        <location
+            file="src/main/java/com/meth/music/playback/cast/CastController.kt"
+            line="62"
+            column="5"/>
+    </issue>
+
+    <issue
+        id="StaticFieldLeak"
+        message="Do not place Android context classes in static fields (static reference to `DjMemory` which has field `app` pointing to `Context`); this is a memory leak"
+        errorLine1="/**"
+        errorLine2="^">
+        <location
+            file="src/main/java/com/meth/music/dj/DjMemory.kt"
+            line="12"
+            column="1"/>
+    </issue>
+
+    <issue
+        id="StaticFieldLeak"
+        message="Do not place Android context classes in static fields; this is a memory leak"
+        errorLine1="    private lateinit var app: Context"
+        errorLine2="    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/java/com/meth/music/dj/DjMemory.kt"
+            line="64"
+            column="5"/>
+    </issue>
+
+    <issue
+        id="StaticFieldLeak"
+        message="Do not place Android context classes in static fields (static reference to `ExtensionHost` which has field `app` pointing to `Context`); this is a memory leak"
+        errorLine1="/**"
+        errorLine2="^">
+        <location
+            file="src/main/java/com/meth/music/extension/ExtensionHost.kt"
+            line="37"
+            column="1"/>
+    </issue>
+
+    <issue
+        id="StaticFieldLeak"
+        message="Do not place Android context classes in static fields; this is a memory leak"
+        errorLine1="    private lateinit var app: Context"
+        errorLine2="    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/java/com/meth/music/extension/ExtensionHost.kt"
+            line="62"
+            column="5"/>
+    </issue>
+
+    <issue
+        id="StaticFieldLeak"
+        message="Do not place Android context classes in static fields (static reference to `ExtensionLikes` which has field `app` pointing to `Context`); this is a memory leak"
+        errorLine1="/**"
+        errorLine2="^">
+        <location
+            file="src/main/java/com/meth/music/extension/ExtensionLikes.kt"
+            line="21"
+            column="1"/>
+    </issue>
+
+    <issue
+        id="StaticFieldLeak"
+        message="Do not place Android context classes in static fields; this is a memory leak"
+        errorLine1="    private lateinit var app: Context"
+        errorLine2="    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/java/com/meth/music/extension/ExtensionLikes.kt"
+            line="40"
+            column="5"/>
+    </issue>
+
+    <issue
+        id="StaticFieldLeak"
+        message="Do not place Android context classes in static fields (static reference to `ListenMirror` which has field `context` pointing to `Context`); this is a memory leak"
+        errorLine1="/**"
+        errorLine2="^">
+        <location
+            file="src/main/java/com/meth/music/extension/ListenMirror.kt"
+            line="18"
+            column="1"/>
+    </issue>
+
+    <issue
+        id="StaticFieldLeak"
+        message="Do not place Android context classes in static fields; this is a memory leak"
+        errorLine1="    @Volatile private var context: Context? = null"
+        errorLine2="    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/java/com/meth/music/extension/ListenMirror.kt"
+            line="32"
+            column="5"/>
+    </issue>
+
+    <issue
+        id="StaticFieldLeak"
+        message="Do not place Android context classes in static fields (static reference to `LocalSpotifyMatch` which has field `context` pointing to `Context`); this is a memory leak"
+        errorLine1="/**"
+        errorLine2="^">
+        <location
+            file="src/main/java/com/meth/music/extension/LocalSpotifyMatch.kt"
+            line="12"
+            column="1"/>
+    </issue>
+
+    <issue
+        id="StaticFieldLeak"
+        message="Do not place Android context classes in static fields; this is a memory leak"
+        errorLine1="    private var context: Context? = null"
+        errorLine2="    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/java/com/meth/music/extension/LocalSpotifyMatch.kt"
+            line="29"
+            column="5"/>
+    </issue>
+
+    <issue
+        id="StaticFieldLeak"
+        message="Do not place Android context classes in static fields (static reference to `BluetoothAudioTracker` which has field `context` pointing to `Context`); this is a memory leak"
+        errorLine1="    private var tracker: BluetoothAudioTracker? = null"
+        errorLine2="    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/java/com/meth/music/playback/audio/LosslessOutput.kt"
+            line="53"
+            column="5"/>
+    </issue>
+
+    <issue
+        id="StaticFieldLeak"
+        message="Do not place Android context classes in static fields (static reference to `PresencePictures` which has field `app` pointing to `Context`); this is a memory leak"
+        errorLine1="/**"
+        errorLine2="^">
+        <location
+            file="src/main/java/com/meth/music/data/discord/PresencePictures.kt"
+            line="40"
+            column="1"/>
+    </issue>
+
+    <issue
+        id="StaticFieldLeak"
+        message="Do not place Android context classes in static fields; this is a memory leak"
+        errorLine1="    private lateinit var app: Context"
+        errorLine2="    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/java/com/meth/music/data/discord/PresencePictures.kt"
+            line="70"
+            column="5"/>
+    </issue>
+
+    <issue
+        id="StaticFieldLeak"
+        message="Do not place Android context classes in static fields (static reference to `UserTransitions` which has field `context` pointing to `Context`); this is a memory leak"
+        errorLine1="/**"
+        errorLine2="^">
+        <location
+            file="src/main/java/com/meth/music/playback/UserTransitions.kt"
+            line="14"
+            column="1"/>
+    </issue>
+
+    <issue
+        id="StaticFieldLeak"
+        message="Do not place Android context classes in static fields; this is a memory leak"
+        errorLine1="    private var context: Context? = null"
+        errorLine2="    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/java/com/meth/music/playback/UserTransitions.kt"
+            line="140"
+            column="5"/>
+    </issue>
+
+</issues>
