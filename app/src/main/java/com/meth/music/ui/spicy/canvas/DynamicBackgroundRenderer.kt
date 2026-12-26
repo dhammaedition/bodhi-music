@@ -93,11 +93,12 @@ class DynamicBackgroundRenderer {
      * This is an expensive operation and should be called off the main thread.
      *
      * @param source The album cover art bitmap.
-     * @param sourceId A unique identifier for deduplication (e.g. file path + blur level).
+     * @param sourceId A unique identifier for deduplication (e.g. URL + blur level).
      * @param blurIntensity Blur intensity 0–100 (default 60).
+     * @return true when a new texture was prepared, false when [sourceId] was already current.
      */
-    fun setImage(source: Bitmap, sourceId: String, blurIntensity: Int = 60) {
-        if (sourceId == currentSourceId) return
+    fun setImage(source: Bitmap, sourceId: String, blurIntensity: Int = 60): Boolean {
+        if (sourceId == currentSourceId) return false
         
         // Move current to previous for cross-fade
         previousTexture = blurredTexture
@@ -130,6 +131,7 @@ class DynamicBackgroundRenderer {
 
         // 5. Apply blur
         val blurred = StackBlur.blur(expanded, blurRadius)
+        expanded.recycle()
 
         // Recycle intermediates
         if (scaled !== source) scaled.recycle()
@@ -137,6 +139,7 @@ class DynamicBackgroundRenderer {
         // expanded is consumed by blur which returns a copy
 
         blurredTexture = blurred
+        return true
     }
 
     /**
@@ -159,6 +162,7 @@ class DynamicBackgroundRenderer {
         val isXLarger = width > height
         val centerX = width / 2f
         val centerY = height / 2f
+        val angleDegrees = Math.toDegrees(rotationAngle.toDouble()).toFloat()
 
         // If transitioning, draw previous background first then current with globalAlpha overlay
         // Or better: draw both with their respective alphas.
@@ -169,7 +173,7 @@ class DynamicBackgroundRenderer {
                 nativeCanvas, texture,
                 cx = centerX, cy = centerY,
                 radius = largestAxis * 1.5f,
-                rotationDegrees = Math.toDegrees((-0.25f * rotationAngle).toDouble()).toFloat(),
+                rotationDegrees = -0.25f * angleDegrees,
                 alpha = 1.0f * globalAlpha
             )
 
@@ -178,7 +182,7 @@ class DynamicBackgroundRenderer {
                 nativeCanvas, texture,
                 cx = centerX, cy = centerY,
                 radius = largestAxis * if (isXLarger) 1.0f else 0.75f,
-                rotationDegrees = Math.toDegrees((0.5f * rotationAngle).toDouble()).toFloat(),
+                rotationDegrees = 0.5f * angleDegrees,
                 alpha = 0.75f * globalAlpha
             )
 
@@ -187,7 +191,7 @@ class DynamicBackgroundRenderer {
                 nativeCanvas, texture,
                 cx = 0f, cy = height,
                 radius = largestAxis * 0.75f,
-                rotationDegrees = Math.toDegrees((1.0f * rotationAngle).toDouble()).toFloat(),
+                rotationDegrees = angleDegrees,
                 alpha = 0.5f * globalAlpha
             )
 
@@ -196,7 +200,7 @@ class DynamicBackgroundRenderer {
                 nativeCanvas, texture,
                 cx = width, cy = 0f,
                 radius = largestAxis * if (isXLarger) 0.65f else 0.5f,
-                rotationDegrees = Math.toDegrees((-0.75f * rotationAngle).toDouble()).toFloat(),
+                rotationDegrees = -0.75f * angleDegrees,
                 alpha = 0.5f * globalAlpha
             )
         }

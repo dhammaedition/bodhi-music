@@ -405,8 +405,9 @@ fun LyricsView(
                                 }
                             })
 
+                        val lastEndMs = currentLines.maxOfOrNull { it.endMs } ?: 0L
                         val dimTarget = if (refinedCreditsUpdated && lyricsType != LyricsType.Static &&
-                            currentTime < (currentLines.maxOfOrNull { it.endMs } ?: 0L)) 0.55f else 1f
+                            currentTime < lastEndMs) 0.55f else 1f
                         if (footerDim != dimTarget) {
                             footerDim += (dimTarget - footerDim) * (deltaTime * 6f).coerceAtMost(1f)
                             if (kotlin.math.abs(dimTarget - footerDim) < 0.002f) footerDim = dimTarget
@@ -538,7 +539,7 @@ fun LyricsView(
                         val lastLine = currentLayouts.lastOrNull()
                         val aimed = targetY
                         if (!isStatic && aimed != null && lastLine != null && footerHeightUpdated > 0f &&
-                            currentTime >= (currentLines.maxOfOrNull { it.endMs } ?: Long.MAX_VALUE)) {
+                            currentTime >= lastEndMs) {
                             val contentBottom = lastLine.yOffset + lastLine.height + accumulatedY + footerHeightUpdated
                             val reachable = canvasHeightUpdated - maskBottomUpdated() - bottomFadeUpdated - centerYUpdated - contentBottom
                             if (aimed > reachable) targetY = maxOf(reachable, aimed - canvasHeightUpdated * 0.4f)

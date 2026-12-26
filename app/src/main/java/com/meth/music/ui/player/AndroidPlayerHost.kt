@@ -304,14 +304,12 @@ class AndroidPlayerHost(context: Context) : PlayerHost {
             if (spicyHostLogged != "skip:$state") {
                 spicyHostLogged = "skip:$state"
                 com.meth.music.data.TrackLog.i("Spicy", "host classic fallback $state")
-                println("SpicyDbg host classic fallback $state")
             }
             return false
         }
         if (spicyHostLogged != "draw:$state") {
             spicyHostLogged = "draw:$state"
             com.meth.music.data.TrackLog.i("Spicy", "host canvas start $state visible=$visible")
-            println("SpicyDbg host canvas start $state visible=$visible")
         }
         com.meth.music.ui.spicy.SpicyLyricsCanvas(
             lines = lines,
@@ -334,7 +332,8 @@ class AndroidPlayerHost(context: Context) : PlayerHost {
         visible: Boolean,
         modifier: Modifier,
     ) {
-        if (!com.meth.music.ui.lyrics.SpicyLinePref.on || !com.meth.music.ui.lyrics.SpicyLinePref.viewOn) return
+        // Visibility is the caller's call: it keeps this composed while the cover fades
+        // out, so reading the pref here would yank the cover out mid-fade.
         com.meth.music.ui.spicy.SpicyLyricsBackground(
             coverUrl = coverUrl,
             isPlaying = isPlaying,

@@ -301,7 +301,7 @@ object BloomMotion {
     private const val EXIT_GROW_MS = 750.0
     private const val EXIT_SHRINK_MS = 250.0
     private const val EXIT_SCALE = 0.5
-    private val dotFillEase = CubicBezierEasing(0f, 0.25f, 1f, 0.58f)
+    private val dotFillEase = CubicBezierEasing(0.42f, 0f, 0.58f, 1f)
     private val dotExitEase = CubicBezierEasing(0.25f, 0f, 1f, 0.2f)
     private val dotBreathEase = CubicBezierEasing(0.5f, 0.02f, 0.42f, 0.98f)
     private fun CubicBezierEasing.at(x: Double) = transform(x.coerceIn(0.0, 1.0).toFloat()).toDouble()
@@ -309,36 +309,16 @@ object BloomMotion {
     /** When the group starts to leave: [closeMs] is how long before the line's end it closes. */
     private fun exitAt(duration: Long, closeMs: Long) = maxOf(0.0, (duration - closeMs - EXIT_GROW_MS))
 
-    /**
-     * The longest one dot takes to fill. A interlude's dots are a fixed step, not a bar filling
-     * across the whole gap: on a long instrumental the duration-shaped share would spend ten
-     * seconds creeping one dot from dim to lit, which reads as a stuck frame rather than a dot
-     * lighting. Past this the dot stays lit and the group only breathes until it leaves.
-     */
-    private const val DOT_FILL_MAX_MS = 1400.0
-
     /** Dot [index] of [count]'s opacity [elapsed] ms into an interlude [duration] ms long. */
     fun dotOpacity(elapsed: Double, duration: Long, index: Int, count: Int = 3, closeMs: Long = 500): Float {
         val n = maxOf(1, count)
         val exitAt = exitAt(duration, closeMs)
-        val natural = (exitAt + EXIT_GROW_MS) / n
-        val share = minOf(natural, DOT_FILL_MAX_MS)
-        val fill = when {
-            // A gap longer than the step: each dot fills in its own fixed window and then holds,
-            // so the row reads as three dots lighting in turn however long the instrumental is.
-            share < natural -> dotFillEase.at((elapsed - index * share) / share)
-            index < n - 1 -> dotFillEase.at((elapsed - index * share) / share)
-            else -> {
-                // The last dot gets what's left before the exit, then fills the rest evenly while
-                // the group swells.
-                val from = index * share
-                val room = maxOf(1.0, exitAt - from)
-                val reached = minOf(1.0, room / share)
-                if (elapsed < exitAt) reached * dotFillEase.at((elapsed - from) / room)
-                else reached + (1 - reached) * ((elapsed - exitAt) / EXIT_GROW_MS).coerceIn(0.0, 1.0)
-            }
-        }
-        val enter = ((elapsed - index * DOT_ENTER_STAGGER_MS) / DOT_ENTER_MS).coerceIn(0.0, 1.0).let { it * it }
+        // Each dot fills across its own share of the break, start to finish: the row counts
+        // down continuously, with the last dot lit as the group starts to leave.
+        val share = maxOf(1.0, (exitAt + EXIT_GROW_MS) / n)
+        val fill = dotFillEase.at((elapsed - index * share) / share)
+        val entered = ((elapsed - index * DOT_ENTER_STAGGER_MS) / DOT_ENTER_MS).coerceIn(0.0, 1.0)
+        val enter = entered * entered * (3.0 - 2.0 * entered)
         return ((DOT_DIM + (DOT_LIT - DOT_DIM) * fill) * enter).toFloat()
     }
 

@@ -215,13 +215,16 @@ interface PlayerHost {
         showBackground: Boolean = true,
     ): Boolean
 
-    /** The fullscreen drifting cover behind the Spicy lyrics, kept outside the lyric panel's gutters. */
+    /**
+     * The fullscreen drifting cover behind the Spicy lyrics, kept outside the lyric panel's gutters.
+     * No default arguments: Compose's default-argument bridge skipped the override on device.
+     */
     @Composable
     fun SpicyLyricsBackground(
         coverUrl: String?,
         isPlaying: Boolean,
         visible: Boolean,
-        modifier: Modifier = Modifier,
+        modifier: Modifier,
     ) = Unit
 
     /** Meth: whether the Spicy canvas renderer is on; read `.value` in the caller's scope. */

@@ -95,9 +95,6 @@ class LyricsAnimator(
         const val LINE_GLOW_FREQUENCY = 1f
         const val LINE_GLOW_DAMPING = 0.5f
 
-        /** GlowSpline input for a finished letter while its word still has an active letter path. */
-        const val SUNG_LETTER_GLOW = 0.2f
-
         // Distance blur (Shared.ts).
         const val BLUR_MULTIPLIER = 1.25f
         val MAX_BLUR = BLUR_MULTIPLIER * 5f + BLUR_MULTIPLIER * 0.465f  // 6.83125
@@ -1033,7 +1030,9 @@ class LyricsAnimator(
 
                 val distance = abs(k - activeLetterIndex).toFloat()
                 val falloff = (1f / (1f + distance.pow(2.8f))).coerceAtLeast(0f)
-                val glowFalloff = (1f / (1f + distance * 0.9f)).coerceAtLeast(0f)
+                // The halo marks only the letter being sung. Any falloff onto its neighbours lit
+                // two letters at once and read as the whole word glowing, not a travelling sparkle.
+                val glowFalloff = if (distance == 0f) 1f else 0f
 
                 targetScale = restingScale + (baseScale - restingScale) * falloff
                 targetYOffset = restingYOffset + (baseYOffset - restingYOffset) * falloff
@@ -1047,7 +1046,9 @@ class LyricsAnimator(
                 targetYOffset = letterYOffsetSpline.at(0f)
                 targetGlow = glowSpline.at(0f)
             } else if (letterState == ElementState.Sung && activeLetterIndex == -1) {
-                targetGlow = glowSpline.at(SUNG_LETTER_GLOW)
+                // No residual halo on letters already sung: the sparkle is the one being sung,
+                // and a held glow on the rest lit the finished word.
+                targetGlow = 0f
             }
 
             // Gradient: only the actual active letter sweeps (eased); the rest hold base/final.

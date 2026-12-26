@@ -1,5 +1,6 @@
 package com.meth.music.ui.spicy
 
+import com.meth.music.data.lyrics.LyricAlignment
 import com.meth.music.data.lyrics.LyricLine
 import com.meth.music.data.lyrics.LyricWord
 import com.meth.music.ui.spicy.models.LineRole
@@ -77,6 +78,67 @@ class SpicyBridgeTest {
         val mismatched = lines.toSpicyLines(listOf(LyricLine(timeMs = 0, text = "hola")))
         assertNull(mismatched[0].translation)
         assertNull(mismatched[1].translation)
+    }
+
+    @Test
+    fun duetAlignmentCarriesToOppositeAligned() {
+        val lines = listOf(
+            LyricLine(timeMs = 0, text = "first voice", alignment = LyricAlignment.Start),
+            LyricLine(timeMs = 1_000, text = "second voice", alignment = LyricAlignment.End),
+        )
+        val spicy = lines.toSpicyLines()
+        assertFalse(spicy[0].oppositeAligned)
+        assertTrue(spicy[1].oppositeAligned)
+    }
+
+    @Test
+    fun backgroundVocalBecomesGroupedBackgroundLine() {
+        val lines = listOf(
+            LyricLine(
+                timeMs = 35_971,
+                text = "Louder",
+                words = listOf(LyricWord(35_971, 36_714, "Louder")),
+                background = LyricLine(
+                    timeMs = 37_183,
+                    text = "(Louder)",
+                    words = listOf(LyricWord(37_183, 40_479, "(Louder)")),
+                ),
+            ),
+            LyricLine(
+                timeMs = 41_780,
+                text = "Higher",
+                words = listOf(LyricWord(41_780, 42_379, "Higher")),
+            ),
+        )
+        val spicy = lines.toSpicyLines()
+        assertEquals(3, spicy.size)
+        assertTrue(spicy.none { it.isInterlude })
+        val lead = spicy[0]
+        val back = spicy[1]
+        assertEquals(LineRole.LEAD, lead.role)
+        assertEquals(LineRole.BACKGROUND, back.role)
+        assertEquals(lead.groupId, back.groupId)
+        assertEquals(37_183, back.startMs)
+        assertEquals(40_479, back.endMs)
+        assertEquals(listOf("Louder"), back.words.map { it.text })
+        assertTrue(lead.endMs >= back.endMs)
+        assertEquals("Higher", spicy[2].words.single().text)
+    }
+
+    @Test
+    fun lineSyncedBackgroundVocalGetsSynthesizedWords() {
+        val line = LyricLine(
+            timeMs = 1_000,
+            text = "I'm foolishly patient",
+            sungUntilMs = 4_000,
+            background = LyricLine(timeMs = 1_000, text = "(Foolishly patient)", sungUntilMs = 4_000),
+        )
+        val spicy = listOf(line).toSpicyLines()
+        assertEquals(2, spicy.size)
+        val back = spicy[1]
+        assertEquals(LineRole.BACKGROUND, back.role)
+        assertTrue(back.lineTimed)
+        assertEquals(listOf("Foolishly", "patient"), back.words.map { it.text })
     }
 
     @Test

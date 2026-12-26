@@ -71,41 +71,69 @@ internal class ScrollPolicyController {
          */
         fun selectTargetIndex(lines: List<Line>, timeMs: Long): Int? {
             if (lines.isEmpty()) return null
-            val active = lines.indices.filter { timeMs in lines[it].startMs..lines[it].endMs }
-            if (active.isEmpty()) return null
+            // One allocation-free pass to find the active span (inclusive end), matching what a
+            // filtered list would give: earliest active interlude and the front-most active lead.
+            var firstActive = -1
+            var lastActive = -1
+            var firstInterlude = -1
+            for (i in lines.indices) {
+                val line = lines[i]
+                if (timeMs in line.startMs..line.endMs) {
+                    if (firstActive < 0) firstActive = i
+                    lastActive = i
+                    if (firstInterlude < 0 && line.role == LineRole.INTERLUDE) firstInterlude = i
+                }
+            }
+            if (firstActive < 0) return null
 
-            active.firstOrNull { lines[it].role == LineRole.INTERLUDE }?.let { index ->
-                val interlude = lines[index]
+            if (firstInterlude >= 0) {
+                val interlude = lines[firstInterlude]
                 if (timeMs > interlude.endMs - LyricsAnimator.PRE_HIDDEN_DOT_LINE_MS) {
-                    val next = (index + 1 until lines.size).firstOrNull { lines[it].role == LineRole.LEAD }
-                    if (next != null) return next
+                    for (j in firstInterlude + 1 until lines.size) {
+                        if (lines[j].role == LineRole.LEAD) return j
+                    }
                 }
             }
 
-            fun isBg(i: Int) = lines[i].role == LineRole.BACKGROUND
-            fun leadOf(i: Int): Int {
-                var j = i
-                while (j > 0 && isBg(j)) j--
-                return j
+            val frontLead = leadOf(lines, lastActive)
+            var anchor = -1
+            var lastLead = -1
+            for (i in firstActive..lastActive) {
+                val line = lines[i]
+                if (line.startMs > timeMs || line.endMs < timeMs) continue
+                val lead = leadOf(lines, i)
+                if (line.role == LineRole.BACKGROUND && lead < frontLead) continue
+                if (lead != lastLead) {
+                    if (anchor < 0) anchor = lead
+                    lastLead = lead
+                }
             }
+            if (anchor < 0) return null
+            val first = anchor
+            val last = lastLead
 
-            val frontLead = active.maxOf(::leadOf)
-            val activeLeads = active
-                .filterNot { isBg(it) && leadOf(it) < frontLead }
-                .map(::leadOf)
-                .distinct()
-
-            val anchor = activeLeads.first()
-            val lookahead = (anchor + 1 until lines.size).filterNot(::isBg).drop(PIN_LOOKAHEAD - 1).firstOrNull()
+            var lookahead = -1
+            var skip = PIN_LOOKAHEAD - 1
+            for (j in anchor + 1 until lines.size) {
+                if (lines[j].role == LineRole.BACKGROUND) continue
+                if (skip > 0) skip-- else { lookahead = j; break }
+            }
             var groupEnd = lines[anchor].endMs
             var k = anchor + 1
-            while (k < lines.size && isBg(k)) groupEnd = maxOf(groupEnd, lines[k++].endMs)
-            if (lookahead == null || groupEnd <= sungFrom(lines[lookahead])) return anchor
+            while (k < lines.size && lines[k].role == LineRole.BACKGROUND) groupEnd = maxOf(groupEnd, lines[k++].endMs)
+            if (lookahead < 0 || groupEnd <= sungFrom(lines[lookahead])) return anchor
 
-            val first = activeLeads.first()
-            val last = activeLeads.last()
-            val adjacent = (first + 1 until last).none { !isBg(it) }
+            var adjacent = true
+            for (j in first + 1 until last) {
+                if (lines[j].role != LineRole.BACKGROUND) { adjacent = false; break }
+            }
             return if (adjacent) first else last
+        }
+
+        private fun leadOf(lines: List<Line>, index: Int): Int {
+            var j = index
+            while (j > 0 && lines[j].role == LineRole.BACKGROUND) j--
+            return j
         }
 
         /** When [line]'s own words start: its group may start earlier, with a background vocal. */

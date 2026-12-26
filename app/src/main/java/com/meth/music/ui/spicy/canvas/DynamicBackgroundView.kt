@@ -27,6 +27,7 @@ fun DynamicBackgroundView(
     modifier: Modifier = Modifier,
     blurIntensity: Int = 60,
     animate: Boolean = true,
+    sourceId: String? = null,
 ) {
     val bgRenderer = remember { DynamicBackgroundRenderer() }
     
@@ -36,21 +37,29 @@ fun DynamicBackgroundView(
     var rotationAngle by remember { mutableFloatStateOf(0f) }
 
     val transitionProgress = remember { Animatable(1.0f) }
+    val animateNow by rememberUpdatedState(animate)
     
-    // Prepare the blurred texture when the cover art changes
-    LaunchedEffect(coverArtBitmap, blurIntensity) {
-        coverArtBitmap?.let { bmp ->
-            withContext(Dispatchers.Default) {
-                bgRenderer.setImage(bmp, bmp.generationId.toString() + "_blur$blurIntensity", blurIntensity)
-                // Reset and animate transition
-                transitionProgress.snapTo(0.0f)
-                transitionProgress.animateTo(
-                    targetValue = 1.0f,
-                    animationSpec = tween(1000, easing = LinearEasing)
-                )
-                textureUpdateTrigger++
-            }
+    // Prepare the blurred texture when the cover art changes. Only the blur runs off the main
+    // thread; the crossfade must run on the composition's frame clock or it stalls at 0 and the
+    // cover stays invisible. The first cover snaps in, so it is visible even while paused.
+    LaunchedEffect(coverArtBitmap, blurIntensity, sourceId) {
+        val bmp = coverArtBitmap ?: return@LaunchedEffect
+        val id = sourceId ?: "${System.identityHashCode(bmp)}_blur$blurIntensity"
+        val hadTexture = bgRenderer.hasTexture()
+        val changed = withContext(Dispatchers.Default) {
+            bgRenderer.setImage(bmp, id, blurIntensity)
         }
+        if (!changed) return@LaunchedEffect
+        if (!hadTexture || !animateNow) {
+            transitionProgress.snapTo(1.0f)
+        } else {
+            transitionProgress.snapTo(0.0f)
+            transitionProgress.animateTo(
+                targetValue = 1.0f,
+                animationSpec = tween(1000, easing = LinearEasing),
+            )
+        }
+        textureUpdateTrigger++
     }
 
     DisposableEffect(Unit) {
@@ -69,6 +78,7 @@ fun DynamicBackgroundView(
         val minGapNanos = com.meth.music.ui.spicy.SpicyPerf.frameGapNanos()
         while (true) {
             withFrameNanos { frameTimeNanos ->
+                if (!bgRenderer.hasTexture()) return@withFrameNanos
                 if (lastFrameNanos == 0L || frameTimeNanos - lastFrameNanos >= minGapNanos) {
                     if (lastFrameNanos != 0L) {
                         val deltaSeconds = (frameTimeNanos - lastFrameNanos) / 1_000_000_000f

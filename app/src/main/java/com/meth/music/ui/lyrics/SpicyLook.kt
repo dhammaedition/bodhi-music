@@ -13,15 +13,16 @@ import com.meth.music.ui.spicy.ScrollConfig
  * Kept as Compose state so a change redraws the lyrics at once, not on the next song.
  */
 object SpicyLook {
-    private const val PREF = "spicy_look"
-    private const val K_SCALE = "font_scale"
-    private const val K_GLOW = "glow"
-    private const val K_BLUR = "blur"
-    private const val K_SMOOTH = "smooth"
-    private const val K_BLOOM = "bloom"
-    private const val K_MOTION = "motion"
-    private const val K_LETTERS = "letter_all"
-    private const val K_BACKGROUND = "background"
+    /** [AppSettings]' own file, so an export/restore carries these knobs. */
+    private const val PREF = "bitchord_settings"
+    private const val K_SCALE = "spicy_font_scale"
+    private const val K_GLOW = "spicy_glow"
+    private const val K_BLUR = "spicy_blur"
+    private const val K_SMOOTH = "spicy_smooth"
+    private const val K_BLOOM = "spicy_bloom"
+    private const val K_MOTION = "spicy_motion"
+    private const val K_LETTERS = "spicy_letter_all"
+    private const val K_BACKGROUND = "spicy_background"
 
     private var state = mutableStateOf(
         Look(
@@ -75,6 +76,24 @@ object SpicyLook {
             letters = p.getBoolean(K_LETTERS, true),
             background = p.getBoolean(K_BACKGROUND, true),
         )
+        // The knobs moved out of their own file so a restore carries them. Anything set before
+        // that moves over once, and only when this file has nothing for it yet.
+        if (!p.contains(K_SCALE)) migrate(context)
+    }
+
+    private fun migrate(context: Context) {
+        val old = context.getSharedPreferences("spicy_look", Context.MODE_PRIVATE)
+        if (old.all.isEmpty()) return
+        context.getSharedPreferences(PREF, Context.MODE_PRIVATE).edit().apply {
+            old.getFloat("font_scale", 1f).let { if (old.contains("font_scale")) putFloat(K_SCALE, it) }
+            for ((from, to) in listOf(
+                "glow" to K_GLOW, "blur" to K_BLUR, "smooth" to K_SMOOTH, "bloom" to K_BLOOM,
+                "motion" to K_MOTION, "letter_all" to K_LETTERS, "background" to K_BACKGROUND,
+            )) {
+                if (old.contains(from)) putBoolean(to, old.getBoolean(from, false))
+            }
+        }.apply()
+        old.edit().clear().apply()
     }
 
     private fun save(context: Context, look: Look) {
@@ -110,6 +129,8 @@ object SpicyLook {
         // "Animate every letter": no duration gate, so even a quick word splits into letters.
         letterDurationThresholdMs = if (letters) 0L else 1000L,
         gradientAlphaBright = if (glow) 0.95f else 0.85f,
+        // Background lines pop out under their lead while it is sung, like the interlude dots.
+        backgroundPop = true,
         scroll = ScrollConfig(smooth = smooth),
     )
 }

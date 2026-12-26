@@ -12,7 +12,10 @@ import androidx.compose.runtime.setValue
  * one place is seen by the other at once, and persisted so it survives a restart.
  */
 object SpicyLinePref {
+    /** In [AppSettings]' own file so an export/restore carries it, with a prefix no other key uses. */
+    private const val PREF = "bitchord_settings"
     private const val KEY = "spicy_lyrics"
+    private const val KEY_VIEW = "spicy_lyrics_view"
 
     private var state = mutableStateOf(true)
     private var viewState = mutableStateOf(false)
@@ -34,20 +37,25 @@ object SpicyLinePref {
         // Set through the same state object, never a new one: a composable that read [on] is
         // subscribed to this instance, and replacing it would leave that reader stale (the switch
         // looked dead until something else recomposed).
-        state.value = context.getSharedPreferences("settings_prefs", Context.MODE_PRIVATE).getBoolean(KEY, true)
+        val p = context.getSharedPreferences(PREF, Context.MODE_PRIVATE)
+        state.value = p.getBoolean(KEY, true)
+        viewState.value = state.value && p.getBoolean(KEY_VIEW, false)
     }
 
     fun set(context: Context, on: Boolean) {
         state.value = on
         if (!on) viewState.value = false
-        context.getSharedPreferences("settings_prefs", Context.MODE_PRIVATE).edit().putBoolean(KEY, on).apply()
+        context.getSharedPreferences(PREF, Context.MODE_PRIVATE).edit()
+            .putBoolean(KEY, on)
+            .putBoolean(KEY_VIEW, viewState.value)
+            .apply()
     }
 
     /** Switches the player's lyric page to the Spicy canvas (or back to the classic panel). */
     fun setView(context: Context, on: Boolean) {
-        val next = on && state.value
-        com.meth.music.data.TrackLog.i("Spicy", "setView on=$on master=${state.value} old=${viewState.value} next=$next")
-        println("SpicyDbg setView on=$on master=${state.value} old=${viewState.value} next=$next")
-        viewState.value = next
+        viewState.value = on && state.value
+        context.getSharedPreferences(PREF, Context.MODE_PRIVATE).edit()
+            .putBoolean(KEY_VIEW, viewState.value)
+            .apply()
     }
 }

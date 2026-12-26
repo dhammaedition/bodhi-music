@@ -7,46 +7,51 @@ import org.junit.Test
 import kotlin.math.abs
 
 /**
- * The three-dot interlude: over a long gap every dot must have finished entering and be at its
- * lit level well before the row closes, and the group must leave only at the end — the failure
- * this guards is a dot whose life is stretched across the whole gap, so it visibly steps.
+ * The three-dot interlude: each dot fills smoothly across its share of the whole gap, so a long
+ * instrumental counts down continuously instead of finishing its fill early or stepping between
+ * frames.
  */
 class InterludeDotsTest {
 
     private val close = 500L
 
     @Test
-    fun longGapDotsSeparateEarlyThenHold() {
-        val duration = 40_000L
-        // One second in: the first dot is already entering, the last still dark.
-        val first = BloomMotion.dotOpacity(1_000.0, duration, 0, 3, close)
-        val last = BloomMotion.dotOpacity(1_000.0, duration, 2, 3, close)
-        assertTrue("first dot entering: $first", first > 0.05f)
-        assertTrue("last dot still dark: $last", last < first)
-        // A quarter of the way in every dot is lit, and the rest of the gap is a hold, not a ramp.
-        val quarter = duration / 4
+    fun longGapDotsFillAcrossTheWholeGap() {
+        val duration = 30_000L
+        val start = BloomMotion.dotOpacity(0.0, duration, 0, 3, close)
+        assertTrue("first dot starts dark: $start", start < 0.05f)
+        // Halfway: the first dot is lit, the second is filling, the third has not started.
+        val half = duration / 2.0
+        val one = BloomMotion.dotOpacity(half, duration, 0, 3, close)
+        val two = BloomMotion.dotOpacity(half, duration, 1, 3, close)
+        val three = BloomMotion.dotOpacity(half, duration, 2, 3, close)
+        assertTrue("first dot lit at half: $one", one > 0.9f)
+        assertTrue("second dot filling at half: $two", two > 0.3f && two < one)
+        assertTrue("third dot waiting at half: $three", three <= 0.2f && three < two)
+        // Just before the group begins to shrink, all three have finished filling.
+        val closing = duration - close - 1.0
         for (i in 0 until 3) {
-            val lit = BloomMotion.dotOpacity(quarter.toDouble(), duration, i, 3, close)
-            assertTrue("dot $i lit at a quarter: $lit", lit > 0.8f)
-            val threeQuarters = BloomMotion.dotOpacity((duration * 3 / 4).toDouble(), duration, i, 3, close)
-            assertEquals("dot $i holds", lit, threeQuarters, 0.02f)
+            val lit = BloomMotion.dotOpacity(closing, duration, i, 3, close)
+            assertTrue("dot $i lit before leaving: $lit", lit > 0.9f)
         }
     }
 
     @Test
-    fun dotsStepSmoothlyFrameToFrame() {
-        val duration = 30_000L
-        var previous = BloomMotion.dotOpacity(0.0, duration, 2, 3, close)
-        var biggest = 0f
-        var t = 0.0
-        while (t <= duration) {
-            val current = BloomMotion.dotOpacity(t, duration, 2, 3, close)
-            biggest = maxOf(biggest, abs(current - previous))
-            previous = current
-            t += 16.0
+    fun dotsInterpolateSmoothlyOnLongGaps() {
+        val duration = 40_000L
+        for (dot in 0 until 3) {
+            var previous = BloomMotion.dotOpacity(0.0, duration, dot, 3, close)
+            var biggest = 0f
+            var t = 0.0
+            while (t <= duration) {
+                val current = BloomMotion.dotOpacity(t, duration, dot, 3, close)
+                biggest = maxOf(biggest, abs(current - previous))
+                previous = current
+                t += 16.0
+            }
+            // At 60 fps no single frame may jump a dot's opacity visibly, even over a 40 s gap.
+            assertTrue("dot $dot largest frame step $biggest", biggest < 0.01f)
         }
-        // At 60 fps no single frame may jump the last dot's opacity by more than a tenth.
-        assertTrue("largest frame step $biggest", biggest < 0.1f)
     }
 
     @Test
