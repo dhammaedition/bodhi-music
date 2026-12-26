@@ -77,7 +77,14 @@ object QualityUpgrade {
      * not an interim copy to search over and swap to again.
      */
     private val followUps = ConcurrentHashMap<String, Pending>()
-    private val forced = ConcurrentHashMap<String, SourceStream>()
+
+    /**
+     * METH: upgraded streams keyed by media id and then by rendition tag
+     * (`q=hifi`, `q=hifi-2`, ...). A candidate being auditioned must not
+     * replace or erase the stream the currently playing rendition still needs
+     * when ExoPlayer reopens it for a seek or a cache miss.
+     */
+    private val forced = ConcurrentHashMap<String, ConcurrentHashMap<String, SourceStream>>()
 
     internal fun needsLosslessFollowUp(format: StreamFormat): Boolean =
         SourceResolver.requestForNow() is StreamRequest.Lossless &&
@@ -647,14 +654,33 @@ object QualityUpgrade {
         followUps.values.forEach { it.inFlight?.cancel() }
         followUps.clear()
         shelved.entries.removeIf { !permitted(it.value) }
-        forced.entries.removeIf { (mediaId, stream) -> mediaId !in keep && !permitted(stream) }
+        forced.entries.removeIf { (mediaId, renditions) ->
+            if (mediaId in keep) return@removeIf false
+            renditions.entries.removeIf { !permitted(it.value) }
+            renditions.isEmpty()
+        }
     }
 
     // ── Handing the stream to the player ────────────────────────────────────
 
-    /** Parks [stream] for [mediaId], to be picked up when the item is reopened. */
-    fun force(mediaId: String, stream: SourceStream) {
-        forced[mediaId] = stream
+    /** Parks [stream] for [mediaId]'s [rendition] (`hifi`, `hifi-2`, …). */
+    fun force(mediaId: String, rendition: String, stream: SourceStream) {
+        forced.computeIfAbsent(mediaId) { ConcurrentHashMap() }[rendition] = stream
+    }
+
+    /** Test seam: the forced stream for one track rendition, or null. */
+    internal fun forcedFor(mediaId: String?, rendition: String?): SourceStream? =
+        if (mediaId == null || rendition == null || !rendition.startsWith(UPGRADED)) null
+        else forced[mediaId]?.get(rendition)
+
+    /**
+     * Drops one candidate rendition's stream after a failed audition, leaving
+     * every other rendition of the track (notably the one still playing) alone.
+     */
+    fun forgetRendition(mediaId: String, rendition: String) {
+        val renditions = forced[mediaId] ?: return
+        renditions.remove(rendition)
+        if (renditions.isEmpty()) forced.remove(mediaId, renditions)
     }
 
     /**
@@ -678,9 +704,11 @@ object QualityUpgrade {
      * cache miss — and each of those has to arrive at the same bytes.
      */
     fun forcedStream(uri: Uri): SourceStream? {
-        if (uri.getQueryParameter(MARKER)?.startsWith(UPGRADED) != true) return null
+        val rendition = uri.getQueryParameter(MARKER) ?: return null
+        if (!rendition.startsWith(UPGRADED)) return null
         // METH: a source's song (a Spotify song) has no "v": it is found by its queue id.
-        return (uri.getQueryParameter("v") ?: mediaIdIn(uri))?.let(forced::get)
+        val mediaId = uri.getQueryParameter("v") ?: mediaIdIn(uri) ?: return null
+        return forcedFor(mediaId, rendition)
     }
 
     /** The same URI, marked so Media3 rebuilds it and each upgrade gets its own cache entry. */

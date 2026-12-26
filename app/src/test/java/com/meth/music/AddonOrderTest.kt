@@ -163,21 +163,18 @@ class AddonOrderTest {
         assertNull(SourceRegistry.duplicateOf("   "))
     }
 
-    /** METH D44: the song's own service moves like any source; Spotify's audio stays under YouTube Music. */
+    /** METH: Spotify's audio moves like any source, so it can be made the first one tried. */
     @Test
-    fun `a source moved below YouTube Music stays there and Spotify follows YouTube Music`() {
+    fun `Spotify's row moves above YouTube Music and stays there`() {
         val addons = seed("a", "b")
         SourceRegistry.configs.value = SourceRegistry.configs.value + SourceConfig(kind = SourceKind.EXTENSION)
         val youtube = SourceRegistry.configs.value.first { it.kind == SourceKind.YOUTUBE }
+        val extension = SourceRegistry.configs.value.first { it.kind == SourceKind.EXTENSION }
 
-        SourceRegistry.reorder(listOf(addons[0].id, youtube.id, addons[1].id))
+        SourceRegistry.reorder(listOf(addons[0].id, extension.id, youtube.id, addons[1].id))
 
         assertEquals(
-            listOf("a", "", "", "b"),
-            SourceRegistry.configs.value.map { it.label },
-        )
-        assertEquals(
-            listOf(SourceKind.ADDON, SourceKind.YOUTUBE, SourceKind.EXTENSION, SourceKind.ADDON),
+            listOf(SourceKind.ADDON, SourceKind.EXTENSION, SourceKind.YOUTUBE, SourceKind.ADDON),
             SourceRegistry.configs.value.map { it.kind },
         )
     }

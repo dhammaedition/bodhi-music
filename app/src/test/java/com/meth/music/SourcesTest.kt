@@ -1076,6 +1076,59 @@ class SourcesTest {
                 ?.let { (_, format) -> SourceStream(url = "https://soundlink/$trackId", format = format) }
     }
 
+    /** METH: the addon above a fast lower source wins the race when it answers inside the grace. */
+    @Test
+    fun `a slow top-ranked source beats a fast lower one inside the grace window`() = runBlocking {
+        val top = FakeSource("Tidal", answerAfterMs = 800, format = StreamFormat("flac"))
+        val fast = FakeSource("Spotify", answerAfterMs = 5, format = StreamFormat("aac", kbps = 128))
+
+        val (source, stream) = SourceResolver.bestAcross(
+            listOf(top, fast),
+            raceTarget(),
+            StreamRequest.Lossless,
+            rankGraceMs = 2_500,
+        )!!
+
+        assertEquals("Tidal", source.displayName)
+        assertEquals(true, stream.format.isLossless)
+    }
+
+    /** METH: a top addon slower than the old 2.5s window still wins, as it does when picked by hand. */
+    @Test
+    fun `a top-ranked addon answering after 2_5s still beats a fast lower source`() = runBlocking {
+        val top = FakeSource("Qobuz", answerAfterMs = 3_000, format = StreamFormat("flac"))
+        val fast = FakeSource("Spotify", answerAfterMs = 5, format = StreamFormat("aac", kbps = 128))
+
+        val (source, stream) = SourceResolver.bestAcross(
+            listOf(top, fast),
+            raceTarget(),
+            StreamRequest.Lossless,
+            rankGraceMs = SourceResolver.RANK_GRACE_MS,
+        )!!
+
+        assertEquals("Qobuz", source.displayName)
+        assertEquals(true, stream.format.isLossless)
+    }
+
+    /** Past the grace window the first answer goes out rather than waiting for a slow source. */
+    @Test
+    fun `a source slower than the grace window is left behind`() = runBlocking {
+        val top = FakeSource("Tidal", answerAfterMs = 5_000, format = StreamFormat("flac"))
+        val fast = FakeSource("Spotify", answerAfterMs = 5, format = StreamFormat("aac", kbps = 128))
+
+        val elapsed = measureTimeMillis {
+            val (source, _) = SourceResolver.bestAcross(
+                listOf(top, fast),
+                raceTarget(),
+                StreamRequest.Lossless,
+                rankGraceMs = 100,
+            )!!
+            assertEquals("Spotify", source.displayName)
+        }
+
+        assertTrue("held the track for ${elapsed}ms", elapsed < 2_000)
+    }
+
     /**
      * The reported case, 'Take on Me' starting on YouTube's 3:45 and looking
      * for a better copy: the addon holds the 16-bit album cut at 3:45 and a

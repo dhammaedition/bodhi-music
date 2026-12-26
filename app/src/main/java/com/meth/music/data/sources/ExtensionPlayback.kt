@@ -48,6 +48,12 @@ object ExtensionPlayback {
     }
 
     /**
+     * METH: whether [song] downloads as its YouTube Music copy — a Spotify song that plays
+     * Spotify's audio ([isDirect]), or a Spotify row with no match yet ([isMatchMissing]).
+     */
+    fun downloadsFromYoutubeCopy(song: Song): Boolean = isDirect(song) || song.isMatchMissing
+
+    /**
      * METH: the YouTube Music copy of a Spotify song ([isDirect]), searched now. Used only where
      * YouTube's copy is needed: the listener picks YouTube in "Play from", downloads the song
      * (Spotify's audio is locked to Spotify), or opens its story (Related is YouTube Music's).
@@ -200,7 +206,7 @@ object ExtensionPlayback {
     fun playFromExtension(on: Boolean) {
         val settings = com.meth.music.data.settings.AppSettings.sourceSettings.value
         val want = if (on) com.meth.music.data.settings.PlayFrom.EXTENSION else com.meth.music.data.settings.PlayFrom.YOUTUBE
-        if (settings.playFrom != want) com.meth.music.data.settings.AppSettings.setSourceSettings(settings.copy(playFrom = want))
+        if (settings.playFrom != want) com.meth.music.data.settings.AppSettings.updateSourceSettings { it.copy(playFrom = want) }
         // Turned off: marked songs still in the queue play from YouTube (the player checks).
         if (!on) marked.clear()
     }

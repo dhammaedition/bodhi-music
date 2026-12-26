@@ -233,17 +233,11 @@ object SourceRegistry {
     }
 
     /**
-     * METH: [list] as it is stored, with Spotify's audio kept right under YouTube Music. Those
-     * two are one row for the listener, "the song's own service": a source above it is tried
-     * first for every song, YouTube Music's and Spotify's alike; one below it only when the song's
-     * own service fails.
+     * METH: [list] as it is stored. That order is the priority, Spotify's audio included, so a
+     * listener who puts the extension above YouTube Music gets Spotify's copy of a song both
+     * services have — see [SourceResolver.substituteForYouTube].
      */
-    internal fun inPriority(list: List<SourceConfig>): List<SourceConfig> {
-        val extension = list.filter { it.kind == SourceKind.EXTENSION }
-        val rest = list.filterNot { it.kind == SourceKind.EXTENSION }
-        val youtube = rest.indexOfFirst { it.kind == SourceKind.YOUTUBE }
-        return if (youtube < 0) rest + extension else rest.take(youtube + 1) + extension + rest.drop(youtube + 1)
-    }
+    internal fun inPriority(list: List<SourceConfig>): List<SourceConfig> = list
 
     /** METH: every source in the order it is tried, enabled or not (for the order lists). */
     fun ordered(): List<SourceConfig> = inPriority(configs.value)
@@ -480,22 +474,22 @@ object SourceRegistry {
      * Puts the sources in [orderedIds], which is the order they will be tried in (D44).
      *
      * The stored list *is* the priority order and needs no rank field to carry it. Every source
-     * can move except Spotify's audio, which stays under YouTube Music: together they are "the
-     * song's own service" (see [inPriority]).
+     * can move, Spotify's audio too: above YouTube Music it is asked for a song before YouTube's
+     * copy is played.
      *
      * Ids that name nothing are dropped and sources the caller forgot to mention are appended, so
      * a list that has moved on since the drag started reorders what it can rather than deleting
      * the rest.
      */
     fun reorder(orderedIds: List<String>) {
-        val movable = configs.value.filter { it.kind != SourceKind.EXTENSION }
+        val movable = configs.value
         if (movable.size < 2) return
         val byId = movable.associateBy { it.id }
         val moved = orderedIds.distinct().mapNotNull(byId::get)
         val missed = movable.filterNot { config -> moved.any { it.id == config.id } }
         val reordered = moved + missed
         if (reordered.map { it.id } == movable.map { it.id }) return
-        publish(inPriority(reordered + configs.value.filter { it.kind == SourceKind.EXTENSION }))
+        publish(inPriority(reordered))
     }
 
     /** METH: [configId] first, so it is tried first for every song (a pick in Play from). */
@@ -522,6 +516,10 @@ object SourceRegistry {
         // selected.
         previous.values.filterNot { it in instances.values }
             .filterIsInstance<AddonSource>()
+            .forEach { it.release() }
+        // Same for a module source: its interpreters and guest scopes outlive the instance.
+        previous.values.filterNot { it in instances.values }
+            .filterIsInstance<ModuleSource>()
             .forEach { it.release() }
         if (persist && ::prefs.isInitialized) {
             prefs.edit()

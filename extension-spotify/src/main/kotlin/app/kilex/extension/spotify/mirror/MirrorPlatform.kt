@@ -33,7 +33,10 @@ internal object OkHttpEngineHttp : Http {
         val builder = Request.Builder().url(request.url).method(request.method, body)
         request.headers.forEach { (name, value) -> if (name != "content-type") builder.header(name, value) }
         // OkHttp adds Content-Type from the body when it is declared.
-        val call = com.meth.music.data.Http.client.newCall(builder.build())
+        // transportClient, not client: the latter carries the WebDAV interceptor, so every CDN and
+        // API call this engine makes to a host matching the user's WebDAV server would go out with
+        // their Basic credential. The addon and module paths were both moved for this reason.
+        val call = com.meth.music.data.Http.transportClient.newCall(builder.build())
         continuation.invokeOnCancellation { call.cancel() }
         call.enqueue(object : Callback {
             override fun onFailure(call: Call, e: IOException) {

@@ -148,7 +148,13 @@ internal class Resolver(
  * its `expires`, 24 h measured) and the licence POST itself. Challenge and licence are opaque CDM
  * messages; the core only carries them, with the headers the browser used (no content-type).
  */
-internal class Licences(private val sp: SpClient, private val env: Environment, private val sdkVersion: String) {
+internal class Licences(
+    private val sp: SpClient,
+    private val env: Environment,
+    private val sdkVersion: String,
+    /** Shared by every licence ask of the process; a test passes its own. */
+    private val gate: LicenceGate = licenceGate,
+) {
     private var certificate: ByteArray? = null
     private var licenceUrl: String? = null
     private var licenceUrlExpiresMs = 0L
@@ -175,15 +181,37 @@ internal class Licences(private val sp: SpClient, private val env: Environment, 
     }
 
     suspend fun licence(challenge: ByteArray): ByteArray {
+        // The gate first: a refusal lasts longer than one request's retries, and every ask inside
+        // that window is another POST that pushes it further out.
+        if (!gate.await(GATE_WAIT_MS)) throw EngineException.RateLimited(spclient, gate.remainingMs())
         val url = licenceUrl()
         val t0 = env.nowMs()
-        val r = sp.send("POST", url, HeaderProfile.AUTH, body = challenge)
+        val r = try {
+            // One attempt, no ladder: SpClient's 429 back-off belongs to the ordinary API, where a
+            // retry costs nothing. Here it would spend four POSTs on an endpoint that refuses in
+            // bursts, and the gate above is what waits instead.
+            sp.sendOnce("POST", url, HeaderProfile.AUTH, body = challenge)
+        } catch (refused: EngineException.RateLimited) {
+            gate.refused(refused.retryAfterMs)
+            lastRefusalMs = env.nowMs()
+            throw refused
+        }
         lastLicenceLatencyMs = env.nowMs() - t0
+        gate.allowed()
         return r.body
     }
+
+    /** When the endpoint last refused this process a licence; the app reports the wait, not a dead track. */
+    var lastRefusalMs: Long = 0L
+        private set
 
     fun channel(): LicenceChannel = object : LicenceChannel {
         override suspend fun serviceCertificate() = certificate()
         override suspend fun licence(challenge: ByteArray) = this@Licences.licence(challenge)
+    }
+
+    private companion object {
+        /** Longer than the app's per-call limit (20 s) is pointless; shorter than one ladder step is too short. */
+        const val GATE_WAIT_MS = 15_000L
     }
 }

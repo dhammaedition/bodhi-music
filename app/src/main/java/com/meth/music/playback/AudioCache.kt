@@ -358,7 +358,15 @@ object AudioCache {
      * Runs on the caller's thread; call it off the main one.
      */
     fun discardRendition(uri: Uri) {
+        if (!::cache.isInitialized) return
         val key = keyFactory.buildCacheKey(DataSpec(uri))
+        // Never the rendition the player is reading, for the same reason discardBadRendition
+        // refuses it: its bytes are by definition fine, and the lock that usually saves us here
+        // is a race we would be relying on rather than a check.
+        if (playbackUri?.toString() == uri.toString()) {
+            TrackLog.d(TAG, "keeping rendition $key: it is the one playing", about = mediaIdIn(uri))
+            return
+        }
         runCatching { cache.removeResource(key) }
             .onSuccess { TrackLog.d(TAG, "discarded unused rendition $key", about = mediaIdIn(uri)) }
             .onFailure { TrackLog.d(TAG, "rendition $key still in use: ${it.message}", about = mediaIdIn(uri)) }
@@ -655,6 +663,10 @@ object AudioCache {
      */
     private val playedIds = ConcurrentHashMap.newKeySet<String>()
 
+    /** The URI playback is reading from right now; set by [notePlayed], read by [discardRendition]. */
+    @Volatile
+    private var playbackUri: Uri? = null
+
     /**
      * Remembers [songs]' metadata for the cache entries they are about to
      * fill, and backfills it into any entry already tagged without it.
@@ -705,6 +717,7 @@ object AudioCache {
         playedIds += song.videoId
         noteSongs(listOf(song))
         if (!::cache.isInitialized || uri?.scheme != "bitchord") return
+        playbackUri = uri
         scope.launch {
             val key = keyFactory.buildCacheKey(DataSpec(uri))
             runCatching {
@@ -1506,8 +1519,11 @@ object AudioCache {
                 }
             }
             // METH: FLAC is about five times YouTube's size, so more of its opening is kept.
-            fetch(id, 0, if (StreamChoice.isSubstitute(id)) DIRECT_PRELOAD_BYTES else PRELOAD_BYTES)
-            DirectSourceGate.noteCached(id)
+            val chosen = StreamChoice.of(id)
+            if (chosen == null || !StreamContainer.isManifest(chosen.url)) {
+                fetch(id, 0, if (StreamChoice.isSubstitute(id)) DIRECT_PRELOAD_BYTES else PRELOAD_BYTES)
+                DirectSourceGate.noteCached(id)
+            }
         }
     }
 

@@ -298,7 +298,12 @@ object SourceResolver {
         val active = SourceRegistry.activeForPlayback()
         val youtube = active.firstOrNull { it.kind == SourceKind.YOUTUBE } ?: return null
         val request = requestForNow()
-        val (source, stream) = bestAcross(rankedAbove(youtube.configId, active), target, request)
+        // METH: ranked above YouTube, Spotify's audio competes for the song like any other
+        // source. Its search only runs when it is asked for on purpose — a hand pick or this
+        // rank — so every instance here is the picking one.
+        val candidates = rankedAbove(youtube.configId, active)
+            .map { if (it is ExtensionSource) it.picked() else it }
+        val (source, stream) = bestAcross(candidates, target, request, rankGraceMs = RANK_GRACE_MS)
             ?: return null
         // Says what was found, not what the caller will do with it. This
         // line used to read "substituted" unconditionally, including for
@@ -363,6 +368,7 @@ object SourceResolver {
             requireSharedArtist = target.artist.isNotBlank(),
             driftSec = upgradeSlackSec(),
             checkFileLength = true,
+            checkDead = true,
         )?.let { return it }
         // METH: the listener picked this source by hand, so a copy a little longer or shorter
         // (another master, a longer fade) is still theirs to hear.
@@ -377,6 +383,7 @@ object SourceResolver {
                 requireSharedArtist = target.artist.isNotBlank(),
                 driftSec = maxOf(upgradeSlackSec(), PICKED_DRIFT_SEC),
                 checkFileLength = false,
+                checkDead = true,
             )?.let { return it }
         }
         // 3. The matcher's own judgement alone: same title and version, artist or length agreeing
@@ -389,6 +396,7 @@ object SourceResolver {
             strictLength = false,
             requireSharedArtist = false,
             checkFileLength = false,
+            checkDead = true,
         )
     }
 
@@ -442,6 +450,7 @@ object SourceResolver {
                 driftSec = upgradeSlackSec(),
                 lengthLater = length?.let { pending -> { pending.await() } },
                 checkFileLength = true,
+                rankGraceMs = RANK_GRACE_MS,
             )
         } finally {
             length?.cancel()
@@ -659,18 +668,19 @@ object SourceResolver {
                 strictLength = strictLength,
                 refine = { _, stream -> keep(stream) },
                 timeoutMs = budgetMs,
-            ) { source, stream ->
-                val ok = wantsLossless || stream.format.isLossless != true
-                if (!ok) {
-                    TrackLog.d(
-                        TAG,
-                        "${source.displayName} offered ${stream.format.summary}; " +
-                            "more than this download asked for, kept in reserve",
-                    )
-                    if (losslessOverBudget == null) losslessOverBudget = source to stream
-                }
-                ok
-            }
+                accept = { source, stream ->
+                    val ok = wantsLossless || stream.format.isLossless != true
+                    if (!ok) {
+                        TrackLog.d(
+                            TAG,
+                            "${source.displayName} offered ${stream.format.summary}; " +
+                                "more than this download asked for, kept in reserve",
+                        )
+                        if (losslessOverBudget == null) losslessOverBudget = source to stream
+                    }
+                    ok
+                },
+            )
         }
 
         // Every bit-exact source asked at once, then read in rank order. Walked
@@ -903,13 +913,14 @@ object SourceResolver {
         checkFileLength: Boolean = false,
         refine: suspend (MusicSource, SourceStream) -> SourceStream? = { _, stream -> stream },
         timeoutMs: Long? = null,
+        rankGraceMs: Long = 0,
         accept: (MusicSource, SourceStream) -> Boolean = { _, _ -> true },
     ): Pair<MusicSource, SourceStream>? = coroutineScope {
         val until = timeoutMs?.let { System.nanoTime() + it * 1_000_000 }
         val rank = sources.withIndex().associate { (index, source) -> source to index }
-        val running: MutableList<Deferred<Pair<MusicSource, SourceStream?>>> = sources
-            .map { source ->
-                async {
+        val running: MutableList<Pair<Int, Deferred<Pair<MusicSource, SourceStream?>>>> = sources
+            .mapIndexed { index, source ->
+                index to async {
                     source to matchAndStream(
                         source,
                         target,
@@ -925,24 +936,26 @@ object SourceResolver {
             }
             .toMutableList()
         var best: Pair<MusicSource, SourceStream>? = null
+        var graceUntil: Long? = null
         try {
             while (running.isNotEmpty()) {
                 val awaiting = suspend {
                     select {
-                        running.forEach { candidate -> candidate.onAwait { candidate } }
+                        running.forEach { (_, candidate) -> candidate.onAwait { candidate } }
                     }
                 }
-                val first = if (until == null) {
+                val deadline = listOfNotNull(until, graceUntil).minOrNull()
+                val first = if (deadline == null) {
                     awaiting()
                 } else {
-                    withTimeoutOrNull(remainingMs(until)) { awaiting() } ?: break
+                    withTimeoutOrNull(remainingMs(deadline)) { awaiting() } ?: break
                 }
                 // Anything that crossed the line while that one was being waited
                 // on is already sitting there. Folding those in costs no time at
                 // all and is what lets rank break a tie between two sources that
                 // both answered quickly.
-                val ready = listOf(first) + running.filter { it !== first && it.isCompleted }
-                running -= ready.toSet()
+                val ready = listOf(first) + running.filter { it.second !== first && it.second.isCompleted }.map { it.second }
+                running -= running.filter { it.second in ready }.toSet()
                 for (done in ready) {
                     val (source, stream) = done.await()
                     if (stream == null) continue
@@ -952,15 +965,27 @@ object SourceResolver {
                         (!isBetter(held.second.format, stream.format) && rank.getValue(source) < rank.getValue(held.first))
                     if (wins) best = source to stream
                 }
-                // Playback needs the first usable answer so sound can start.
-                // An upgrade is different: it runs while audio is already
-                // playing, and its caller explicitly requested every source's
-                // patient result. Let every source finish so a fast lower tier
-                // cannot cancel a later, better rendition.
-                if (best != null && !waitForAll) break
+                // A higher-ranked source still searching is not a loss yet: it is only
+                // slower. Give it a short grace window once something has answered, so
+                // a fast lower source (Spotify's audio) cannot skip past the addon the
+                // listener put on top. Past the window the first answer goes out.
+                if (best != null && !waitForAll) {
+                    if (graceUntil == null && rankGraceMs > 0) {
+                        val bestRank = rank.getValue(best.first)
+                        val higherRunning = running.any { (index, deferred) -> index < bestRank && !deferred.isCompleted }
+                        if (higherRunning) {
+                            graceUntil = System.nanoTime() + rankGraceMs * 1_000_000
+                            continue
+                        }
+                    }
+                    val higherLeft = graceUntil != null && running.any { (index, deferred) ->
+                        index < rank.getValue(best.first) && !deferred.isCompleted
+                    }
+                    if (!higherLeft) break
+                }
             }
         } finally {
-            running.forEach { it.cancel() }
+            running.forEach { (_, deferred) -> deferred.cancel() }
         }
         best
     }
@@ -990,6 +1015,7 @@ object SourceResolver {
         driftSec: Int = UPGRADE_DRIFT_SEC,
         lengthLater: (suspend () -> Int?)? = null,
         checkFileLength: Boolean = false,
+        checkDead: Boolean = false,
     ): SourceStream? {
         var matchOn = target
         for (query in TrackMatcher.queries(target)) {
@@ -1055,6 +1081,7 @@ object SourceResolver {
                 // Only the patient lookups can afford to open more than one row.
                 compareRows = waitForAll,
                 checkFileLength = checkFileLength,
+                checkDead = checkDead,
             )
         }
         return null
@@ -1165,6 +1192,7 @@ object SourceResolver {
         sameLengthSec: Int = SAME_RECORDING_SEC,
         compareRows: Boolean = false,
         checkFileLength: Boolean = false,
+        checkDead: Boolean = false,
     ): SourceStream? {
         val wantsLossless = request is StreamRequest.Lossless
         val ordered = preferred(matches, target, wantsLossless, sameLengthSec)
@@ -1187,7 +1215,8 @@ object SourceResolver {
             )
             // Dropped outright, not kept as a floor: a clip is not a lesser
             // copy of the recording, it is not the recording.
-            if (checkFileLength && cutShort(source, match, stream, target)) continue
+            if (checkFileLength && cutShort(source, match, stream, target, verifyAlive = checkDead)) continue
+            if (!checkFileLength && checkDead && deadStream(source, match, stream)) continue
             val served = stream.format
             if (!wantsLossless || served.isLossless == true || served.isDolbyAtmos || served.statesNothingLossy) {
                 TrackLog.d(
@@ -1237,15 +1266,34 @@ object SourceResolver {
         match: Song,
         stream: SourceStream,
         target: TrackMatcher.Target,
+        verifyAlive: Boolean = false,
     ): Boolean {
+        val probe = StreamLengthProbe.probe(stream, force = verifyAlive)
+        if (probe.dead) {
+            TrackLog.w(
+                TAG,
+                "${source.displayName} served a dead stream for '${match.title}' (404/410); looking further",
+            )
+            return true
+        }
         val expectedSec = target.durationSec ?: TrackMatcher.secondsOf(match.durationText) ?: return false
         if (StreamContainer.isManifest(stream.url)) return false
-        val bytes = StreamLengthProbe.bytesOf(stream) ?: return false
+        val bytes = probe.bytes ?: return false
         if (!StreamLengthProbe.tooShort(bytes, stream.format, expectedSec, upgradeSlackSec())) return false
         TrackLog.w(
             TAG,
             "${source.displayName} served ${bytes / 1024}kB of ${stream.format.summary} for " +
                 "'${match.title}', too little to hold ${expectedSec}s — a preview or a cut-off file; looking further",
+        )
+        return true
+    }
+
+    /** Whether [stream] answers 404/410 — a dead URL must not count as a found copy. */
+    private suspend fun deadStream(source: MusicSource, match: Song, stream: SourceStream): Boolean {
+        if (!StreamLengthProbe.probe(stream, force = true).dead) return false
+        TrackLog.w(
+            TAG,
+            "${source.displayName} served a dead stream for '${match.title}' (404/410); looking further",
         )
         return true
     }
@@ -1368,6 +1416,20 @@ object SourceResolver {
      * sitting next to it in the same search results under the same name.
      */
     private const val SAME_RECORDING_SEC = 3
+
+    /**
+     * How long a source that has already answered waits for the sources ranked
+     * above it before its answer goes out.
+     *
+     * Without it the race went to whoever answered first, so a fast lower
+     * source (Spotify's audio, or a quick addon) skipped the addon the listener
+     * had put on top of the list while that addon was still searching. Long
+     * enough for an addon fronting several catalogues (often more than 8s) or a
+     * module walking its backends (7-13s). The callers bound the wait: the
+     * substitute lookup gives up at 20s, and a track that cannot wait starts on
+     * YouTube meanwhile and swaps when the lookup lands.
+     */
+    internal const val RANK_GRACE_MS = 15_000L
 
     /**
      * The top of YouTube's own AAC ladder, and so the bar a lossy source has to

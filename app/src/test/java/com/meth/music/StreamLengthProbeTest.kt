@@ -78,4 +78,19 @@ class StreamLengthProbeTest {
         server.enqueue(MockResponse().setResponseCode(403))
         assertNull(StreamLengthProbe.bytesOf(SourceStream(server.url("/a.mp3").toString())))
     }
+
+    @Test
+    fun `a gone stream is reported dead rather than unmeasured`() = runBlocking {
+        server.enqueue(MockResponse().setResponseCode(404))
+        val probe = StreamLengthProbe.probe(SourceStream(server.url("/a.mp3").toString()))
+        assertTrue(probe.dead)
+        assertNull(probe.bytes)
+
+        server.enqueue(MockResponse().setResponseCode(410))
+        assertTrue(StreamLengthProbe.probe(SourceStream(server.url("/b.mp3").toString())).dead)
+
+        server.enqueue(MockResponse().setResponseCode(403))
+        val forbidden = StreamLengthProbe.probe(SourceStream(server.url("/c.mp3").toString()))
+        assertFalse(forbidden.dead)
+    }
 }

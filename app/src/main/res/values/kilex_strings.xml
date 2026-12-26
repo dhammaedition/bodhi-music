@@ -272,6 +272,7 @@
     <string name="meth_play_from_order">Try in this order</string>
     <string name="meth_play_from_order_sub">Every song tries the top source first, then the next. Drag to change it.</string>
     <string name="meth_play_from_tap_top">Tap to play this song here, and the next songs too</string>
+    <string name="meth_play_from_tap_only">Tap to play this song from here only</string>
     <string name="meth_play_from_subtitle">Pick where this song plays from. It switches without a break.</string>
     <string name="meth_play_from_playing">Playing from here now</string>
     <string name="meth_play_from_trying">Looking for this song here…</string>
@@ -282,6 +283,8 @@
     <string name="meth_play_from_every_song">Tap to play every song from here</string>
     <string name="meth_play_from_kept">Playing. Next songs play from here too</string>
     <string name="meth_play_from_now">Playing now</string>
+    <string name="meth_source_promote_title">Move picked source to top</string>
+    <string name="meth_source_promote_sub">Tapping a source in Play from also makes it the first source tried for the songs after it.</string>
     <string name="meth_pipe_source">Source</string>
     <string name="meth_pipe_format">Format</string>
     <string name="meth_pipe_resolution">Bit depth / sample rate</string>

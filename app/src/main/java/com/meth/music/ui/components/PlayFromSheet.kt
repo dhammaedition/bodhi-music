@@ -84,8 +84,30 @@ private fun PlayFromContent(onOpenPipeline: () -> Unit) {
     // Spotify's ads, as in Spotify's own app).
     // METH D44: in the order songs try them.
     val sources = SourceRegistry.inPriority(configs).filter { it.enabled && it.isComplete }
-    val playingId = sources.firstOrNull { it.kind != SourceKind.YOUTUBE && it.displayName == stats?.sourceName }?.id
-        ?: sources.firstOrNull { it.kind == SourceKind.YOUTUBE }?.id
+    // METH: match the exact configured source id when known, so two sources sharing a display
+    // name ("Muzo Data" twice) never mark the wrong row as playing. The display-name fallback is
+    // only for snapshots taken before the exact id was recorded; a known id that is not in the
+    // enabled list (disabled/removed) must not fall back to another source with the same name.
+    val exactPlayingId = stats?.sourceConfigId
+    val playingId = if (exactPlayingId != null) {
+        exactPlayingId.takeIf { id -> sources.any { it.id == id } }
+    } else {
+        sources.firstOrNull { it.kind != SourceKind.YOUTUBE && it.displayName == stats?.sourceName }?.id
+            ?: sources.firstOrNull { it.kind == SourceKind.YOUTUBE }?.id
+    }
+    // Disambiguate identical names in the sheet only; stored names stay untouched. Numbering
+    // is stable across reordering (by config id), so "Muzo Data 1" never becomes "Muzo Data 2".
+    val nameGroups = configs.groupBy { it.displayName }.filterValues { it.size > 1 }
+    val labels = sources.associate { config ->
+        val group = nameGroups[config.displayName]
+        val label = if (group != null) {
+            val n = group.sortedBy { it.id }.indexOfFirst { it.id == config.id } + 1
+            "${config.displayName} $n"
+        } else {
+            config.displayName
+        }
+        config.id to label
+    }
     val busy = stats?.mediaId?.let { it in racing } == true || status.values.any { it == PlayFrom.Status.TRYING }
 
     Column(
@@ -107,6 +129,7 @@ private fun PlayFromContent(onOpenPipeline: () -> Unit) {
                 if (i > 0) Box(Modifier.fillMaxWidth().padding(start = 64.dp).height(0.5.dp).background(Color.White.copy(alpha = 0.08f)))
                 SourceRow(
                     config = config,
+                    label = labels[config.id] ?: config.displayName,
                     playing = config.id == playingId,
                     status = status[config.id],
                     allowed = SourceRegistry.permitsForPlayback(config.id),
@@ -135,7 +158,7 @@ private fun PlayFromContent(onOpenPipeline: () -> Unit) {
                 com.meth.music.ui.screens.ReorderableAddons(
                     addons = order,
                     onReorder = { list -> SourceRegistry.reorder(list.map { it.id }) },
-                ) { position, config, handle -> OrderRow(position, config, handle) }
+                ) { position, config, handle -> OrderRow(position, config, labels[config.id] ?: config.displayName, handle) }
             }
         }
 
@@ -148,7 +171,7 @@ private fun PlayFromContent(onOpenPipeline: () -> Unit) {
         )
         Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp)).background(CardColor).padding(vertical = 6.dp)) {
             val s = stats
-            InfoLine(stringResource(R.string.meth_pipe_source), s?.sourceName ?: sources.firstOrNull { it.id == playingId }?.displayName ?: "—")
+            InfoLine(stringResource(R.string.meth_pipe_source), s?.sourceConfigId?.let { labels[it] } ?: s?.sourceName ?: playingId?.let { labels[it] } ?: "—")
             InfoLine(stringResource(R.string.meth_pipe_format), codecName(s?.container, s?.mimeType) ?: "—")
             InfoLine(
                 stringResource(R.string.meth_pipe_resolution),
@@ -182,7 +205,7 @@ private fun PlayFromContent(onOpenPipeline: () -> Unit) {
 
 /** METH D44: one row of the order: its place, its name, and the grip to drag it. */
 @Composable
-private fun OrderRow(position: Int, config: SourceConfig, handle: (@Composable () -> Unit)?) {
+private fun OrderRow(position: Int, config: SourceConfig, label: String, handle: (@Composable () -> Unit)?) {
     Row(
         verticalAlignment = Alignment.CenterVertically,
         modifier = Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 12.dp),
@@ -190,7 +213,7 @@ private fun OrderRow(position: Int, config: SourceConfig, handle: (@Composable (
         Text("$position", style = MaterialTheme.typography.bodyLarge, color = Muted, modifier = Modifier.width(22.dp))
         Column(Modifier.weight(1f)) {
             Text(
-                if (config.kind == SourceKind.YOUTUBE) stringResource(R.string.meth_own_service) else config.displayName,
+                if (config.kind == SourceKind.YOUTUBE) stringResource(R.string.meth_own_service) else label,
                 style = MaterialTheme.typography.bodyLarge,
                 fontWeight = FontWeight.Medium,
                 maxLines = 1,
@@ -205,9 +228,10 @@ private fun OrderRow(position: Int, config: SourceConfig, handle: (@Composable (
 }
 
 @Composable
-private fun SourceRow(config: SourceConfig, playing: Boolean, status: PlayFrom.Status?, allowed: Boolean, busy: Boolean) {
+private fun SourceRow(config: SourceConfig, label: String, playing: Boolean, status: PlayFrom.Status?, allowed: Boolean, busy: Boolean) {
     val trying = status == PlayFrom.Status.TRYING
     val settings by com.meth.music.data.settings.AppSettings.sourceSettings.collectAsStateWithLifecycle()
+    val promoteOnPick by com.meth.music.data.settings.AppSettings.promotePickedSource.collectAsStateWithLifecycle()
     // METH: "Play from" is for the song playing now only (D41), so nothing is kept.
     val kept = config.kind == SourceKind.EXTENSION && settings.playFrom == com.meth.music.data.settings.PlayFrom.EXTENSION
     // A picked Spotify can be tapped again for a song that stayed on YouTube.
@@ -226,7 +250,7 @@ private fun SourceRow(config: SourceConfig, playing: Boolean, status: PlayFrom.S
         SourceLogo(config)
         Spacer(Modifier.width(12.dp))
         Column(Modifier.weight(1f)) {
-            Text(config.displayName, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Medium, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(label, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Medium, maxLines = 1, overflow = TextOverflow.Ellipsis)
             val (line, color) = when {
                 playing && kept -> stringResource(R.string.meth_play_from_kept) to Live
                 playing -> stringResource(R.string.meth_play_from_playing) to Live
@@ -236,7 +260,8 @@ private fun SourceRow(config: SourceConfig, playing: Boolean, status: PlayFrom.S
                 !allowed -> stringResource(R.string.meth_play_from_needs_lossless) to Muted
                 config.kind == SourceKind.YOUTUBE -> stringResource(R.string.meth_play_from_original) to Muted
                 config.kind == SourceKind.EXTENSION -> stringResource(R.string.meth_play_from_every_song) to Muted
-                else -> stringResource(R.string.meth_play_from_tap_top) to Muted
+                promoteOnPick -> stringResource(R.string.meth_play_from_tap_top) to Muted
+                else -> stringResource(R.string.meth_play_from_tap_only) to Muted
             }
             Text(line, style = MaterialTheme.typography.bodySmall, color = color, maxLines = 2)
         }

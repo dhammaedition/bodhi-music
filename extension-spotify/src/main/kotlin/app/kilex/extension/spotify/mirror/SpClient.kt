@@ -109,6 +109,41 @@ internal class SpClient(
 
     private fun retryAfterMs(r: HttpResponse): Long? =
         r.headers["retry-after"]?.trim()?.toLongOrNull()?.coerceIn(0, 300)?.times(1000)
+
+    /**
+     * One attempt, no 429 ladder: a 401 still refreshes the token once, but a 429 comes straight
+     * back as [EngineException.RateLimited] for the caller to count. The licence endpoint refuses in
+     * bursts that outlast a per-request ladder (see [LicenceGate]), and every retry there is another
+     * POST that pushes the window out, so the waiting belongs to the caller, not here.
+     */
+    suspend fun sendOnce(
+        method: String,
+        url: String,
+        profile: HeaderProfile,
+        body: ByteArray? = null,
+        accept: String = "*/*",
+        contentType: String? = null,
+        extra: Map<String, String> = emptyMap(),
+    ): HttpResponse {
+        var refreshed = false
+        while (true) {
+            val h = headers(url, profile, accept, contentType, refreshed, extra)
+            val r = http.request(HttpRequest(method, url, h, body))
+            when {
+                r.status in 200..299 -> return r
+                r.status == 401 && (profile == HeaderProfile.PLAYER || profile == HeaderProfile.AUTH) -> {
+                    if (refreshed) {
+                        onEvent(EngineEvent.Unauthorized(url))
+                        throw EngineException.Unauthorized(url)
+                    }
+                    refreshed = true
+                    onEvent(EngineEvent.TokenRefreshed(url))
+                }
+                r.status == 429 -> throw EngineException.RateLimited(url, retryAfterMs(r) ?: 0L)
+                else -> throw EngineException.HttpStatus(url, r.status, r.text().take(300))
+            }
+        }
+    }
 }
 
 /** Headers any browser fetch from open.spotify.com carries (measured on every call of the capture). */

@@ -51,6 +51,8 @@ object NerdStats {
         val claimed: StreamFormat? = null,
         /** Authoritative source/provider that supplied this stream. */
         val sourceName: String? = null,
+        /** METH: the configured source id serving this stream, when one is known. */
+        val sourceConfigId: String? = null,
         /**
          * The file's container where it says something the codec doesn't —
          * "DSF" or "DFF" for DSD, which reaches the decoder as plain PCM.
@@ -296,6 +298,21 @@ object NerdStats {
     /** Authoritative source name that supplied the stream, keyed by media/track id. */
     private val sources = ConcurrentHashMap<String, String>()
 
+    /** METH: configured source id for the stream, keyed by media/track id (names can repeat). */
+    private val sourceConfigIds = ConcurrentHashMap<String, String>()
+
+    fun recordSourceConfigId(mediaId: String?, configId: String?) {
+        if (mediaId.isNullOrBlank()) return
+        if (configId.isNullOrBlank()) {
+            sourceConfigIds.remove(mediaId)
+            return
+        }
+        if (sourceConfigIds.size >= MAX_REMEMBERED) sourceConfigIds.clear()
+        sourceConfigIds[mediaId] = configId
+    }
+
+    fun exactSourceConfigIdFor(mediaId: String?): String? = mediaId?.let { sourceConfigIds[it] }
+
     fun onStreamPicked(videoId: String, kbps: Int, source: String? = null) {
         if (kbps > 0) {
             // Enough for the queue in hand; this is a lookup, not a store.
@@ -303,7 +320,10 @@ object NerdStats {
             picked[videoId] = kbps
         }
         if (!source.isNullOrBlank()) {
-            if (sources.size >= MAX_REMEMBERED) sources.clear()
+            if (sources.size >= MAX_REMEMBERED) {
+                sources.clear()
+                sourceConfigIds.clear()
+            }
             sources[videoId] = source
         }
     }
@@ -314,14 +334,20 @@ object NerdStats {
         if (declared.size >= MAX_REMEMBERED) declared.clear()
         declared[trackId] = format
         if (!source.isNullOrBlank()) {
-            if (sources.size >= MAX_REMEMBERED) sources.clear()
+            if (sources.size >= MAX_REMEMBERED) {
+                sources.clear()
+                sourceConfigIds.clear()
+            }
             sources[trackId] = source
         }
     }
 
     fun recordSource(mediaId: String?, source: String?) {
         if (mediaId.isNullOrBlank() || source.isNullOrBlank()) return
-        if (sources.size >= MAX_REMEMBERED) sources.clear()
+        if (sources.size >= MAX_REMEMBERED) {
+            sources.clear()
+            sourceConfigIds.clear()
+        }
         sources[mediaId] = source
     }
 
@@ -382,6 +408,7 @@ object NerdStats {
         if (trackId != null) {
             declared.remove(trackId)
             sources.remove(trackId)
+            sourceConfigIds.remove(trackId)
         }
     }
 
@@ -428,6 +455,7 @@ object NerdStats {
         picked.clear()
         declared.clear()
         sources.clear()
+        sourceConfigIds.clear()
     }
 
     private const val MAX_REMEMBERED = 64

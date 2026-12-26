@@ -1,5 +1,7 @@
 package com.meth.music.playback
 
+import android.net.Uri
+import androidx.media3.common.MediaItem
 import androidx.media3.common.MimeTypes
 import java.util.concurrent.ConcurrentHashMap
 import java.util.Locale
@@ -50,6 +52,59 @@ object StreamContainer {
         val fragment = if (fragmentAt >= 0) uri.substring(fragmentAt) else ""
         val separator = if ('?' in base) '&' else '?'
         return "$base$separator$REOPEN_PARAMETER=$transport$fragment"
+    }
+
+    /**
+     * Marks [uri] so Media3 rebuilds the source for [mime]: `dash`, `hls`, or null for
+     * progressive audio. Replaces an earlier reopen marker rather than stacking one.
+     */
+    fun markedForReopen(uri: String, mime: String?): String {
+        val transport = when (mime) {
+            MimeTypes.APPLICATION_MPD -> "dash"
+            MimeTypes.APPLICATION_M3U8 -> "hls"
+            null -> "audio"
+            else -> return uri
+        }
+        val fragmentAt = uri.indexOf('#')
+        val base = if (fragmentAt >= 0) uri.substring(0, fragmentAt) else uri
+        val fragment = if (fragmentAt >= 0) uri.substring(fragmentAt) else ""
+        val query = base.substringBefore('?')
+        val kept = base.substringAfter('?', "").split('&')
+            .filter { it.isNotEmpty() && !it.startsWith("$REOPEN_PARAMETER=") }
+        return "$query?${(kept + "$REOPEN_PARAMETER=$transport").joinToString("&")}$fragment"
+    }
+
+    /** The manifest-reopen marker on [uri], or null when it is an ordinary progressive URI. */
+    fun reopenMarker(uri: Uri): String? = uri.getQueryParameter(REOPEN_PARAMETER)
+
+    /**
+     * Removes any manifest-reopen marker from [uri], restoring the progressive
+     * virtual URI a Spotify-fallback retry must open after a manifest failed.
+     */
+    fun clearReopen(uri: String): String {
+        val fragmentAt = uri.indexOf('#')
+        val base = if (fragmentAt >= 0) uri.substring(0, fragmentAt) else uri
+        val fragment = if (fragmentAt >= 0) uri.substring(fragmentAt) else ""
+        val q = base.indexOf('?')
+        if (q < 0) return uri
+        val path = base.substring(0, q)
+        val kept = base.substring(q + 1).split('&')
+            .filter { it.isNotEmpty() && !it.startsWith("$REOPEN_PARAMETER=") }
+        return if (kept.isEmpty()) "$path$fragment" else "$path?${kept.joinToString("&")}$fragment"
+    }
+
+    /**
+     * What the first bytes of a stream actually are: an HLS playlist, a DASH manifest, or
+     * null for anything else (audio bytes). Used when a declaration or a URL ending turns
+     * out not to match what the server sends.
+     */
+    fun sniffManifestMime(bytes: ByteArray): String? {
+        val text = String(bytes, Charsets.UTF_8).trimStart('\uFEFF', ' ', '\t', '\r', '\n')
+        return when {
+            text.startsWith("#EXTM3U") -> MimeTypes.APPLICATION_M3U8
+            text.contains("<MPD") -> MimeTypes.APPLICATION_MPD
+            else -> null
+        }
     }
 
     /**
@@ -125,14 +180,25 @@ object StreamContainer {
      * — last write wins, and the last write is what is playing.
      */
     private val serving = ConcurrentHashMap<String, String>()
+    private val servingHeaders = ConcurrentHashMap<String, Map<String, String>>()
 
-    /** Records that [mediaId] is being served from [url]. */
-    fun served(mediaId: String, url: String) {
+    /** Records that [mediaId] is being served from [url] with [headers]. */
+    fun served(mediaId: String, url: String, headers: Map<String, String> = emptyMap()) {
         // Bounded rather than pruned: nothing here is a promise the way
         // [StreamChoice]'s entries are, so the cheap eviction is the right one.
-        if (serving.size >= MAX_REMEMBERED) serving.clear()
+        if (serving.size >= MAX_REMEMBERED) {
+            serving.clear()
+            servingHeaders.clear()
+        }
         serving[mediaId] = url
+        servingHeaders[mediaId] = headers
     }
+
+    /** The real URL [mediaId] was last served from, or null before it resolved. */
+    fun servedUrl(mediaId: String): String? = serving[mediaId]
+
+    /** The headers that URL was opened with. */
+    fun servedHeaders(mediaId: String): Map<String, String> = servingHeaders[mediaId].orEmpty()
 
     /**
      * The mime type [mediaId]'s current stream needed and did not get, or null
@@ -143,3 +209,13 @@ object StreamContainer {
     private const val REOPEN_PARAMETER = "manifest_reopen"
     private const val MAX_REMEMBERED = 64
 }
+
+/**
+ * Sets the media type [streamUrl] needs, or clears an earlier declaration.
+ *
+ * A `MediaItem` reopened as a manifest keeps that MIME through `buildUpon()`,
+ * so without the null here a later swap to a plain audio stream inherited
+ * HLS/DASH and was parsed as a manifest instead of audio.
+ */
+fun MediaItem.Builder.withStreamType(streamUrl: String): MediaItem.Builder =
+    setMimeType(StreamContainer.manifestMimeOf(streamUrl))

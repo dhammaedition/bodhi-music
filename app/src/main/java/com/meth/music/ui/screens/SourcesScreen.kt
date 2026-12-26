@@ -144,6 +144,7 @@ fun SourcesScreen(
     /** Last known reachability per source, filled in as the probes come back. */
     val health = remember { mutableStateMapOf<String, SourceHealth>() }
     val losslessOutput by LosslessOutput.state.collectAsStateWithLifecycle()
+    val promotePickedSource by AppSettings.promotePickedSource.collectAsStateWithLifecycle()
 
     val foreground = rememberIsForeground()
     val probeTargets = remember(configs) {
@@ -215,6 +216,21 @@ fun SourcesScreen(
         val monochrome = configs.firstOrNull { it.kind == SourceKind.MONOCHROME }
         LosslessCard(monochrome, monochrome?.let { health[it.id] })
 
+        SettingsGroup {
+            SettingsRow(
+                icon = SfIcons.SourcesOrder,
+                title = stringResource(R.string.meth_source_promote_title),
+                subtitle = stringResource(R.string.meth_source_promote_sub),
+                trailing = {
+                    IosSwitch(
+                        checked = promotePickedSource,
+                        onCheckedChange = AppSettings::setPromotePickedSource,
+                    )
+                },
+                onClick = { AppSettings.setPromotePickedSource(!promotePickedSource) },
+            )
+        }
+
         SettingsGroup(
             header = stringResource(R.string.sources_order_header),
             footer = buildString {
@@ -228,12 +244,11 @@ fun SourcesScreen(
                 }
             },
         ) {
-            // METH D44: one list in the order songs try the sources, all of it draggable. The
-            // song's own service (YouTube Music for YouTube songs, Spotify for Spotify songs) is
-            // one row: sources above it are tried first, sources below only when it fails.
+            // METH D44: one list in the order songs try the sources, all of it draggable, Spotify's
+            // row included: above YouTube Music it is asked for a song both services have.
             // Monochrome is listed while it is on (its switch is the Lossless card's).
             val ordered = SourceRegistry.inPriority(configs).filterNot {
-                it.kind == SourceKind.EXTENSION || (it.kind == SourceKind.MONOCHROME && !it.enabled)
+                it.kind == SourceKind.MONOCHROME && !it.enabled
             }
 
             val row: @Composable (Int, SourceConfig, (@Composable () -> Unit)?) -> Unit =

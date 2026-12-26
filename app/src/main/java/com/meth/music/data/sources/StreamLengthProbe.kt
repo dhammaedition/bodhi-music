@@ -24,6 +24,9 @@ import java.util.concurrent.TimeUnit
  */
 internal object StreamLengthProbe {
 
+    /** What one ranged probe found: a total size when known, or that the URL is gone. */
+    internal data class Probe(val bytes: Long?, val dead: Boolean = false)
+
     /**
      * The file's total size in bytes, or null when the server will not say.
      *
@@ -32,28 +35,40 @@ internal object StreamLengthProbe {
      * `Content-Range`. A server that ignores the range answers 200 with the
      * whole file's `Content-Length`; the body is closed unread.
      */
-    suspend fun bytesOf(stream: SourceStream): Long? = stream.knownBytes ?: withContext(Dispatchers.IO) {
-        try {
-            val request = Request.Builder()
-                .url(stream.url)
-                .apply { stream.headers.forEach { (name, value) -> header(name, value) } }
-                .header("Range", "bytes=0-0")
-                .get()
-                .build()
-            client.newCall(request).execute().use { response ->
-                when (response.code) {
-                    206 -> response.header("Content-Range")
-                        ?.substringAfterLast('/')
-                        ?.trim()
-                        ?.toLongOrNull()
-                    200 -> response.header("Content-Length")?.toLongOrNull()
-                    else -> null
-                }?.takeIf { it > 0 }
+    suspend fun bytesOf(stream: SourceStream): Long? = probe(stream).bytes
+
+    /** As [bytesOf], also telling a dead URL (404/410) apart from an unmeasured one. */
+    suspend fun probe(stream: SourceStream, force: Boolean = false): Probe {
+        if (!force) stream.knownBytes?.let { return Probe(it) }
+        return withContext(Dispatchers.IO) {
+            try {
+                val request = Request.Builder()
+                    .url(stream.url)
+                    .apply { stream.headers.forEach { (name, value) -> header(name, value) } }
+                    .header("Range", "bytes=0-0")
+                    .get()
+                    .build()
+                client.newCall(request).execute().use { response ->
+                    when (response.code) {
+                        404, 410 -> Probe(bytes = null, dead = true)
+                        206 -> Probe(
+                            response.header("Content-Range")
+                                ?.substringAfterLast('/')
+                                ?.trim()
+                                ?.toLongOrNull(),
+                        )
+                        200 -> Probe(response.header("Content-Length")?.toLongOrNull())
+                        else -> Probe(null)
+                    }.let { if (it.bytes != null && it.bytes <= 0) Probe(null) else it }
+                }
+            } catch (e: Exception) {
+                // Unmeasured is not short. Cancellation included: the caller's
+                // own scope still sees it at its next suspension point.
+                Probe(null)
             }
-        } catch (e: Exception) {
-            // Unmeasured is not short. Cancellation included: the caller's
-            // own scope still sees it at its next suspension point.
-            null
+        }.let { measured ->
+            if (measured.dead || measured.bytes != null) measured
+            else stream.knownBytes?.let { Probe(it) } ?: measured
         }
     }
 
