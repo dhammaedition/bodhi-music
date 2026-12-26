@@ -498,4 +498,14 @@ class ModuleSource(
          */
         const val MOD_SEPARATOR = "::"
     }
+
+    /**
+     * Closes this source's interpreters and their caches.
+     *
+     * Reachable when the source is edited or removed. Nothing called it before, so a removed
+     * module source kept up to twelve loaded engines and their guest scopes until process death.
+     */
+    fun release() {
+        manager.unloadAll()
+    }
 }

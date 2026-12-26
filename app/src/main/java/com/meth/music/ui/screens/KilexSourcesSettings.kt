@@ -61,7 +61,7 @@ import com.meth.music.ui.components.SourceMark
 @Composable
 internal fun KilexSourceChoices(extensionName: String) {
     val settings by AppSettings.sourceSettings.collectAsStateWithLifecycle()
-    fun set(change: (SourceSettings) -> SourceSettings) = AppSettings.setSourceSettings(change(settings))
+    fun set(change: (SourceSettings) -> SourceSettings) = AppSettings.updateSourceSettings(change)
     val youtube = Pill(stringResource(R.string.kilex_service_youtube), Provider.YOUTUBE_MUSIC, caption = stringResource(R.string.meth_pick_youtube))
     val extension = Pill(extensionName, Provider.EXTENSION, extensionName, caption = stringResource(R.string.meth_pick_extension, extensionName))
     val both = Pill(stringResource(R.string.kilex_service_both), null, both = true, extensionName = extensionName, caption = stringResource(R.string.meth_pick_both))

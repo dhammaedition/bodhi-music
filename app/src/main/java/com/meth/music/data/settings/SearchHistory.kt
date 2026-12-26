@@ -8,7 +8,6 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.serialization.builtins.ListSerializer
 import kotlinx.serialization.builtins.serializer
 import kotlinx.serialization.json.Json
-import com.meth.music.data.model.EntityType
 import com.meth.music.data.model.SearchHistoryEntity
 import com.meth.music.data.model.withCorrectedType
 
@@ -76,12 +75,9 @@ object SearchHistory {
      */
     fun reload() {
         if (!this::prefs.isInitialized) return
-        // METH: older builds persisted rich entity rows; the recents list is plain
-        // text now, so drop those and keep only the typed search terms.
         _recent.value = runCatching {
             json.decodeFromString(serializer, prefs.getString(KEY_HISTORY, null) ?: "[]")
                 .map { it.withCorrectedType() }
-                .filter { it.id.startsWith("q:") && it.title.isNotBlank() }
         }.getOrDefault(emptyList())
         _addonRecent.value = runCatching {
             json.decodeFromString(addonSerializer, prefs.getString(KEY_ADDON_HISTORY, null) ?: "[]")
@@ -91,33 +87,10 @@ object SearchHistory {
     /**
      * Records [entity], or moves it back to the top if it's already there.
      * Matching is by id so re-tapping an existing entity updates its timestamp.
-     *
-     * METH: recent searches are text only, like METH 0.0.4/0.0.5. Entity records
-     * (tracks, albums, artists, playlists) are intentionally not saved here: a
-     * typed query must never become a fake track row with a blank cover. Callers
-     * that record a result are kept as no-ops so old call sites cannot regress
-     * the list back to artwork rows.
      */
     fun record(entity: SearchHistoryEntity) {
-        if (entity.id.startsWith("q:")) {
-            val term = entity.title.trim()
-            if (term.isNotEmpty()) {
-                saveTerms((listOf(term) + _recent.value.map { it.title }).distinctBy { it.lowercase() }.take(MAX_ENTRIES))
-            }
-        }
-    }
-
-    private fun saveTerms(terms: List<String>) {
-        val entities = terms.map { term ->
-            SearchHistoryEntity(
-                id = "q:" + term.lowercase(),
-                title = term,
-                subtitle = "",
-                artworkUrl = null,
-                entityType = EntityType.OTHER,
-            )
-        }
-        save(entities)
+        val deduped = _recent.value.filterNot { it.id.equals(entity.id, ignoreCase = true) }
+        save((listOf(entity) + deduped).take(MAX_ENTRIES))
     }
 
     fun remove(id: String) {

@@ -83,9 +83,9 @@ private fun DownloadMoveCard(toPublic: Boolean) {
         Modifier
             .fillMaxWidth()
             .padding(start = ROW_INSET, end = ROW_INSET, bottom = 14.dp)
-            .clip(RoundedCornerShape(18.dp))
+            .clip(CardShape)
             .background(MaterialTheme.colorScheme.onBackground.copy(alpha = 0.05f))
-            .padding(14.dp),
+            .padding(16.dp),
     ) {
         if (moving != null) {
             Text(

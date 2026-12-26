@@ -5,6 +5,7 @@ import android.net.Uri
 import com.meth.music.BuildConfig
 import com.meth.music.data.settings.AppSettings
 import com.meth.music.data.settings.SearchHistory
+import com.meth.music.download.Downloads
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -123,9 +124,10 @@ object Backup {
 
         ListeningStats.importAll(file.listening)
         AppSettings.importPrefs(file.settings.mapValues { it.value.decoded() })
-        // Shares AppSettings' preference file, so it has already been
-        // overwritten by the line above — it just doesn't know yet.
+        // Share AppSettings' preference file, so the line above already overwrote them;
+        // they just don't know yet.
         SearchHistory.reload()
+        Downloads.reload()
         Summary(
             months = file.listening.size,
             settings = file.settings.size,

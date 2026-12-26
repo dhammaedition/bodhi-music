@@ -4334,7 +4334,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         runSearch(refresh = true)
     }
 
-    /** Saves a submitted query as a recent search; tapping it runs the search again. */
+    /** Saves a submitted query as a plain-text recent search; tapping it runs the search again. */
     private fun recordSearchQuery(query: String) {
         val term = query.trim()
         if (term.isEmpty()) return
@@ -5688,6 +5688,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         val browseId = ref.browseId
         // METH: tapped twice (Go to song radio), the page is already on top: don't stack a copy.
         if (_detailStack.value.lastOrNull()?.browseId == browseId) return
+        val saves = ref.kind == CardKind.ALBUM || ref.kind == CardKind.PLAYLIST
         _detailStack.value += DetailPage(
             browseId = browseId,
             title = title,
@@ -5696,12 +5697,16 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
             songs = UiState.Loading,
             type = if (ref.kind == CardKind.ALBUM) BrowseType.ALBUM else BrowseType.PLAYLIST,
             provider = Provider.EXTENSION,
+            // An extension release is saveable on its service; the cached library below
+            // only fills in whether it is already saved. Waiting for that read (or for
+            // the extension to be found) left the save button greyed out.
+            library = if (saves && ref.cardId != com.meth.music.extension.KilexSpotify.LIKED_ID) {
+                LibraryState(ref.cardId, false)
+            } else null,
         )
         viewModelScope.launch {
-            val editor = ExtensionHost.find(ref.extensionId)?.takeIf { it.has(ExtensionFeature.EDIT) }
-            if (editor != null && ref.cardId != com.meth.music.extension.KilexSpotify.LIKED_ID) {
-                val cached = ExtensionCalls.cachedLibrary(getApplication(), editor.id).orEmpty()
-                // Which playlists are the listener's, even when the Library tab wasn't opened first.
+            if (saves && ref.cardId != com.meth.music.extension.KilexSpotify.LIKED_ID) {
+                val cached = ExtensionCalls.cachedLibrary(getApplication(), ref.extensionId).orEmpty()
                 com.meth.music.extension.KilexSpotify.rememberLibrary(cached)
                 val inLibrary = cached.any { it.id == ref.cardId }
                 _detailStack.value = _detailStack.value.map {

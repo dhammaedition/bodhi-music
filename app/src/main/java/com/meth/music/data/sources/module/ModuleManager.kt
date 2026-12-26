@@ -142,8 +142,9 @@ class ModuleManager {
                         if (!resp.isSuccessful) {
                             throw Exception("HTTP ${resp.code} from ${redactModuleUrl(sourceUrl)}")
                         }
-                        val body = resp.body?.string()
-                            ?: throw Exception("Empty body from ${redactModuleUrl(sourceUrl)}")
+                        val body = resp.body?.byteStream()?.use {
+                            String(readBounded(it, ModuleSandboxPolicy.MAX_RESPONSE_BYTES), Charsets.UTF_8)
+                        } ?: throw Exception("Empty body from ${redactModuleUrl(sourceUrl)}")
                         val modules = ModuleIndex.parseModules(json, body)
                         TrackLog.d(TAG, "  Parsed ${modules.size} modules")
                         modules

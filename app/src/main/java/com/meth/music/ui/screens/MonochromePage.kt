@@ -429,8 +429,8 @@ private fun Card(content: @Composable () -> Unit) {
     Column(
         Modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(18.dp))
-            .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.55f))
+            .clip(CardShape)
+            .background(cardColor())
             .padding(vertical = 4.dp),
     ) { content() }
 }
@@ -438,7 +438,7 @@ private fun Card(content: @Composable () -> Unit) {
 @Composable
 private fun SectionTitle(text: String) {
     Text(
-        text.uppercase(),
+        text,
         style = MaterialTheme.typography.labelMedium,
         color = MaterialTheme.colorScheme.onSurfaceVariant,
         modifier = Modifier.padding(start = 4.dp, top = 24.dp, bottom = 8.dp),

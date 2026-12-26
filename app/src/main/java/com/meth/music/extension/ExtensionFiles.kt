@@ -39,7 +39,9 @@ internal object ExtensionFiles {
     class BadExtension(message: String) : Exception(message)
 
     const val OLD_FILE = "This extension file is from an older version of the app. Add the newest file (spotify-1.5.kxt or newer)."
-    private const val MAX_FILE_BYTES = 40 * 1024 * 1024
+
+    /** Also the read cap when a file is picked, so a huge SAF document fails before it is loaded. */
+    const val MAX_FILE_BYTES = 40 * 1024 * 1024
     private val DEX = Regex("classes\\d*\\.dex")
     private val SAFE_ID = Regex("[A-Za-z0-9._-]{3,100}")
     private val json = Json { ignoreUnknownKeys = true }

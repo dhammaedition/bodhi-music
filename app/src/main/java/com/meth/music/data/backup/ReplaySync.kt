@@ -9,6 +9,7 @@ import com.meth.music.data.stats.BucketMath
 import com.meth.music.data.stats.ListeningStats
 import com.meth.music.data.stats.PeerListening
 import com.meth.music.data.stats.StoredBucket
+import com.meth.music.download.Downloads
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.Serializable
@@ -383,6 +384,7 @@ object ReplaySync {
         ListeningStats.importAll(combined)
         AppSettings.importPrefs(manifest.settings.mapValues { it.value.decoded() })
         SearchHistory.reload()
+        Downloads.reload()
 
         // What is in Drive for this partition is exactly what came down, so
         // the next sync uploads only what this phone adds to it.

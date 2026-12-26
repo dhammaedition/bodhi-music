@@ -61,8 +61,8 @@ fun connectSpotifyCard(viewModel: MainViewModel, onConnect: () -> Unit): (@Compo
 @Composable
 private fun ConnectCard(name: String, onConnect: () -> Unit, onClose: () -> Unit) {
     Surface(
-        shape = RoundedCornerShape(20.dp),
-        color = MaterialTheme.colorScheme.surfaceContainerHigh,
+        shape = RoundedCornerShape(16.dp),
+        color = MaterialTheme.colorScheme.surfaceVariant,
         modifier = Modifier
             .fillMaxWidth()
             .padding(horizontal = 16.dp, vertical = 6.dp),

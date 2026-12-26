@@ -90,8 +90,11 @@ object ExtensionHost {
      */
     suspend fun add(uri: Uri): Result<String> = runCatching {
         val bytes = withContext(Dispatchers.IO) {
-            app.contentResolver.openInputStream(uri)?.use { it.readBytes() }
-                ?: throw ExtensionFiles.BadExtension("Couldn't open that file.")
+            // Bounded, not readBytes(): a 4 GB document picked in the add-extension flow used to
+            // OOM the app before the 40 MB check inside read() could run.
+            app.contentResolver.openInputStream(uri)?.use {
+                com.meth.music.data.sources.readBounded(it, ExtensionFiles.MAX_FILE_BYTES.toLong())
+            } ?: throw ExtensionFiles.BadExtension("Couldn't open that file.")
         }
         val pkg = withContext(Dispatchers.Default) { ExtensionFiles.read(bytes) }
         write(pkg.manifest.id, bytes)

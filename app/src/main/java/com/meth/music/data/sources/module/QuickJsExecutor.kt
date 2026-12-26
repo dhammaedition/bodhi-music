@@ -70,7 +70,10 @@ internal object QuickJsExecutor {
      * the race, one wasted attempt per track, on every track. Four was the
      * ported default and is below the size of a real index.
      */
-    private const val MAX_MODULES = 12
+    internal const val MAX_MODULES = 12
+
+    /** A guest timer longer than this is a bug or a hang, not a wait; see the `setTimeout` binding. */
+    private const val MAX_TIMER_DELAY_MS = 30_000L
 
     /**
      * How many callers one module can serve at once.
@@ -83,6 +86,9 @@ internal object QuickJsExecutor {
      * enough that a three-module index is nine VMs and not thirty.
      */
     private const val ENGINES_PER_MODULE = 3
+
+    /** How long a caller waits for a busy module's engine before treating it as a miss. */
+    private const val ENGINE_WAIT_MS = 2_000L
 
     /**
      * One module's interpreters, and the source to make more from.
@@ -280,7 +286,13 @@ internal object QuickJsExecutor {
             pool.started++
             true
         }
-        if (!mine) return pool.free.receive()
+        if (!mine) {
+            // A module that hangs every engine it has would otherwise park every caller here until
+            // its own budget runs out, one after another, for the rest of the session. A timeout
+            // turns that into an ordinary miss the caller already handles.
+            return kotlinx.coroutines.withTimeoutOrNull(ENGINE_WAIT_MS) { pool.free.receive() }
+                ?: throw IllegalStateException("No engine free for module $moduleId")
+        }
 
         return try {
             newEngine(pool.jsCode, pool.fetchBase).also { fresh ->
@@ -309,7 +321,8 @@ internal object QuickJsExecutor {
             // Marked busy for as long as the engine is out, so eviction can
             // see that this module is not a candidate for closing.
             pool.inUse.incrementAndGet()
-            val cancellation = kotlinx.coroutines.currentCoroutineContext()[Job]?.invokeOnCompletion { cause ->
+            val job = kotlinx.coroutines.currentCoroutineContext()[Job]
+            val cancellation = job?.invokeOnCompletion { cause ->
                 if (cause is kotlinx.coroutines.CancellationException) {
                     runCatching { qjs.interruptEvaluation() }
                 }
@@ -319,10 +332,19 @@ internal object QuickJsExecutor {
             } finally {
                 cancellation?.dispose()
                 pool.inUse.decrementAndGet()
-                // Back into circulation on every path, including a throw: an
-                // engine that is never returned is a slot the pool can never
-                // hand out again, and three of those would deadlock the module.
-                pool.free.trySend(qjs)
+                // An interrupted interpreter is not reusable: it was stopped part-way through a
+                // call, so its globals hold that call's half-written answer and the next caller
+                // would read it as this track's stream URL. Close it and let the pool build a
+                // fresh one, rather than hand a poisoned interpreter to the next search.
+                if (job?.isCancelled == true) {
+                    runCatching { qjs.close() }
+                    pool.lock.withLock {
+                        pool.made.remove(qjs)
+                        pool.started--
+                    }
+                } else {
+                    pool.free.trySend(qjs)
+                }
             }
         }
     }
@@ -379,15 +401,26 @@ internal object QuickJsExecutor {
     // ── Unload ───────────────────────────────────────────────────────────
 
     fun unload(moduleId: String) {
-        val closing = synchronized(engineLock) { pools.remove(moduleId) }?.made.orEmpty()
+        // Closing an interpreter mid-call is a native use-after-free. This is reachable from a
+        // source edit while a search is in flight, so a busy module is left for eviction to
+        // reclaim once the call returns.
+        val closing = synchronized(engineLock) {
+            val pool = pools[moduleId]
+            if (pool != null && pool.inUse.get() > 0) {
+                TrackLog.d(TAG, "QuickJsExecutor.unload($moduleId) — busy, left loaded")
+                return
+            }
+            pools.remove(moduleId)
+        }?.made.orEmpty()
         closing.forEach { runCatching { it.close() } }
         TrackLog.d(TAG, "QuickJsExecutor.unload($moduleId)")
     }
 
     fun unloadAll() {
         val all = synchronized(engineLock) {
-            val values = pools.values.flatMap { it.made }
-            pools.clear()
+            val idle = pools.filterValues { it.inUse.get() == 0 }
+            val values = idle.values.flatMap { it.made }
+            idle.keys.forEach { pools.remove(it) }
             values
         }
         all.forEach { runCatching { it.close() } }
@@ -482,7 +515,9 @@ internal object QuickJsExecutor {
             })
             asyncFunction("setTimeout", object : AsyncFunctionBinding<String> {
                 override suspend fun invoke(args: Array<Any?>): String {
-                    val ms = args.getOrNull(1)?.toString()?.toLongOrNull() ?: 0L
+                    // Clamped: guest JS arrives with a delay of 1e12 here and parks an interpreter
+                    // for the rest of the session, which takes a whole module out with it.
+                    val ms = (args.getOrNull(1)?.toString()?.toLongOrNull() ?: 0L).coerceIn(0L, MAX_TIMER_DELAY_MS)
                     kotlinx.coroutines.delay(ms)
                     return "0"
                 }

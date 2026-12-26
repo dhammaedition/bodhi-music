@@ -49,7 +49,6 @@ import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
@@ -61,9 +60,9 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import kotlin.math.roundToInt
 
-internal val CardShape = RoundedCornerShape(24.dp)
+internal val CardShape = RoundedCornerShape(16.dp)
 internal val TileShape = RoundedCornerShape(16.dp)
-internal val WELL_SIZE = 34.dp
+internal val WELL_SIZE = 32.dp
 
 /** The fill behind a card's rows. */
 @Composable
@@ -73,18 +72,16 @@ internal fun cardColor(): Color = MaterialTheme.colorScheme.surfaceVariant
 @Composable
 internal fun wellColor(): Color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.08f)
 
-/** The dashed line between two rows of a card. */
+/** The solid hairline between two rows of a card. */
 @Composable
-internal fun DashedDivider(modifier: Modifier = Modifier) {
+internal fun HairlineDivider(modifier: Modifier = Modifier) {
     val color = MaterialTheme.colorScheme.outline
     Canvas(modifier.fillMaxWidth().height(1.dp)) {
-        val dash = 4.dp.toPx()
         drawLine(
             color = color,
             start = Offset(0f, size.height / 2),
             end = Offset(size.width, size.height / 2),
-            strokeWidth = 1.dp.toPx(),
-            pathEffect = PathEffect.dashPathEffect(floatArrayOf(dash, dash)),
+            strokeWidth = 0.5.dp.toPx(),
         )
     }
 }
@@ -98,12 +95,14 @@ internal fun IconWell(
     tint: Color = MaterialTheme.colorScheme.onBackground,
     background: Color = wellColor(),
     size: Dp = WELL_SIZE,
+    /** How much of [size] the glyph takes; a bare glyph with no well can run larger. */
+    glyphScale: Float = 0.53f,
 ) {
     Box(
         modifier.size(size).clip(CircleShape).background(background),
         contentAlignment = Alignment.Center,
     ) {
-        val glyph = Modifier.size(size * 0.53f)
+        val glyph = Modifier.size(size * glyphScale)
         when {
             painter != null -> Icon(painter, contentDescription = null, tint = tint, modifier = glyph)
             icon != null -> Icon(icon, contentDescription = null, tint = tint, modifier = glyph)

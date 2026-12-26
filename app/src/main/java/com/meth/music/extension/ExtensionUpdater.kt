@@ -5,6 +5,7 @@ import com.meth.music.data.DebugLog as Log
 import com.meth.music.data.Http
 import com.meth.music.data.MethReleases
 import com.meth.music.data.settings.AppSettings
+import com.meth.music.data.sources.readBounded
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
@@ -59,9 +60,12 @@ object ExtensionUpdater {
     }
 
     private fun download(url: String): ByteArray? = runCatching {
-        Http.client.newCall(Request.Builder().url(url).build()).execute().use { response ->
+        // transportClient, not client: the latter carries the WebDAV interceptor, so an asset URL
+        // from the release JSON that happened to match the configured WebDAV host would be sent
+        // the user's Basic credential.
+        Http.transportClient.newCall(Request.Builder().url(url).build()).execute().use { response ->
             if (!response.isSuccessful) return@use null
-            response.body?.bytes()?.takeIf { it.size <= MAX_BYTES }
+            response.body?.byteStream()?.use { readBounded(it, MAX_BYTES) }
         }
     }.onFailure { Log.w(TAG, "Download failed: ${it.message}") }.getOrNull()
 }

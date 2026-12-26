@@ -27,5 +27,8 @@ object ModuleIndex {
                     .getOrElse { emptyList() }
             }
             .distinctBy { it.id }
+            // Only this many are ever loaded, and each one costs an interpreter. Truncating here
+            // keeps a hostile or careless index from minting thousands of objects to discard.
+            .take(QuickJsExecutor.MAX_MODULES)
     }
 }

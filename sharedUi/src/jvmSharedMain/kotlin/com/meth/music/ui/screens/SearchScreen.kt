@@ -875,10 +875,9 @@ private fun LazyListScope.recentSearches(
         }
     }
     items(history, key = { "recent:${it.id}" }) { entity ->
-        // METH: recents are plain text queries, like 0.0.4/0.0.5. Do not render a
-        // blank cover for a typed term; only real result entities (old saved rows)
-        // keep the artwork row.
-        if (entity.id.startsWith("q:") || entity.artworkUrl.isNullOrBlank()) {
+        // A typed query ("q:…") is plain text: no artwork to show, and a tap re-runs it.
+        // A result the listener opened carries its own cover and plays or opens on a tap.
+        if (entity.id.startsWith("q:")) {
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -911,8 +910,7 @@ private fun LazyListScope.recentSearches(
             }
         } else {
             // A recent track gets the same menu and swipe as a result row, so it can
-            // be queued without interrupting what's playing. The ids an old build
-            // saved as raw queries ("q:…") have no track behind them.
+            // be queued without interrupting what's playing.
             val song = entity.toSong()
             RecentSearchEntityRow(
                 entity = entity,

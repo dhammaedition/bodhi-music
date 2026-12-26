@@ -496,7 +496,7 @@ fun CustomiseHomePage(
         homeSource = homeSourceSettings.home,
         extensionName = extensionName,
         mainAccount = homeSourceSettings.mainAccount,
-        onHomeSource = { source -> AppSettings.setSourceSettings(homeSourceSettings.copy(home = source)) },
+        onHomeSource = { source -> AppSettings.updateSourceSettings { it.copy(home = source) } },
         onLayout = viewModel::setHomeLayout,
         contentPadding = contentPadding,
     )
@@ -558,7 +558,7 @@ private class HomeSnapshot(
     fun restore(viewModel: com.meth.music.ui.MainViewModel) {
         if (AppSettings.homeLayout.value != layout) viewModel.setHomeLayout(layout)
         val sources = AppSettings.sourceSettings.value
-        if (sources.home != home) AppSettings.setSourceSettings(sources.copy(home = home))
+        if (sources.home != home) AppSettings.updateSourceSettings { it.copy(home = home) }
         AppSettings.setHideHomeMoodChips(flags[0])
         AppSettings.setHideHomeBackdrop(flags[1])
         AppSettings.setHideHomeMoods(flags[2])

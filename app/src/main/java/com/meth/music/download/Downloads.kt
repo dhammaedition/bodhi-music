@@ -131,6 +131,14 @@ object Downloads {
 
     private val _saved = MutableStateFlow<Map<String, String>>(emptyMap())
 
+    /**
+     * A record that would not decode at start. Everything downstream reads an empty record as
+     * "nothing is downloaded", so the orphan sweep stands down rather than delete the files a
+     * truncated write only hid.
+     */
+    @Volatile
+    private var recordDamaged = false
+
     /** videoId to the uri of the file saved for it. */
     val saved: StateFlow<Map<String, String>> = _saved.asStateFlow()
 
@@ -186,15 +194,22 @@ object Downloads {
     fun init(context: Context) {
         appContext = context.applicationContext
         prefs = context.getSharedPreferences("bitchord_settings", Context.MODE_PRIVATE)
-        _saved.value = runCatching {
-            json.decodeFromString(serializer, prefs.getString(KEY_SAVED, null) ?: "{}")
-        }.getOrDefault(emptyMap())
-        _savedMetadata.value = runCatching {
-            json.decodeFromString(metadataSerializer, prefs.getString(KEY_SAVED_METADATA, null) ?: "{}")
-        }.getOrDefault(emptyMap())
-        _collections.value = runCatching {
-            json.decodeFromString(collectionSerializer, prefs.getString(KEY_SAVED_COLLECTIONS, null) ?: "{}")
-        }.getOrDefault(emptyMap())
+        // A record that will not decode reads as "no downloads" to everything below, and the
+        // orphan sweep then deletes every package nobody appears to point at. A truncated write
+        // must cost the index, never the files, so the sweep stands down for this session.
+        var damaged = false
+        fun <T> read(key: String, serializer: kotlinx.serialization.KSerializer<T>, empty: T): T =
+            runCatching {
+                json.decodeFromString(serializer, prefs.getString(key, null) ?: return@runCatching empty)
+            }.getOrElse {
+                Log.w(TAG, "the download record did not decode; keeping every file this session")
+                damaged = true
+                empty
+            }
+        _saved.value = read(KEY_SAVED, serializer, emptyMap())
+        _savedMetadata.value = read(KEY_SAVED_METADATA, metadataSerializer, emptyMap())
+        _collections.value = read(KEY_SAVED_COLLECTIONS, collectionSerializer, emptyMap())
+        recordDamaged = damaged
 
         val restored = DownloadJobCodec.decode(prefs.getString(KEY_PENDING_JOBS, null))
         if (restored.isNotEmpty()) {
@@ -211,6 +226,22 @@ object Downloads {
             scheduleRecovery(context.applicationContext)
             Log.d(TAG, "restored ${restored.size} pending download job(s)")
         }
+    }
+
+    /**
+     * Re-reads the record after something else rewrote the shared preference file, which is what a
+     * restore does. Without it the map read at [init] survives and the next [record] writes it back
+     * over the restored one, losing the library for good.
+     */
+    fun reload() {
+        val source = prefs ?: return
+        runCatching { json.decodeFromString(serializer, source.getString(KEY_SAVED, null) ?: "{}") }
+            .onSuccess { _saved.value = it }
+        runCatching { json.decodeFromString(metadataSerializer, source.getString(KEY_SAVED_METADATA, null) ?: "{}") }
+            .onSuccess { _savedMetadata.value = it }
+        runCatching { json.decodeFromString(collectionSerializer, source.getString(KEY_SAVED_COLLECTIONS, null) ?: "{}") }
+            .onSuccess { _collections.value = it }
+        recordDamaged = false
     }
 
     internal fun hasPersistedJobs(): Boolean = synchronized(lock) { pendingJobs.isNotEmpty() }
@@ -242,18 +273,35 @@ object Downloads {
 
     private var appContext: Context? = null
 
+    /**
+     * Writes the queue for recovery, off the caller's thread.
+     *
+     * `commit()` rather than `apply()`: a job queued a moment before a crash has to come back, and
+     * that is the whole point of the record. But `commit()` blocks, and [cancel] runs straight from
+     * a click handler, so a tap used to do disk I/O twice on the main thread. One single-thread
+     * executor keeps the write durable and in order, off the UI.
+     */
+    @Suppress("ApplySharedPref") // commit(), not apply(): a queued job must survive a crash.
     private fun persistPendingLocked() {
         if (!::prefs.isInitialized) return
-        prefs.edit()
-            .putString(KEY_PENDING_JOBS, DownloadJobCodec.encode(pendingJobs.values))
-            .commit()
-        // Nothing left to recover: stop the 15-minute safety net, or it would
-        // wake the app for the rest of the install after the first download.
-        if (pendingJobs.isEmpty()) {
-            appContext?.let { context ->
-                runCatching { WorkManager.getInstance(context).cancelUniqueWork(RECOVERY_PERIODIC_WORK) }
+        val prefs = prefs
+        val encoded = DownloadJobCodec.encode(pendingJobs.values)
+        val empty = pendingJobs.isEmpty()
+        persistence.execute {
+            runCatching { prefs.edit().putString(KEY_PENDING_JOBS, encoded).commit() }
+            // Nothing left to recover: stop the 15-minute safety net, or it would
+            // wake the app for the rest of the install after the first download.
+            if (empty) {
+                appContext?.let { context ->
+                    runCatching { WorkManager.getInstance(context).cancelUniqueWork(RECOVERY_PERIODIC_WORK) }
+                }
             }
         }
+    }
+
+    /** One writer, so two cancels a frame apart cannot land their commits out of order. */
+    private val persistence = java.util.concurrent.Executors.newSingleThreadExecutor { runnable ->
+        Thread(runnable, "downloads-record").apply { isDaemon = true }
     }
 
     /** Drops the 15-minute safety net. Called by the worker when it finds nothing to recover. */
@@ -417,6 +465,12 @@ object Downloads {
             pending.remove(videoId)
             if (videoId !in running) return@synchronized null
             running.remove(videoId)
+        }
+        // Leaving the queue drops its record here, before the cancel, so the cancelled job's own
+        // catch does not write the record a second time for an entry that is already gone.
+        synchronized(lock) {
+            pendingJobs.remove(videoId)
+            persistPendingLocked()
         }
         job?.cancel()
         clear(videoId)
@@ -1085,6 +1139,10 @@ object Downloads {
      * startup rather than from [init], which runs on the main thread.
      */
     internal suspend fun reclaimOrphanedPackages(context: Context) = withContext(Dispatchers.IO) {
+        if (recordDamaged) {
+            Log.w(TAG, "download record was damaged at start; not reclaiming packages this session")
+            return@withContext
+        }
         runCatching { DownloadStore.reclaimOrphanedPackages(context, referencedPackageNames()) }
             .onFailure { Log.w(TAG, "could not reclaim orphaned download packages: ${it.message}") }
         Unit
@@ -1542,8 +1600,9 @@ object Downloads {
      */
     private suspend fun routeFor(context: Context, track: Song, quality: DownloadQuality): Route {
         // METH: Spotify's audio is locked to Spotify and asking for it plays it there, so a
-        // Spotify song is downloaded as its YouTube Music copy, found now.
-        if (com.meth.music.data.sources.ExtensionPlayback.isDirect(track)) {
+        // Spotify song is downloaded as its YouTube Music copy, found now. That includes a
+        // Spotify row with no match yet: downloading it looks the copy up again.
+        if (com.meth.music.data.sources.ExtensionPlayback.downloadsFromYoutubeCopy(track)) {
             val copy = com.meth.music.data.sources.ExtensionPlayback.youtubeCopy(track)
                 ?: error("Couldn't find this Spotify song on YouTube Music to download")
             return routeFor(context, track.copy(videoId = copy.videoId), quality)

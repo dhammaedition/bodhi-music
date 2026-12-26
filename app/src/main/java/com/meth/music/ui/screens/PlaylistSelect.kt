@@ -120,7 +120,7 @@ internal fun PlaylistSelectionBar(select: PlaylistSelect, songs: List<Song>, mod
                 } else {
                     Modifier
                         .shadow(12.dp, shape)
-                        .background(MaterialTheme.colorScheme.surfaceContainerHigh, shape)
+                        .background(cardColor(), shape)
                         .border(GLASS_EDGE_WIDTH, GLASS_EDGE_COLOR, shape)
                 },
             )

@@ -206,12 +206,20 @@ object ExtensionCalls {
 
     /** METH: the Widevine licence for METH's player. */
     suspend fun drmLicence(extension: InstalledExtension, challenge: ByteArray): ByteArray? =
-        call(extension, EDIT_TIMEOUT_MS) { it.service.drmLicence(challenge) }
+        call(extension, LICENCE_TIMEOUT_MS) { it.service.drmLicence(challenge) }
 
     suspend fun drmCertificate(extension: InstalledExtension): ByteArray? =
         call(extension, EDIT_TIMEOUT_MS) { it.service.drmCertificate() }
 
     private const val EDIT_TIMEOUT_MS = 20_000L
+
+    /**
+     * METH: a licence ask is not an edit. When the endpoint is refusing, the extension waits out its
+     * own gate (up to 15 s) before the one POST it makes, so 20 s cut off asks that were about to
+     * succeed — the field log's `took over 20 s; went on without it` and the cancelled ask that
+     * followed. Matches the gate's cap with room for the request itself.
+     */
+    private const val LICENCE_TIMEOUT_MS = 30_000L
 
     private suspend fun <T> ask(
         extensions: List<InstalledExtension>,

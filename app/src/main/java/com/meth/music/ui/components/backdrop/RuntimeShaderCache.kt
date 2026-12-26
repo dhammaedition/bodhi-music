@@ -9,10 +9,13 @@
  */
 package com.meth.music.ui.components.backdrop
 
+import androidx.annotation.RequiresApi
 import org.intellij.lang.annotations.Language
 
 sealed interface RuntimeShaderCache {
 
+    /** API 33. Every caller checks [isRuntimeShaderSupported] first. */
+    @RequiresApi(33)
     fun obtainRuntimeShader(key: String, @Language("AGSL") string: String): RuntimeShader
 }
 
