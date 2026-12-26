@@ -458,6 +458,14 @@
     <string name="tap_to_connect">Bağlanmak için dokun</string>
     <string name="tap_to_sign_in">Giriş yapmak için dokun</string>
     <string name="tap_to_sign_in_discord">Discord ile giriş yapmak için dokun</string>
+    <string name="lock_screen_player">Lock screen player</string>
+    <string name="lock_screen_player_subtitle">Shows the song full screen over the lock screen while music plays. Swipe up to unlock</string>
+    <string name="lock_screen_player_permission">Allow access</string>
+    <string name="lock_screen_player_permission_subtitle">Needs \"Display over other apps\" to appear when the screen turns off</string>
+    <string name="lock_screen_when_paused">Show while paused</string>
+    <string name="lock_screen_when_paused_subtitle">Also appears when a song is paused, not only while music plays</string>
+    <string name="lock_screen_flashlight">Flashlight</string>
+    <string name="lock_screen_open_app">Open METH</string>
     <string name="token">Belirteç</string>
     <string name="turn_off_timer">Zamanlayıcıyı kapat</string>
     <string name="verb_competing">Yarışıyor:</string>

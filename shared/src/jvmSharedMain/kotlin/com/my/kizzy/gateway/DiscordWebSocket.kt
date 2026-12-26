@@ -44,6 +44,7 @@ import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
@@ -67,10 +68,13 @@ open class DiscordWebSocket(
     private val os: String = "Android",
     private val browser: String = "Discord Android",
     private val device: String = "Generic Android Device",
+    /** Sent on the socket's upgrade request; should match the client [browser] names. */
+    private val userAgent: String = "Discord-Android/314013;RNA",
+    /** Discord's own gateway; a test points this at a local one. */
+    private val gatewayUrl: String = "wss://gateway.discord.gg/?v=9&encoding=json",
     private val onStatus: (String) -> Unit = {},
 ) : CoroutineScope {
     private val logger = Logger.getLogger(DiscordWebSocket::class.java.name)
-    private val gatewayUrl = "wss://gateway.discord.gg/?v=10&encoding=json"
     private var websocket: DefaultClientWebSocketSession? = null
     private var sequence = 0
     private var sessionId: String? = null
@@ -84,7 +88,6 @@ open class DiscordWebSocket(
     private val json = Json {
         ignoreUnknownKeys = true
         encodeDefaults = true
-        explicitNulls = false
     }
 
     /**
@@ -200,7 +203,7 @@ open class DiscordWebSocket(
             try {
                 logger.info("Connecting to Discord Gateway at $url")
                 val session = client.webSocketSession(url) {
-                    header("User-Agent", "Discord-Android/314013;RNA")
+                    header("User-Agent", userAgent)
                     header("Accept-Language", "en-US")
                     header("Cache-Control", "no-cache")
                     header("Pragma", "no-cache")
@@ -324,7 +327,7 @@ open class DiscordWebSocket(
             "READY" -> {
                 val ready = json.decodeFromJsonElement<Ready>(this.d!!)
                 sessionId = ready.sessionId
-                resumeGatewayUrl = ready.resumeGatewayUrl + "/?v=10&encoding=json"
+                resumeGatewayUrl = ready.resumeGatewayUrl + "/?v=9&encoding=json"
                 logger.info(
                     "Gateway READY: resume_gateway_url updated to $resumeGatewayUrl, " +
                         "session_id updated to $sessionId",
@@ -387,9 +390,10 @@ open class DiscordWebSocket(
 
     private suspend fun sendHeartBeat() {
         logger.info("Gateway: Sending $HEARTBEAT with seq: $sequence")
-        send(
+        // Gateway heartbeat d is an integer sequence or null, never a JSON string.
+        sendElement(
             op = HEARTBEAT,
-            d = if (sequence == 0) "null" else sequence.toString(),
+            d = if (sequence == 0) kotlinx.serialization.json.JsonNull else kotlinx.serialization.json.JsonPrimitive(sequence),
         )
     }
 
@@ -467,14 +471,12 @@ open class DiscordWebSocket(
     }
 
     /** Returns whether the frame was handed to a live socket. */
-    private suspend inline fun <reified T> send(op: OpCode, d: T?): Boolean {
+    private suspend inline fun <reified T> send(op: OpCode, d: T?): Boolean =
+        sendElement(op, json.encodeToJsonElement(d))
+
+    private suspend fun sendElement(op: OpCode, d: kotlinx.serialization.json.JsonElement): Boolean {
         val socket = websocket?.takeIf { it.isActive } ?: return false
-        val payload = json.encodeToString(
-            OutgoingPayload(
-                op = op,
-                d = json.encodeToJsonElement(d),
-            ),
-        )
+        val payload = json.encodeToString(OutgoingPayload(op = op, d = d))
         if (op == IDENTIFY) {
             logger.info("Gateway sending payload: [REDACTED IDENTIFY PAYLOAD]")
         } else {
@@ -558,13 +560,20 @@ open class DiscordWebSocket(
         sendPresence(presence)
     }
 
-    private suspend fun sendPresence(presence: Presence) {
+    /**
+     * Makes the check-then-send in [sendPresence] one step. Both routes wake on
+     * the same `READY`, so without it each read [deliveredPresence] before the
+     * other had sent, and every reconnect published the presence twice.
+     */
+    private val presenceLock = kotlinx.coroutines.sync.Mutex()
+
+    private suspend fun sendPresence(presence: Presence) = presenceLock.withLock {
         // Discord rate-limits presence updates, and there are two routes to
         // sending one: this call, and the replay a fresh session triggers. On a
         // reconnect both fire with the same payload, so the second is dropped.
         if (deliveredPresence == presence) {
             logger.info("Gateway: presence unchanged on this session; not resending")
-            return
+            return@withLock
         }
         logger.info("Gateway: Sending $PRESENCE_UPDATE")
         // Recorded only if the frame actually left, so a push that arrived just

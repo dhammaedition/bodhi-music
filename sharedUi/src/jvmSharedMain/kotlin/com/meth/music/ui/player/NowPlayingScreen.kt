@@ -659,6 +659,10 @@ internal fun useFullBleedArtwork(enabled: Boolean, landscape: Boolean, video: Bo
 private fun tabletSizedPlayer(windowWidth: Dp): Boolean =
     windowWidth >= TABLET_PLAYER_MIN_WIDTH
 
+/** Whether a player given the whole of a window this wide runs its artwork edge to edge. */
+internal fun playerFillsWindow(windowWidth: Dp): Boolean =
+    windowWidth <= PLAYER_MAX_WIDTH + PLAYER_GUTTER * 2
+
 /**
  * Whether the player takes its landscape shape: the sleeve and the lyrics /
  * output / queue row in the left column, and the right column showing the
@@ -698,6 +702,8 @@ private const val SPOTIFY_CANVAS_CONTROLS_IDLE_MS = 5_000L
 private const val SPOTIFY_CANVAS_CONTROLS_ANIMATION_MS = 420
 /** The deck's fade back in on returning from lyrics or the queue. */
 private const val PLAYER_DECK_FADE_IN_MS = 700
+/** The Spicy drifting cover's fade, both in and out, on the lyric page. */
+private const val SPICY_COVER_FADE_MS = 650
 /** Shared top-only scrim transition for the Canvas lower deck. */
 private const val SPOTIFY_DECK_TOP_FADE_FRACTION = 0.28f
 
@@ -1504,7 +1510,6 @@ fun NowPlayingScreen(
     val collapsePastHalf by remember { derivedStateOf { p() >= 0.5f } }
     val collapseAlmostDone by remember { derivedStateOf { p() >= 0.999f } }
     val collapseDone by remember { derivedStateOf { p() >= 1f } }
-    val spicyPanelVisible = spicyOn && spicyView && lyricsOpen && collapseDone && !lyrics.isNullOrEmpty()
     val queueShowing by remember { derivedStateOf { queueSlide.floatValue > 0.01f } }
 
     // Whether the sleeve has finished getting out of the way, and how far the
@@ -3128,8 +3133,18 @@ fun NowPlayingScreen(
                 }
 
                 // Spicy's drifting cover runs edge to edge behind the chrome, outside the
-                // lyric panel's gutters. The panel draws only the words over it.
-                if (spicyPanelVisible) {
+                // lyric panel's gutters. The panel draws only the words over it. Read the
+                // states here, inside this subtree's scope, so turning Spicy on recomposes
+                // the background in as well as the words.
+                //
+                // The fade lives here, not in the bridge, so it runs both ways: the cover
+                // stays composed while it fades out after the Spicy icon is tapped off.
+                AnimatedVisibility(
+                    visible = spicyOn && spicyView && lyricsOpen && collapseDone && !lyrics.isNullOrEmpty(),
+                    enter = fadeIn(tween(SPICY_COVER_FADE_MS)),
+                    exit = fadeOut(tween(SPICY_COVER_FADE_MS)),
+                    modifier = Modifier.matchParentSize(),
+                ) {
                     PlayerPlatform.host.SpicyLyricsBackground(
                         coverUrl = song.thumbnailUrl,
                         isPlaying = isPlaying && position.advancing,

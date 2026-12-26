@@ -8,9 +8,9 @@ data class Presence(
     @SerialName("activities")
     val activities: List<Activity?>?,
     @SerialName("afk")
-    val afk: Boolean? = false,
+    val afk: Boolean? = true,
     @SerialName("since")
-    val since: Long? = null,
+    val since: Long? = 0L,
     @SerialName("status")
     val status: String? = "online",
 )

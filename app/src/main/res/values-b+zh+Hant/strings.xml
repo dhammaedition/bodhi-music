@@ -422,6 +422,14 @@
     <string name="tap_to_connect">點按以連線</string>
     <string name="tap_to_sign_in">點按以登入</string>
     <string name="tap_to_sign_in_discord">點按以使用 Discord 登入</string>
+    <string name="lock_screen_player">Lock screen player</string>
+    <string name="lock_screen_player_subtitle">Shows the song full screen over the lock screen while music plays. Swipe up to unlock</string>
+    <string name="lock_screen_player_permission">Allow access</string>
+    <string name="lock_screen_player_permission_subtitle">Needs \"Display over other apps\" to appear when the screen turns off</string>
+    <string name="lock_screen_when_paused">Show while paused</string>
+    <string name="lock_screen_when_paused_subtitle">Also appears when a song is paused, not only while music plays</string>
+    <string name="lock_screen_flashlight">Flashlight</string>
+    <string name="lock_screen_open_app">Open METH</string>
     <string name="token">令牌</string>
     <string name="turn_off_timer">關閉定時器</string>
     <string name="verb_competing">參與</string>

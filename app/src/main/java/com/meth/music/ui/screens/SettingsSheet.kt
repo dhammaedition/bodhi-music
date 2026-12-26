@@ -153,6 +153,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import coil3.SingletonImageLoader
 import coil3.compose.AsyncImage
 import com.meth.music.ui.components.PillSegmentedControl
+import com.meth.music.ui.lockscreen.LockScreenAccess
 import com.meth.music.ui.components.isGlassSupported
 import com.meth.music.ui.components.languageDisplayNameRes
 import com.meth.music.ui.components.MessageState
@@ -305,6 +306,8 @@ fun SettingsScreen(
     val stopOnTaskRemoved by AppSettings.stopOnTaskRemoved.collectAsStateWithLifecycle()
     val hideVolumeBar by AppSettings.hideVolumeBar.collectAsStateWithLifecycle()
     val hideStatusBarInPlayer by AppSettings.hideStatusBarInPlayer.collectAsStateWithLifecycle()
+    val lockScreenPlayer by AppSettings.lockScreenPlayer.collectAsStateWithLifecycle()
+    val lockScreenWhenPaused by AppSettings.lockScreenWhenPaused.collectAsStateWithLifecycle()
     val hideSongStatus by AppSettings.hideSongStatus.collectAsStateWithLifecycle()
     val showQueueHistory by AppSettings.showQueueHistory.collectAsStateWithLifecycle()
     val swipeToPlayNext by AppSettings.swipeToPlayNext.collectAsStateWithLifecycle()
@@ -330,12 +333,9 @@ fun SettingsScreen(
     val selectedPerformanceRefreshRate = remember(currentDisplay, performanceRefreshRate) {
         currentDisplay.resolvePerformanceRefreshRate(performanceRefreshRate)
     }
-
-    LaunchedEffect(selectedPerformanceRefreshRate, performanceRefreshRate) {
-        if (selectedPerformanceRefreshRate != performanceRefreshRate) {
-            AppSettings.setPerformanceRefreshRate(selectedPerformanceRefreshRate)
-        }
-    }
+    // The stored choice is left alone. Saving the resolved rate here replaced a rate the user
+    // picked on a display that supports it the moment Settings opened on one that does not
+    // (DeX, a cover screen), and going back did not restore it.
 
     // Scrobbling states
     val lastfmEnabled by AppSettings.lastfmEnabled.collectAsStateWithLifecycle()
@@ -1465,6 +1465,82 @@ fun SettingsScreen(
             val keepScreenOnTitle = stringResource(R.string.meth_set_keep_screen_on)
             row(keepScreenOnTitle, "screen", "awake", "timeout", "sleep", "player") {
                 MethSettingSwitch(SfIcons.Brightness, keepScreenOnTitle, R.string.meth_set_keep_screen_on_sub, AppSettings.keepPlayerScreenOn, AppSettings::setKeepPlayerScreenOn)
+            }
+            val lockScreenTitle = stringResource(R.string.lock_screen_player)
+            row(lockScreenTitle, "lock screen", "lockscreen", "keyguard", "player") {
+                val context = LocalContext.current
+                var lockAccess by remember { mutableStateOf(LockScreenAccess.granted(context)) }
+                var enableOnReturn by remember { mutableStateOf(false) }
+                androidx.lifecycle.compose.LifecycleEventEffect(androidx.lifecycle.Lifecycle.Event.ON_RESUME) {
+                    lockAccess = LockScreenAccess.granted(context)
+                    if (enableOnReturn) {
+                        enableOnReturn = false
+                        if (lockAccess) AppSettings.setLockScreenPlayer(true)
+                    }
+                }
+                val setLockScreenPlayer: (Boolean) -> Unit = { on ->
+                    when {
+                        !on -> AppSettings.setLockScreenPlayer(false)
+                        lockAccess -> AppSettings.setLockScreenPlayer(true)
+                        else -> {
+                            enableOnReturn = true
+                            LockScreenAccess.openNextMissing(context)
+                        }
+                    }
+                }
+                SettingsRow(
+                    icon = SfIcons.Lock,
+                    title = lockScreenTitle,
+                    subtitle = stringResource(R.string.lock_screen_player_subtitle),
+                    trailing = {
+                        IosSwitch(
+                            checked = lockScreenPlayer,
+                            onCheckedChange = setLockScreenPlayer,
+                        )
+                    },
+                    onClick = { setLockScreenPlayer(!lockScreenPlayer) },
+                )
+                if (lockScreenPlayer && !lockAccess) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clickable { LockScreenAccess.openNextMissing(context) }
+                            .padding(start = ROW_INSET, end = ROW_INSET, top = 4.dp, bottom = 10.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Column(Modifier.weight(1f)) {
+                            Text(
+                                text = stringResource(R.string.lock_screen_player_permission),
+                                style = MaterialTheme.typography.bodyLarge,
+                                color = MaterialTheme.colorScheme.onBackground,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                            Text(
+                                text = stringResource(R.string.lock_screen_player_permission_subtitle),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
+                        Chevron()
+                    }
+                }
+            }
+            val lockPausedTitle = stringResource(R.string.lock_screen_when_paused)
+            row(lockPausedTitle, "paused", "lock screen") {
+                SettingsRow(
+                    icon = SfIcons.PlayCircle,
+                    title = lockPausedTitle,
+                    subtitle = stringResource(R.string.lock_screen_when_paused_subtitle),
+                    trailing = {
+                        IosSwitch(
+                            checked = lockScreenWhenPaused,
+                            onCheckedChange = AppSettings::setLockScreenWhenPaused,
+                            enabled = lockScreenPlayer,
+                        )
+                    },
+                    onClick = { if (lockScreenPlayer) AppSettings.setLockScreenWhenPaused(!lockScreenWhenPaused) },
+                )
             }
         }
 
@@ -2885,7 +2961,7 @@ private fun bitPerfectSubtitle(mode: BitPerfectMode, status: BitPerfectOutput.St
 // METH: the new look's soft card; see SettingsParts.kt.
 internal val GroupShape = CardShape
 internal val GROUP_INSET = 16.dp
-internal val ROW_INSET = 14.dp
+internal val ROW_INSET = 16.dp
 /** METH: the round well an icon sits in, not the glyph itself. */
 internal val ICON_SIZE = WELL_SIZE
 internal val ICON_GAP = 12.dp
@@ -3107,8 +3183,8 @@ internal fun SettingsGroup(
             Text(
                 text = header,
                 style = MaterialTheme.typography.labelLarge,
-                color = MaterialTheme.colorScheme.primary,
-                modifier = Modifier.padding(start = ROW_INSET + 2.dp, end = ROW_INSET, top = 14.dp, bottom = 2.dp),
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(start = ROW_INSET, end = ROW_INSET, top = 16.dp, bottom = 4.dp),
             )
         }
         content()
@@ -3130,7 +3206,7 @@ internal fun SettingsGroup(
 
 @Composable
 internal fun RowDivider() {
-    DashedDivider(Modifier.padding(horizontal = ROW_INSET))
+    HairlineDivider(Modifier.padding(horizontal = ROW_INSET))
 }
 
 /**
@@ -3194,8 +3270,8 @@ internal fun SettingsRow(
             .fillMaxWidth()
             .then(if (onClick != null && enabled) Modifier.clickable(onClick = onClick) else Modifier)
             .alpha(if (enabled) 1f else 0.45f)
-            .heightIn(min = 58.dp)
-            .padding(horizontal = ROW_INSET, vertical = 11.dp),
+            .heightIn(min = 56.dp)
+            .padding(horizontal = ROW_INSET, vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         if (iconContent != null) {
@@ -3204,7 +3280,15 @@ internal fun SettingsRow(
             if (iconBackground != null) {
                 IconWell(icon = icon, painter = iconPainter, tint = Color.White, background = iconBackground)
             } else {
-                IconWell(icon = icon, painter = iconPainter)
+                // A plain glyph in the same fixed column, so every title still starts on one line;
+                // the circle stays only for brand marks above.
+                IconWell(
+                    icon = icon,
+                    painter = iconPainter,
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                    background = Color.Transparent,
+                    glyphScale = 0.69f,
+                )
             }
         }
         Spacer(Modifier.width(ICON_GAP))

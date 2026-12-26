@@ -42,7 +42,14 @@ open class KizzyRPC(
     private val superPropertiesBase64: String? = null,
     onStatus: (String) -> Unit = {},
 ) {
-    private val discordWebSocket = DiscordWebSocket(token, os, browser, device, onStatus)
+    private val discordWebSocket = DiscordWebSocket(
+        token = token,
+        os = os,
+        browser = browser,
+        device = device,
+        userAgent = userAgent,
+        onStatus = onStatus,
+    )
     private val discordApiClient = HttpClient(OkHttp) {
         engine { preconfigured = Http.transportClient }
     }
@@ -139,7 +146,7 @@ open class KizzyRPC(
                         details = details,
                         detailsUrl = detailsUrl,
                         type = type.value,
-                        statusDisplayType = null,
+                        statusDisplayType = statusDisplayType.value,
                         timestamps = Timestamps(startTime, endTime),
                         assets = assets,
                         buttons = buttons?.map { it.first },
@@ -148,7 +155,7 @@ open class KizzyRPC(
                         url = streamUrl,
                     ),
                 ),
-                afk = false,
+                afk = true,
                 since = since,
                 status = status ?: "online",
             )

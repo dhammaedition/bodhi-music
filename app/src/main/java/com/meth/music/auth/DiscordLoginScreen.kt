@@ -288,13 +288,18 @@ fun DiscordLoginScreen(
                         // settings looking connected while every presence push
                         // silently fails.
                         view.visibility = View.GONE
+                        // The web client stops here. Left running it opens a
+                        // gateway session of its own on the same token, beside
+                        // the one PlaybackService opens with it.
+                        view.stopLoading()
+                        view.loadUrl("about:blank")
                         scope.launch {
                             val accepted = runCatching { onTokenCaptured(token) }.getOrDefault(false)
                             if (!accepted) {
                                 TrackLog.w("Discord", "captured token was rejected; still waiting for a working login", about = null)
                                 captured = false
                                 view.visibility = View.VISIBLE
-                                view.postDelayed({ harvestToken() }, TOKEN_RETRY_MS)
+                                view.loadUrl("https://discord.com/login")
                             }
                         }
                         return true
@@ -305,6 +310,9 @@ fun DiscordLoginScreen(
                 loadUrl("https://discord.com/login")
             }
         },
+        // Removed from the screen is not stopped: a detached WebView keeps
+        // Discord's client running in the background for as long as it lives.
+        onRelease = { it.destroy() },
     )
 
     BackHandler(enabled = canGoBack) {

@@ -417,6 +417,52 @@ object AppSettings {
     val keepPlayerScreenOn = MutableStateFlow(false)
     fun setKeepPlayerScreenOn(value: Boolean) { keepPlayerScreenOn.value = value; prefs.edit().putBoolean(KEY_KEEP_PLAYER_SCREEN_ON, value).apply() }
 
+    /** Stand the full-screen lock screen player over the keyguard when the screen goes off. */
+    val lockScreenPlayer = MutableStateFlow(false)
+
+    /** Bring the lock screen player up for a paused track too. */
+    val lockScreenWhenPaused = MutableStateFlow(false)
+    val lockScreenLargeClock = MutableStateFlow(true)
+    val lockScreenAnimatedArtwork = MutableStateFlow(true)
+    val lockScreenTallArtwork = MutableStateFlow(true)
+    val lockScreenQuickActions = MutableStateFlow(true)
+    val lockScreenKeepAwake = MutableStateFlow(false)
+
+    fun setLockScreenPlayer(value: Boolean) {
+        lockScreenPlayer.value = value
+        prefs.edit().putBoolean(KEY_LOCK_SCREEN_PLAYER, value).apply()
+    }
+
+    fun setLockScreenWhenPaused(value: Boolean) {
+        lockScreenWhenPaused.value = value
+        prefs.edit().putBoolean(KEY_LOCK_SCREEN_WHEN_PAUSED, value).apply()
+    }
+
+    fun setLockScreenLargeClock(value: Boolean) {
+        lockScreenLargeClock.value = value
+        prefs.edit().putBoolean(KEY_LOCK_SCREEN_LARGE_CLOCK, value).apply()
+    }
+
+    fun setLockScreenAnimatedArtwork(value: Boolean) {
+        lockScreenAnimatedArtwork.value = value
+        prefs.edit().putBoolean(KEY_LOCK_SCREEN_ANIMATED_ARTWORK, value).apply()
+    }
+
+    fun setLockScreenTallArtwork(value: Boolean) {
+        lockScreenTallArtwork.value = value
+        prefs.edit().putBoolean(KEY_LOCK_SCREEN_TALL_ARTWORK, value).apply()
+    }
+
+    fun setLockScreenQuickActions(value: Boolean) {
+        lockScreenQuickActions.value = value
+        prefs.edit().putBoolean(KEY_LOCK_SCREEN_QUICK_ACTIONS, value).apply()
+    }
+
+    fun setLockScreenKeepAwake(value: Boolean) {
+        lockScreenKeepAwake.value = value
+        prefs.edit().putBoolean(KEY_LOCK_SCREEN_KEEP_AWAKE, value).apply()
+    }
+
     /** METH: Settings → Player: the quality line under the seek bar. */
     val showQualityLabel = MutableStateFlow(true)
     fun setShowQualityLabel(value: Boolean) { showQualityLabel.value = value; prefs.edit().putBoolean(KEY_SHOW_QUALITY_LABEL, value).apply() }
@@ -482,8 +528,6 @@ object AppSettings {
     fun setSendListens(value: Boolean) {
         sendListens.value = value
         prefs.edit().putBoolean(KEY_SEND_LISTENS, value).apply()
-        // METH: one switch: the Sources settings' copy always says the same.
-        if (sourceSettings.value.sendListens != value) setSourceSettings(sourceSettings.value.copy(sendListens = value))
         com.meth.music.extension.ListenMirror.publish()
     }
 
@@ -504,6 +548,14 @@ object AppSettings {
 
     /** METH: Mix this playlist (Beta): the row under a playlist's header. Off by default. */
     val mixPlaylistEnabled = MutableStateFlow(false)
+
+    /** METH: picking a source in Play from also moves it to the top of the source order. On by default. */
+    val promotePickedSource = MutableStateFlow(true)
+
+    fun setPromotePickedSource(value: Boolean) {
+        promotePickedSource.value = value
+        prefs.edit().putBoolean(KEY_PROMOTE_PICKED_SOURCE, value).apply()
+    }
 
     fun setMixPlaylistEnabled(value: Boolean) {
         mixPlaylistEnabled.value = value
@@ -1304,13 +1356,18 @@ object AppSettings {
     private fun moveSecretsOutOfSettings() {
         val stale = SECRETS.filter { prefs.contains(it) }
         if (stale.isEmpty()) return
-        stale.forEach { key ->
+        val moved = stale.filter { key ->
             val value = prefs.getString(key, null)
-            if (!value.isNullOrEmpty() && !authStore.hasSettingSecret(key)) {
-                authStore.setSettingSecret(key, value)
-            }
+            if (value.isNullOrEmpty()) return@filter true
+            if (authStore.hasSettingSecret(key)) return@filter true
+            authStore.setSettingSecret(key, value)
+            // Only drop the plain copy once it reads back from the encrypted store. A Keystore
+            // that was unusable a moment ago leaves the value in a store that is thrown away,
+            // and the key was the user's last.fm session, not a setting.
+            authStore.settingSecret(key) == value
         }
-        prefs.edit().apply { stale.forEach { remove(it) } }.apply()
+        if (moved.isEmpty()) return
+        prefs.edit().apply { moved.forEach { remove(it) } }.apply()
     }
 
     private fun secret(key: String): String = authStore.settingSecret(key).orEmpty()
@@ -1341,6 +1398,7 @@ object AppSettings {
         singOnLyrics.value = prefs.getBoolean(KEY_SING_ON_LYRICS, false)
         singEnabled.value = prefs.getBoolean(KEY_SING_ENABLED, false)
         mixPlaylistEnabled.value = prefs.getBoolean(KEY_MIX_PLAYLIST_ENABLED, false)
+        promotePickedSource.value = prefs.getBoolean(KEY_PROMOTE_PICKED_SOURCE, true)
         extensionAutoUpdate.value = prefs.getBoolean(KEY_EXTENSION_AUTO_UPDATE, true)
         accentColor.value = prefs.getString(KEY_ACCENT_COLOR, "white") ?: "white"
         libraryStartKind.value = prefs.getString(KEY_LIBRARY_START_KIND, "") ?: ""
@@ -1349,6 +1407,13 @@ object AppSettings {
         homeHiddenItems.value = prefs.getStringSet(KEY_HOME_HIDDEN_ITEMS, emptySet()).orEmpty().toSet()
         libraryHidden.value = prefs.getString(KEY_LIBRARY_HIDDEN, "").orEmpty().split("\n").filter { it.isNotBlank() }.toSet()
         keepPlayerScreenOn.value = prefs.getBoolean(KEY_KEEP_PLAYER_SCREEN_ON, false)
+        lockScreenPlayer.value = prefs.getBoolean(KEY_LOCK_SCREEN_PLAYER, false)
+        lockScreenWhenPaused.value = prefs.getBoolean(KEY_LOCK_SCREEN_WHEN_PAUSED, false)
+        lockScreenLargeClock.value = prefs.getBoolean(KEY_LOCK_SCREEN_LARGE_CLOCK, true)
+        lockScreenAnimatedArtwork.value = prefs.getBoolean(KEY_LOCK_SCREEN_ANIMATED_ARTWORK, true)
+        lockScreenTallArtwork.value = prefs.getBoolean(KEY_LOCK_SCREEN_TALL_ARTWORK, true)
+        lockScreenQuickActions.value = prefs.getBoolean(KEY_LOCK_SCREEN_QUICK_ACTIONS, true)
+        lockScreenKeepAwake.value = prefs.getBoolean(KEY_LOCK_SCREEN_KEEP_AWAKE, false)
         showQualityLabel.value = prefs.getBoolean(KEY_SHOW_QUALITY_LABEL, true)
         showStoryButton.value = prefs.getBoolean(KEY_SHOW_STORY_BUTTON, true)
         showOutputCaption.value = prefs.getBoolean(KEY_SHOW_OUTPUT_CAPTION, true)
@@ -1457,6 +1522,8 @@ object AppSettings {
         lyricsOffsetMs.value = prefs.getInt(KEY_LYRICS_OFFSET_MS, 0)
             .coerceIn(MIN_LYRICS_OFFSET_MS, MAX_LYRICS_OFFSET_MS)
         translationLanguage.value = prefs.getString(KEY_TRANSLATION_LANGUAGE, "").orEmpty()
+        // High performance mode turns these off *in memory only*. They are never written, so
+        // switching the mode off gives the user back the two choices they made before it.
         if (highPerformanceMode.value) {
             reduceAnimation.value = false
             reduceDynamicBlur.value = false
@@ -1509,8 +1576,9 @@ object AppSettings {
         listenBrainzPrimaryArtistOnly.value = prefs.getBoolean(KEY_LISTENBRAINZ_PRIMARY_ARTIST_ONLY, false)
         spotifySpdcToken.value = secret(KEY_SPOTIFY_SPDC_TOKEN)
         // METH: "Play from" is for one song only (D41); an old saved "every song from Spotify" is cleared.
-        // The Sources copy of Send listens was also written before the Extensions switch existed;
-        // reading the switch's value keeps history sending in sync on an existing install.
+        // Send listens is owned by [sendListens] alone: one switch, one key. The Sources copy used to
+        // be stored separately and overwritten from here, so a write through the Sources screen was
+        // reverted at the next launch.
         sourceSettings.value = readSourceSettings().let { it.copy(sendListens = sendListens.value, playFrom = PlayFrom.YOUTUBE) }
         homeLayout.value = readHomeLayout()
         replayGenres.value = prefs.getBoolean(KEY_REPLAY_GENRES, true)
@@ -1547,6 +1615,7 @@ object AppSettings {
         pinnedPlaylists.value = readPinnedPlaylists()
         libraryOpened.value = readLibraryOpened()
         libraryOrder.value = prefs.getString(KEY_LIBRARY_ORDER, null).orEmpty().split(ORDER_SEPARATOR).filter { it.isNotBlank() }
+        dropDiscordLoginFromAndroidIdentity()
         discordToken.value = authStore.discordToken.orEmpty()
         discordUsername.value = prefs.getString(KEY_DISCORD_USERNAME, "").orEmpty()
         discordName.value = prefs.getString(KEY_DISCORD_NAME, "").orEmpty()
@@ -1601,7 +1670,10 @@ object AppSettings {
     fun consumeVersionUpdate(currentVersionCode: Int): Boolean {
         val last = prefs.getInt(KEY_LAST_VERSION_CODE, currentVersionCode)
         if (last != currentVersionCode) {
-            prefs.edit().putInt(KEY_LAST_VERSION_CODE, currentVersionCode).apply()
+            // commit(), not apply(): what this returns gates a cache wipe, and a kill between an
+            // async write and the wipe made the wipe run again on the next launch, which is the
+            // one thing "exactly once" must not do. Once per launch, so the blocking write is free.
+            prefs.edit().putInt(KEY_LAST_VERSION_CODE, currentVersionCode).commit()
         }
         return currentVersionCode > last
     }
@@ -2162,16 +2234,14 @@ object AppSettings {
 
     fun setHighPerformanceMode(value: Boolean) {
         highPerformanceMode.value = value
+        // The two switches are turned off in memory, never written. Writing them meant a user who
+        // looked in Settings after using this mode found their own choices replaced by "off", with
+        // no way back — the mode is the reason they are off, so the mode owns that.
         if (value) {
             reduceAnimation.value = false
             reduceDynamicBlur.value = false
         }
-        val editor = prefs.edit().putBoolean(KEY_HIGH_PERFORMANCE_MODE, value)
-        if (value) {
-            editor.putBoolean(KEY_REDUCE_ANIMATION, false)
-            editor.putBoolean(KEY_REDUCE_BLUR, false)
-        }
-        editor.apply()
+        prefs.edit().putBoolean(KEY_HIGH_PERFORMANCE_MODE, value).apply()
     }
 
     fun setPerformanceRefreshRate(value: Int) {
@@ -2414,20 +2484,53 @@ object AppSettings {
     /** Kilex: Settings → Sources (main account, Home, Up next, playback, listens). */
     val sourceSettings = MutableStateFlow(SourceSettings())
 
-    fun setSourceSettings(value: SourceSettings) {
-        sourceSettings.value = value
-        prefs.edit()
-            .putString(KEY_SOURCES_MAIN_ACCOUNT, value.mainAccount.name)
-            .putString(KEY_SOURCES_HOME, value.home.name)
-            .putString(KEY_SOURCES_UP_NEXT_V2, value.upNext.name)
-            .putString(KEY_SOURCES_PLAY_FROM, value.playFrom.name)
-            .putBoolean(KEY_SOURCES_SEND_LISTENS, value.sendListens)
-            .putString(KEY_SOURCES_LIKES_TO, value.likesTo.name)
-            .putString(KEY_SOURCES_ARTIST_PAGES, value.artistPages.name)
-            .putString(KEY_SOURCES_SEARCH_START, value.searchStart.name)
-            .putBoolean(KEY_SOURCES_BROWSE_EXTENSION, value.browseOnExtension)
-            .putBoolean(KEY_SOURCES_SPOTIFY_DIRECT, value.spotifySongsDirect)
-            .apply()
+    /**
+     * Every caller passes a whole [SourceSettings], built from a snapshot taken when its screen
+     * composed. Writing all nine keys from it meant the last writer won, so a callback that fired a
+     * frame after another screen's edit restored the other seven fields to their stale values — the
+     * Home picker undoing a Likes-to change, and so on. Only the fields this value actually differs
+     * on are written, so a stale copy cannot overwrite a fresh edit it never knew about.
+     */
+    /**
+     * Changes the source settings against the value as it is now, never a snapshot a screen took
+     * when it composed. Callers pass the field they are changing, so two edits in flight each
+     * apply to the latest state and neither restores the other's fields to stale values.
+     */
+    fun updateSourceSettings(change: (SourceSettings) -> SourceSettings): SourceSettings {
+        val current = sourceSettings.value
+        val next = change(current)
+        if (next == current) return current
+        sourceSettings.value = next
+        val changed = changedSourceSettings(current, next)
+        if (changed.isNotEmpty() && ::prefs.isInitialized) {
+            val editor = prefs.edit()
+            for ((key, v) in changed) {
+                when (v) {
+                    is String -> editor.putString(key, v)
+                    is Boolean -> editor.putBoolean(key, v)
+                }
+            }
+            editor.apply()
+        }
+        return next
+    }
+
+    /**
+     * The preference keys that actually change between [current] and [next]. Pure, so the
+     * field-wise write is testable without Android's preference store.
+     */
+    internal fun changedSourceSettings(current: SourceSettings, next: SourceSettings): Map<String, Any> {
+        val out = LinkedHashMap<String, Any>()
+        if (current.mainAccount != next.mainAccount) out[KEY_SOURCES_MAIN_ACCOUNT] = next.mainAccount.name
+        if (current.home != next.home) out[KEY_SOURCES_HOME] = next.home.name
+        if (current.upNext != next.upNext) out[KEY_SOURCES_UP_NEXT_V2] = next.upNext.name
+        if (current.playFrom != next.playFrom) out[KEY_SOURCES_PLAY_FROM] = next.playFrom.name
+        if (current.likesTo != next.likesTo) out[KEY_SOURCES_LIKES_TO] = next.likesTo.name
+        if (current.artistPages != next.artistPages) out[KEY_SOURCES_ARTIST_PAGES] = next.artistPages.name
+        if (current.searchStart != next.searchStart) out[KEY_SOURCES_SEARCH_START] = next.searchStart.name
+        if (current.browseOnExtension != next.browseOnExtension) out[KEY_SOURCES_BROWSE_EXTENSION] = next.browseOnExtension
+        if (current.spotifySongsDirect != next.spotifySongsDirect) out[KEY_SOURCES_SPOTIFY_DIRECT] = next.spotifySongsDirect
+        return out
     }
 
     /** Kilex: Customise Home — the rows' order and the ones hidden. */
@@ -2456,7 +2559,6 @@ object AppSettings {
             home = read(KEY_SOURCES_HOME, defaults.home) { HomeSource.valueOf(it) },
             upNext = read(KEY_SOURCES_UP_NEXT_V2, defaults.upNext) { UpNextSource.valueOf(it) },
             playFrom = read(KEY_SOURCES_PLAY_FROM, defaults.playFrom) { PlayFrom.valueOf(it) },
-            sendListens = prefs.getBoolean(KEY_SOURCES_SEND_LISTENS, defaults.sendListens),
             likesTo = read(KEY_SOURCES_LIKES_TO, defaults.likesTo) { ServiceChoice.valueOf(it) },
             artistPages = read(KEY_SOURCES_ARTIST_PAGES, defaults.artistPages) { ArtistPages.valueOf(it) },
             searchStart = read(KEY_SOURCES_SEARCH_START, defaults.searchStart) { SearchStart.valueOf(it) },
@@ -2842,6 +2944,32 @@ object AppSettings {
     }
 
     /** Forgets the account: token and cached profile. */
+    /**
+     * Signs out, once, a Discord login saved before the app identified as
+     * Discord's web client.
+     *
+     * Those builds presented the web login's token as Discord's Android app,
+     * and Discord revoked it at the first gateway connection. The saved token
+     * is therefore dead, but the screens still showed the account as
+     * connected, with no presence and nothing to say why. Dropping it shows
+     * the sign-in instead. The WebView's Discord login goes too, so signing in
+     * again starts clean rather than reading the revoked token back out of it.
+     */
+    private fun dropDiscordLoginFromAndroidIdentity() {
+        if (authStore.discordToken.isNullOrEmpty() || authStore.discordTokenHasWebIdentity) return
+        authStore.discordToken = null
+        prefs.edit()
+            .remove(KEY_DISCORD_USERNAME)
+            .remove(KEY_DISCORD_NAME)
+            .remove(KEY_DISCORD_AVATAR)
+            .apply()
+        // Posted: CookieManager loads the WebView provider, which is not
+        // worth holding up launch for.
+        android.os.Handler(android.os.Looper.getMainLooper()).post {
+            runCatching { com.meth.music.auth.clearDiscordWebSession() }
+        }
+    }
+
     fun clearDiscordAccount() {
         setDiscordToken("")
         setDiscordAccount("", "", null)
@@ -2976,6 +3104,7 @@ object AppSettings {
     private const val KEY_SING_ON_LYRICS = "meth_sing_on_lyrics"
     private const val KEY_SING_ENABLED = "meth_sing_enabled"
     private const val KEY_MIX_PLAYLIST_ENABLED = "meth_mix_playlist_enabled"
+    private const val KEY_PROMOTE_PICKED_SOURCE = "meth_promote_picked_source"
     private const val KEY_EXTENSION_AUTO_UPDATE = "kilex_extensions_auto_update"
     private const val KEY_ACCENT_COLOR = "meth_accent_color"
     private const val KEY_LIBRARY_START_KIND = "meth_library_start_kind"
@@ -2986,6 +3115,13 @@ object AppSettings {
     private const val KEY_NAV_TAB_ORDER = "meth_nav_tab_order"
     private const val KEY_AUTOMIX_WIFI_ONLY = "meth_automix_wifi_only"
     private const val KEY_KEEP_PLAYER_SCREEN_ON = "meth_keep_player_screen_on"
+    private const val KEY_LOCK_SCREEN_PLAYER = "lock_screen_player"
+    private const val KEY_LOCK_SCREEN_WHEN_PAUSED = "lock_screen_when_paused"
+    private const val KEY_LOCK_SCREEN_LARGE_CLOCK = "lock_screen_large_clock"
+    private const val KEY_LOCK_SCREEN_ANIMATED_ARTWORK = "lock_screen_animated_artwork"
+    private const val KEY_LOCK_SCREEN_TALL_ARTWORK = "lock_screen_tall_artwork"
+    private const val KEY_LOCK_SCREEN_QUICK_ACTIONS = "lock_screen_quick_actions"
+    private const val KEY_LOCK_SCREEN_KEEP_AWAKE = "lock_screen_keep_awake"
     private const val KEY_SHOW_QUALITY_LABEL = "meth_show_quality_label"
     private const val KEY_SHOW_STORY_BUTTON = "meth_show_story_button"
     private const val KEY_SHOW_OUTPUT_CAPTION = "meth_show_output_caption"
@@ -3143,7 +3279,6 @@ object AppSettings {
     private const val KEY_SOURCES_SEARCH_START = "kilex_sources_search_start"
     private const val KEY_SOURCES_BROWSE_EXTENSION = "kilex_sources_browse_extension"
     private const val KEY_SOURCES_PLAY_FROM = "kilex_sources_play_from"
-    private const val KEY_SOURCES_SEND_LISTENS = "kilex_sources_send_listens"
     private const val KEY_SOURCES_SPOTIFY_DIRECT = "kilex_sources_spotify_direct"
     private const val KEY_HOME_LAYOUT_ORDER = "kilex_home_layout_order"
     private const val KEY_HOME_LAYOUT_HIDDEN = "kilex_home_layout_hidden"

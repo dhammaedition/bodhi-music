@@ -75,6 +75,7 @@ class MethApplication : Application(), SingletonImageLoader.Factory, Configurati
         PlayerPlatform.install(AndroidPlayerHost(this))
         com.meth.music.ui.lyrics.SpicyLinePref.init(this)
         com.meth.music.ui.lyrics.SpicyLook.init(this)
+        com.meth.music.ui.spicy.SpicyPerf.init(this)
         com.meth.music.ui.AndroidAppUiHost.context = this
         // METH: a phone on a retired Glass/Neon icon moves to the default skull (off the main thread).
         Thread { runCatching { AppIcon.migrate(this) } }.start()
@@ -123,6 +124,7 @@ class MethApplication : Application(), SingletonImageLoader.Factory, Configurati
         // PlaybackService shares this process, so seeding the cookie here means
         // stream resolution is authenticated from the first play onwards.
         authStore = AuthStore(this)
+        com.meth.music.data.discord.SuperProperties.init(this)
         // Opened off the main thread, alongside everything below: none of these
         // reads a setting or the session, and between them they are the slowest
         // opens at startup — SourceRegistry's encrypted store most of all.

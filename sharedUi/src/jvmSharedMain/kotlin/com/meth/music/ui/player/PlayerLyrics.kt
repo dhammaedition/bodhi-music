@@ -805,7 +805,10 @@ private fun rememberLyricClock(
     active: Boolean = true,
 ): MutableLongState {
     val clock = remember(trackKey) {
-        mutableLongStateOf(Snapshot.withoutReadObservation { playhead.positionMs })
+        // Zero, not the playhead: on a skip the shared playhead still holds the outgoing track's
+        // last position, and the engine is restarted from it before the new track reports anything,
+        // so the new song's opening line swept from wherever the old one ended.
+        mutableLongStateOf(0L)
     }
     val engine = remember(trackKey) { LyricClock(clock.longValue) }
 
@@ -1688,7 +1691,6 @@ internal fun SpicyToggleButton(
                 onLongClick = onLongClick,
                 onClick = {
                     com.meth.music.data.TrackLog.i("Spicy", "icon click on=$on enabled=$enabled")
-                    println("SpicyDbg icon click on=$on enabled=$enabled")
                     onClick()
                 },
             ),
@@ -1929,6 +1931,9 @@ internal fun LyricsPanel(
     active: Boolean = true,
     onSeekToLine: (Long) -> Unit,
     controlsOpen: Boolean,
+    /** The lock screen panel accepts these for parity with the player's controls. */
+    onRevealControls: () -> Unit = {},
+    onHideControls: () -> Unit = {},
     translationProgress: State<Float>? = null,
     /** Reports whether the lyric list is mid-scroll, so the player above it
      * can stand down its own swipe gestures for as long as it is. */
@@ -1949,6 +1954,8 @@ internal fun LyricsPanel(
      * read from its top edge leaves most of the screen below the words.
      */
     centerFocus: Boolean = false,
+    /** Where the sung line's top is held from the panel's top, when not centred. */
+    focusTop: Dp? = null,
     /** Artwork URL for the platform's canvas renderer's drifting cover background. */
     coverUrl: String? = null,
     modifier: Modifier = Modifier,
@@ -1956,20 +1963,15 @@ internal fun LyricsPanel(
     showSpicyBackground: Boolean = true,
 ) {
     // Empty lyrics keep the classic skeleton and "no lyrics" states below.
+    // Both renderers read the steered clock: raw readings jitter, and setting the time from
+    // them replayed the current word and left the sweep lagging (see LyricClock).
+    val clock = rememberLyricClock(trackKey, playhead, isPlaying, active)
     val spicyOn by PlayerPlatform.host.spicyLyricsOn
     val spicyView by PlayerPlatform.host.spicyLyricsView
     val spicy = lines.isNotEmpty() && spicyOn && spicyView && PlayerPlatform.host.SpicyLyrics(
         lines = lines,
         subLines = subLines,
-        positionMs = {
-            val base = playhead.positionMs
-            val sampledAt = playhead.sampledAtNanos
-            if (isPlaying && sampledAt > 0L) {
-                base + ((System.nanoTime() - sampledAt).coerceAtLeast(0L) / 1_000_000L)
-            } else {
-                base
-            }
-        },
+        positionMs = { clock.longValue },
         isPlaying = isPlaying && active,
         visible = active,
         coverUrl = coverUrl,
@@ -1979,7 +1981,6 @@ internal fun LyricsPanel(
     )
     if (spicy) return
     val panelPlaying = isPlaying && active
-    val clock = rememberLyricClock(trackKey, playhead, isPlaying, active)
     val subReveal = rememberSubLyricsReveal(subLines, trackKey)
 
     val isSynced = remember(lines) { lines.any { it.timeMs > 0L } }
@@ -2207,7 +2208,7 @@ internal fun LyricsPanel(
             top = if (centered) {
                 with(LocalDensity.current) { viewportHeight.toDp() } * 0.5f
             } else {
-                40.dp - GLOW_ROOM
+                (focusTop ?: 40.dp) - GLOW_ROOM
             },
             bottom = with(LocalDensity.current) { viewportHeight.toDp() } * 0.8f,
             start = PLAYER_GUTTER - GLOW_ROOM,

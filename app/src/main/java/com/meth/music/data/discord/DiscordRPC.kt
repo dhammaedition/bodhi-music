@@ -3,8 +3,6 @@ package com.meth.music.data.discord
 import android.content.Context
 import com.meth.music.R
 import com.meth.music.data.model.Song
-import com.meth.music.data.model.artworkAt
-import com.meth.music.data.model.youTubeThumbnailFallback
 import com.my.kizzy.rpc.KizzyRPC
 import com.my.kizzy.rpc.RpcImage
 import java.util.Locale
@@ -15,7 +13,8 @@ import java.util.Locale
  * This talks to Discord as a *user*, over the same gateway its own client
  * uses — there is no official API for a third-party app to set a user's
  * presence, so the token in [token] is the account's own bearer token and the
- * socket identifies itself as Discord Android (see [SuperProperties]). That is
+ * socket identifies itself as Discord's web client in Android Chrome, the
+ * session the token was signed in on (see [SuperProperties]). That is
  * the only way this feature can exist, and it is why the settings screen warns
  * about it before asking for a login.
  *
@@ -37,9 +36,9 @@ class DiscordRPC(
     onStatus: (String) -> Unit = {},
 ) : KizzyRPC(
     token = token,
-    os = "Android",
-    browser = "Discord Android",
-    device = android.os.Build.DEVICE,
+    os = SuperProperties.OS,
+    browser = SuperProperties.BROWSER,
+    device = "",
     userAgent = SuperProperties.userAgent,
     superPropertiesBase64 = SuperProperties.superPropertiesBase64,
     onStatus = onStatus,
@@ -126,6 +125,7 @@ class DiscordRPC(
             endTime = end,
             applicationId = DiscordApplication.ID,
             status = status,
+            since = currentTime,
         )
     }
 

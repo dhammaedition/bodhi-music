@@ -624,6 +624,14 @@
     <string name="tap_to_connect">눌러서 연결</string>
     <string name="tap_to_sign_in">눌러서 로그인</string>
     <string name="tap_to_sign_in_discord">눌러서 Discord로 로그인</string>
+    <string name="lock_screen_player">Lock screen player</string>
+    <string name="lock_screen_player_subtitle">Shows the song full screen over the lock screen while music plays. Swipe up to unlock</string>
+    <string name="lock_screen_player_permission">Allow access</string>
+    <string name="lock_screen_player_permission_subtitle">Needs \"Display over other apps\" to appear when the screen turns off</string>
+    <string name="lock_screen_when_paused">Show while paused</string>
+    <string name="lock_screen_when_paused_subtitle">Also appears when a song is paused, not only while music plays</string>
+    <string name="lock_screen_flashlight">Flashlight</string>
+    <string name="lock_screen_open_app">Open METH</string>
     <string name="token">토큰</string>
     <string name="turn_off_timer">타이머 끄기</string>
     <string name="verb_competing">경쟁 중:</string>

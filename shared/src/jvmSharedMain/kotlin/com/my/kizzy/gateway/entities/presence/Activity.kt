@@ -18,7 +18,7 @@ data class Activity(
     @SerialName("type")
     val type: Int? = 0,
     @SerialName("status_display_type")
-    val statusDisplayType: Int? = null,
+    val statusDisplayType: Int? = 0,
     @SerialName("timestamps")
     val timestamps: Timestamps? = null,
     @SerialName("assets")

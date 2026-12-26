@@ -1672,7 +1672,12 @@ private fun MethApp(
             scope.launch {
                 // METH: not on YouTube, it plays from Spotify in METH when that's on.
                 // METH: Spotify's own audio first (no YouTube search); YouTube only without it.
-                val found = com.meth.music.data.sources.ExtensionPlayback.direct(tapped) ?: kilexMatchNow(tapped)
+                // A row with no YouTube copy still plays Spotify's audio once the extension is
+                // installed — [ExtensionPlayback.playable], the same rule the queue applies, which
+                // is why skipping onto the row worked while tapping it opened the browser.
+                val found = com.meth.music.data.sources.ExtensionPlayback.direct(tapped)
+                    ?: com.meth.music.data.sources.ExtensionPlayback.playable(tapped)
+                    ?: kilexMatchNow(tapped)
                 if (found != null) {
                     playFrom(allSongs.toMutableList().also { it[allIndex] = found }, allIndex, source, boundedContext, continuationToken)
                 } else {
@@ -3637,10 +3642,11 @@ private fun MethApp(
                                 } else {
                                     null
                                 },
-                                // Same rule for the artist page's subscribe circle:
-                                // a channel subscription is the account's, so a
-                                // guest is never shown the button.
-                                onToggleSubscription = if (signedIn) {
+                                // Same rule for the artist page's follow circle: a YouTube
+                                // channel subscription is the account's, but an extension's
+                                // artist is followed on that service. A guest is never shown
+                                // the button.
+                                onToggleSubscription = if (signedIn || page.provider == com.meth.music.data.model.Provider.EXTENSION) {
                                     { viewModel.toggleSubscription(page.browseId) }
                                 } else {
                                     null
@@ -3959,7 +3965,7 @@ private fun MethApp(
                                     // Do NOT recordEntity here — tapping an existing history item
                                     // must not update its timestamp and push it to the top.
                                     if (entity.id.startsWith("q:")) {
-                                        // METH: recent searches are plain text terms; tapping one re-runs it.
+                                        // A plain-text recent search; tapping it re-runs the query.
                                         viewModel.onQueryChange(entity.title)
                                         viewModel.submitSearch()
                                     } else if (entity.entityType == EntityType.TRACK &&
@@ -5922,6 +5928,10 @@ private fun MethApp(
                         },
                         onCaptured = { session ->
                             viewModel.onWebSession(session, mode) { accepted ->
+                                // The sheet may already be gone: the X is live while the capture
+                                // runs, and without this a sign-in that finished after the close
+                                // moved the app to Library behind the user.
+                                if (webSession !== mode) return@onWebSession
                                 confirmingProfile = false
                                 if (accepted) {
                                     webSession = null
