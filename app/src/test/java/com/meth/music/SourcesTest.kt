@@ -1093,6 +1093,57 @@ class SourcesTest {
         assertEquals(true, stream.format.isLossless)
     }
 
+    /** METH: priority is king — a lower source's better quality never overtakes the source on top. */
+    @Test
+    fun `Spotify ranked first beats a faster better-quality source below it`() = runBlocking {
+        val spotify = FakeSource("Spotify", answerAfterMs = 800, format = StreamFormat("aac", kbps = 128))
+        val fast = FakeSource("Tidal", answerAfterMs = 5, format = StreamFormat("flac"))
+
+        val (source, stream) = SourceResolver.bestAcross(
+            listOf(spotify, fast),
+            raceTarget(),
+            StreamRequest.Lossless,
+            rankGraceMs = 2_500,
+        )!!
+
+        assertEquals("Spotify", source.displayName)
+        assertEquals("aac", stream.format.codec)
+    }
+
+    /** METH: a lower source plays only when the top source has answered with nothing. */
+    @Test
+    fun `a lower source wins only after the top source answers empty`() = runBlocking {
+        val spotify = FakeSource("Spotify", answerAfterMs = 200, format = null)
+        val fast = FakeSource("Tidal", answerAfterMs = 5, format = StreamFormat("flac"))
+
+        val (source, stream) = SourceResolver.bestAcross(
+            listOf(spotify, fast),
+            raceTarget(),
+            StreamRequest.Lossless,
+            rankGraceMs = 2_500,
+        )!!
+
+        assertEquals("Tidal", source.displayName)
+        assertEquals("flac", stream.format.codec)
+    }
+
+    /** METH: a faster source above Spotify wins as soon as it answers, without waiting for Spotify. */
+    @Test
+    fun `a fast source ranked above Spotify wins when it answers first`() = runBlocking {
+        val fast = FakeSource("Tidal", answerAfterMs = 5, format = StreamFormat("flac"))
+        val spotify = FakeSource("Spotify", answerAfterMs = 800, format = StreamFormat("aac", kbps = 128))
+
+        val (source, stream) = SourceResolver.bestAcross(
+            listOf(fast, spotify),
+            raceTarget(),
+            StreamRequest.Lossless,
+            rankGraceMs = 2_500,
+        )!!
+
+        assertEquals("Tidal", source.displayName)
+        assertEquals("flac", stream.format.codec)
+    }
+
     /** METH: a top addon slower than the old 2.5s window still wins, as it does when picked by hand. */
     @Test
     fun `a top-ranked addon answering after 2_5s still beats a fast lower source`() = runBlocking {
