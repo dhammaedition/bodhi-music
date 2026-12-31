@@ -10,16 +10,13 @@ on:
   workflow_dispatch:
     inputs:
       version_name:
-        description: Version name such as 0.0.6. Leave blank for the source version.
+        description: Version name such as 1.0.0. Leave blank for the source version.
         type: string
         required: false
       version_code:
         description: Android version code. Leave blank for the source version code.
         type: string
         required: false
-  push:
-    branches:
-      - feat/spicy-lyrics-settings-presence
 
 permissions:
   contents: read

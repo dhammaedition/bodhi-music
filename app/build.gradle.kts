@@ -152,6 +152,8 @@ android {
         // fails the release build outright at validateSigningRelease — which is
         // exactly the failure the unsigned fallback above exists to avoid, so
         // the keystore has to be looked for rather than assumed.
+        val requireReleaseSigning = providers.gradleProperty("requireReleaseSigning")
+            .orNull?.equals("true", ignoreCase = true) == true
         val store = signing.getProperty("storeFile")?.let { rootProject.file(it) }
         if (store != null && store.exists()) {
             create("release") {
@@ -160,6 +162,10 @@ android {
                 keyAlias = signing.getProperty("keyAlias")
                 keyPassword = signing.getProperty("keyPassword")
             }
+        } else if (requireReleaseSigning) {
+            throw GradleException(
+                "Release signing is required (-PrequireReleaseSigning=true), but no valid release keystore was configured.",
+            )
         }
     }
 

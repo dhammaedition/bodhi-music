@@ -2,7 +2,9 @@
 
 All notable changes to **BODHI MUSIC** (Dhamma Edition · Developer: Arisu) are documented here.
 
-## [1.0.0-bodhi] - 2026-12-31
+## [1.0.0] - 2026-12-31 (versionCode 48)
+
+> Initial BODHI MUSIC release built on METH (preserving upstream tags `v0.0.4`–`v0.0.7` and `versionCode` monotonicity past `47`).
 
 ### Added
 - **Brand Identity & Assets:** Complete rebrand to **BODHI MUSIC** (`com.dhammaedition.bodhimusic`), tagline *"Made With Heart in India"*, developer identity **Arisu**, organisation **Dhamma Edition**.

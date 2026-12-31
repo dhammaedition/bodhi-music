@@ -1,0 +1,65 @@
+name: CI
+
+on:
+  push:
+    branches:
+      - main
+  pull_request:
+    branches:
+      - main
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test-and-lint:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        shell: bash
+
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+          cache: gradle
+
+      - name: Set up Android command-line tools
+        uses: android-actions/setup-android@v3
+        with:
+          packages: platform-tools
+
+      - name: Install Android SDK components
+        run: |
+          sdkmanager "platforms;android-36" "platforms;android-37.0" "build-tools;36.0.0"
+
+          # This AGP release identifies the base platform by its integer API level.
+          legacy_platform="$ANDROID_HOME/platforms/android-37"
+          if [[ ! -f "$legacy_platform/android.jar" ]]; then
+            mkdir -p "$legacy_platform"
+            cp -a "$ANDROID_HOME/platforms/android-37.0/." "$legacy_platform/"
+            sed -i 's/^AndroidVersion.ApiLevel=37\.0$/AndroidVersion.ApiLevel=37/' "$legacy_platform/source.properties"
+            rm -f "$legacy_platform/package.xml"
+          fi
+
+      - name: Run shared Kotlin and Compose unit tests
+        run: ./gradlew --no-daemon :shared:jvmTest :sharedUi:jvmTest
+
+      - name: Run Spotify extension unit tests
+        run: ./gradlew --no-daemon :extension-spotify:test
+
+      - name: Run Android app unit tests
+        run: ./gradlew --no-daemon :app:testProdDebugUnitTest
+
+      - name: Run Android Lint
+        run: ./gradlew --no-daemon :app:lintProdDebug

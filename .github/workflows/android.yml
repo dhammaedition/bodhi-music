@@ -4,7 +4,7 @@ on:
   workflow_dispatch:
     inputs:
       version_name:
-        description: Version name such as 0.0.6. Leave blank for the source version.
+        description: Version name such as 1.0.0. Leave blank for the source version.
         type: string
         required: false
       version_code:
@@ -14,7 +14,7 @@ on:
   workflow_call:
     inputs:
       version_name:
-        description: Version name such as 0.0.6. Leave blank for the source version.
+        description: Version name such as 1.0.0. Leave blank for the source version.
         type: string
         required: false
         default: ''
@@ -84,6 +84,7 @@ jobs:
 
       - name: Build APKs and Spotify extension
         env:
+          SIGNING_REQUIRED: ${{ inputs.signing && 'true' || 'false' }}
           METH_VERSION_NAME: ${{ inputs.version_name }}
           METH_VERSION_CODE: ${{ inputs.version_code }}
           METH_RELEASE_KEYSTORE_BASE64: ${{ inputs.signing && secrets.KEYSTORE_BASE64 || '' }}
@@ -97,18 +98,25 @@ jobs:
           LISTEN_TOGETHER_SERVER: ${{ secrets.LISTEN_TOGETHER_SERVER }}
         run: |
           umask 077
-          export METH_RELEASE_KEYSTORE_PATH="$RUNNER_TEMP/meth-release.jks"
-          if [[ -n "$METH_RELEASE_KEYSTORE_BASE64" ]]; then
-            if [[ -z "$METH_RELEASE_KEYSTORE_PASSWORD" || -z "$METH_RELEASE_KEY_ALIAS" || -z "$METH_RELEASE_KEY_PASSWORD" ]]; then
-              echo "::error::KEYSTORE_BASE64 is present but KEYSTORE_PASSWORD, KEY_ALIAS, and KEY_PASSWORD are missing."
+          export METH_RELEASE_KEYSTORE_PATH="$RUNNER_TEMP/bodhi-music-release.jks"
+          build_options=()
+
+          if [[ "$SIGNING_REQUIRED" == "true" ]]; then
+            missing=()
+            [[ -z "$METH_RELEASE_KEYSTORE_BASE64" ]] && missing+=("KEYSTORE_BASE64")
+            [[ -z "$METH_RELEASE_KEYSTORE_PASSWORD" ]] && missing+=("KEYSTORE_PASSWORD")
+            [[ -z "$METH_RELEASE_KEY_ALIAS" ]] && missing+=("KEY_ALIAS")
+            [[ -z "$METH_RELEASE_KEY_PASSWORD" ]] && missing+=("KEY_PASSWORD")
+            [[ -z "$EXTENSION_SIGNING_KEY_BASE64" ]] && missing+=("EXTENSION_SIGNING_KEY_BASE64")
+            if [[ ${#missing[@]} -gt 0 ]]; then
+              echo "::error::Production release signing is required, but missing secret(s): ${missing[*]}"
               exit 1
             fi
             printf '%s' "$METH_RELEASE_KEYSTORE_BASE64" | base64 --decode > "$METH_RELEASE_KEYSTORE_PATH"
+            build_options+=("-PrequireReleaseSigning=true")
           else
-            # This repository is the contributor/feature repo and has no release signing
-            # key. Debug and unsigned release artifacts still prove the build compiles.
             unset METH_RELEASE_KEYSTORE_PATH
-            echo "No release signing secrets configured; building unsigned release artifacts."
+            echo "Building unsigned test artifacts (signing=false)."
           fi
 
           if [[ -n "$DEBUG_KEYSTORE_BASE64" ]]; then
@@ -120,18 +128,18 @@ jobs:
             printf '%s' "$EXTENSION_SIGNING_KEY_BASE64" | base64 --decode > extension-signing.key
           fi
 
-          build_options=()
+          version_options=()
           if [[ -n "$METH_VERSION_NAME" ]]; then
-            build_options+=("-PmethVersionName=$METH_VERSION_NAME")
+            version_options+=("-PmethVersionName=$METH_VERSION_NAME")
           fi
           if [[ -n "$METH_VERSION_CODE" ]]; then
-            build_options+=("-PmethVersionCode=$METH_VERSION_CODE")
+            version_options+=("-PmethVersionCode=$METH_VERSION_CODE")
           fi
 
-          ./gradlew --no-daemon "${build_options[@]}" \
+          ./gradlew --no-daemon "${build_options[@]}" "${version_options[@]}" \
             :app:assembleProdRelease :extension-spotify:packageExtension
           # A second Gradle run: building debug beside release R8 exhausts the runner's memory.
-          ./gradlew --no-daemon "${build_options[@]}" :app:assembleProdDebug
+          ./gradlew --no-daemon "${version_options[@]}" :app:assembleProdDebug
 
       - name: Run unit tests
         run: |
