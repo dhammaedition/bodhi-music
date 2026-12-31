@@ -2,7 +2,6 @@ package com.meth.music.ui.screens
 
 import android.content.Intent
 import android.net.Uri
-import android.os.Build
 import android.widget.Toast
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.expandVertically
@@ -327,7 +326,7 @@ internal fun AboutPageContent() {
                     .padding(horizontal = 12.dp, vertical = 4.dp),
             ) {
                 Text(
-                    text = "v${BuildConfig.VERSION_NAME} · Build ${BuildConfig.VERSION_CODE}",
+                    text = "v${BuildConfig.VERSION_NAME}",
                     style = MaterialTheme.typography.labelSmall.copy(
                         fontWeight = FontWeight.Medium,
                         letterSpacing = 0.4.sp,
@@ -455,6 +454,13 @@ internal fun AboutPageContent() {
             subtitle = "dhammaedition/bodhi-music",
             onClick = { openUrl(BODHI_REPO_URL) },
         )
+        RowDivider()
+        SettingsRow(
+            icon = SfIcons.Info,
+            title = stringResource(R.string.bodhi_about_spotify_notice),
+            subtitle = stringResource(R.string.bodhi_about_spotify_notice_sub),
+            onClick = { showSpotifyInfo = true },
+        )
     }
 
     // 7. App Information (sourced from BuildConfig)
@@ -462,36 +468,20 @@ internal fun AboutPageContent() {
     AboutGlassCard(cornerRadius = cardRadius, surfaceAlpha = surfaceAlpha, paddingHorizontal = 0.dp, paddingVertical = 4.dp) {
         AboutInfoRow(label = stringResource(R.string.bodhi_about_version), value = BuildConfig.VERSION_NAME)
         HairlineDivider(Modifier.padding(horizontal = 16.dp))
-        AboutInfoRow(label = stringResource(R.string.bodhi_about_version_code), value = BuildConfig.VERSION_CODE.toString())
-        HairlineDivider(Modifier.padding(horizontal = 16.dp))
         AboutInfoRow(label = stringResource(R.string.bodhi_about_developer), value = "ARISU")
         HairlineDivider(Modifier.padding(horizontal = 16.dp))
         AboutInfoRow(label = stringResource(R.string.bodhi_about_organisation), value = "Dhamma Edition")
         HairlineDivider(Modifier.padding(horizontal = 16.dp))
         AboutInfoRow(label = stringResource(R.string.bodhi_about_platform), value = "Android")
-        HairlineDivider(Modifier.padding(horizontal = 16.dp))
-        AboutInfoRow(label = stringResource(R.string.bodhi_about_package), value = context.packageName)
-        HairlineDivider(Modifier.padding(horizontal = 16.dp))
-        AboutInfoRow(
-            label = stringResource(R.string.bodhi_about_device),
-            value = "${Build.MANUFACTURER} ${Build.MODEL} · Android ${Build.VERSION.RELEASE}",
-        )
     }
 
-    // 8. Privacy & Support (verified destinations and in-app pages only)
+    // 8. Privacy & Support (clean, user-focused)
     SettingsGroup(header = stringResource(R.string.diagnostics_support)) {
         SettingsRow(
             icon = SfIcons.Info,
             title = stringResource(R.string.bodhi_about_privacy),
             subtitle = stringResource(R.string.bodhi_about_privacy_sub),
             onClick = { showPrivacy = true },
-        )
-        RowDivider()
-        SettingsRow(
-            icon = SfIcons.Link,
-            title = stringResource(R.string.bodhi_about_spotify_notice),
-            subtitle = stringResource(R.string.bodhi_about_spotify_notice_sub),
-            onClick = { showSpotifyInfo = true },
         )
         RowDivider()
         DiagnosticsSetting()
@@ -576,7 +566,8 @@ internal fun AboutPageContent() {
         }
     }
 
-    Spacer(Modifier.height(28.dp))
+    // Extra clearance so the floating mini-player and bottom navigation never cover the footer.
+    Spacer(Modifier.height(120.dp))
 
     if (showLicensesBrowser) {
         OpenSourceLicensesDialog(
