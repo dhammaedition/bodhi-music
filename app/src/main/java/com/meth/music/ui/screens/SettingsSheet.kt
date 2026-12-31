@@ -489,6 +489,7 @@ fun SettingsScreen(
         // METH: Customise Library is a page of its own content (CustomiseLibraryScreen.kt).
         if (section == SettingsCategory.LIBRARY) CustomiseLibraryContent()
         if (section == SettingsCategory.NAV_BAR) NavBarSettingsContent()
+        if (section == SettingsCategory.ABOUT) AboutPageContent()
         // METH: kept from the old page; the main page list and the Storage page read them.
         val sourcesExtension = remember { com.meth.music.extension.ExtensionHost.serving(com.meth.music.extension.ExtensionFeature.SEARCH).firstOrNull()?.name }
         val cacheUnlimited = cacheLimitBytes == AppSettings.UNLIMITED_CACHE_LIMIT_BYTES
@@ -2432,7 +2433,7 @@ fun SettingsScreen(
             text = buildAnnotatedString {
                 append(stringResource(R.string.meth_footer, version))
                 append("\n")
-                append("Dhamma Edition · Developed by Arisu")
+                append("Dhamma Edition · Developed by ARISU")
             },
             style = MaterialTheme.typography.labelSmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
