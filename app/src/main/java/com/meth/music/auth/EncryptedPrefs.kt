@@ -32,9 +32,16 @@ internal object EncryptedPrefs {
     /** One store per file per process; every failed open was a Keystore round trip. */
     private val opened = HashMap<String, SharedPreferences>()
 
+    /** Store names currently degraded to plaintext fallback (no secret values recorded). */
+    private val fallbackStores = HashSet<String>()
+
     @Synchronized
     fun open(context: Context, name: String, plainName: String): SharedPreferences =
         opened.getOrPut(name) { resolve(context.applicationContext, name, plainName) }
+
+    /** True if [name] degraded to its plaintext fallback file in this process. */
+    @Synchronized
+    fun isUsingFallback(name: String): Boolean = name in fallbackStores
 
     /**
      * Encrypted-only store for secrets that must never have a plaintext
@@ -51,8 +58,17 @@ internal object EncryptedPrefs {
             val staleKeyset = isUnverifiable(e) &&
                 context.getSharedPreferences(name, Context.MODE_PRIVATE).contains(KEYSET_ENTRY)
             if (!staleKeyset) {
-                Log.w(TAG, "EncryptedSharedPreferences unavailable for $name, falling back: ${describe(e)}")
-                return context.getSharedPreferences(plainName, Context.MODE_PRIVATE)
+                // Retry once in case the Keystore was transiently unavailable during cold boot.
+                val retried = try {
+                    create(context, name)
+                } catch (retry: Throwable) {
+                    Log.w(TAG, "EncryptedSharedPreferences unavailable for $name after retry, falling back: ${describe(retry)}")
+                    fallbackStores.add(name)
+                    return context.getSharedPreferences(plainName, Context.MODE_PRIVATE)
+                }
+                fallbackStores.remove(name)
+                moveIn(context, plainName, retried, name)
+                return retried
             }
             Log.w(TAG, "$name's keyset no longer matches this device's Keystore (${describe(e)}); recreating it")
             context.deleteSharedPreferences(name)
@@ -60,9 +76,11 @@ internal object EncryptedPrefs {
                 create(context, name)
             } catch (retry: Throwable) {
                 Log.w(TAG, "$name could not be recreated, falling back: ${describe(retry)}")
+                fallbackStores.add(name)
                 return context.getSharedPreferences(plainName, Context.MODE_PRIVATE)
             }
         }
+        fallbackStores.remove(name)
         moveIn(context, plainName, encrypted, name)
         return encrypted
     }
