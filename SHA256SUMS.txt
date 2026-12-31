@@ -1,1 +1,1 @@
-0a52a5268527645dd738d9c8fc3a7cc97a3b644369728ae692aebb77276e967a  app-prod-arm64-v8a-debug.apk
+33e770ab387700c0dea2ddabc1320a57ad85c13468071684e8e3719bcc6e7b16  app-prod-arm64-v8a-debug.apk
