@@ -16,17 +16,20 @@ import com.meth.music.data.settings.AppSettings
  * gone: it crashed Settings when nothing was playing. A saved "song" reads as the default.
  */
 enum class AccentChoice(val key: String, val color: Color?) {
+    GOLD("gold", Color(0xFFE5C158)),
     WHITE("white", null),
     BLUE("blue", Color(0xFF3B82F6)),
     GREEN("green", Color(0xFF1ED760)),
     PURPLE("purple", Color(0xFFA78BFA)),
     RED("red", Color(0xFFFF5A5F)),
+    ORANGE("orange", Color(0xFFFF7A2F)),
     AMBER("amber", Color(0xFFF59E0B)),
     PINK("pink", Color(0xFFEC4899)),
+    CUSTOM("custom", null),
     ;
 
     companion object {
-        val Default = WHITE
+        val Default = GOLD
         fun of(key: String?): AccentChoice = entries.firstOrNull { it.key == key } ?: Default
     }
 }
@@ -35,10 +38,12 @@ enum class AccentChoice(val key: String, val color: Color?) {
 @Composable
 fun methAccent(): Color {
     val key by AppSettings.accentColor.collectAsStateWithLifecycle()
+    val customArgb by AppSettings.customAccentArgb.collectAsStateWithLifecycle()
     val choice = AccentChoice.of(key)
     val scheme = MaterialTheme.colorScheme
     return when (choice) {
         AccentChoice.WHITE -> scheme.onBackground
+        AccentChoice.CUSTOM -> Color(customArgb)
         else -> choice.color ?: scheme.onBackground
     }
 }

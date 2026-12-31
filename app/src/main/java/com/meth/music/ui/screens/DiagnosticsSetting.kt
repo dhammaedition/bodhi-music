@@ -32,7 +32,7 @@ import kotlinx.coroutines.withContext
 import java.io.File
 import java.time.Instant
 
-private const val DIAGNOSTICS_FILENAME = "meth-diagnostics.txt"
+private const val DIAGNOSTICS_FILENAME = "bodhi-music-diagnostics.txt"
 private const val DIAGNOSTICS_MIME = "text/plain"
 private val audioMime = Regex("""audio/[a-zA-Z0-9.+_-]{1,48}""")
 
@@ -99,9 +99,9 @@ internal fun DiagnosticsSetting() {
 private fun diagnosticsShareIntent(context: Context): Intent {
     val directory = File(context.cacheDir, "shared").apply { mkdirs() }
     val expiry = System.currentTimeMillis() - 24 * 60 * 60 * 1000L
-    directory.listFiles { file -> file.name.startsWith("meth-diagnostics-") && file.lastModified() < expiry }
+    directory.listFiles { file -> file.name.startsWith("bodhi-music-diagnostics-") && file.lastModified() < expiry }
         ?.forEach { it.delete() }
-    val file = File.createTempFile("meth-diagnostics-", ".txt", directory)
+    val file = File.createTempFile("bodhi-music-diagnostics-", ".txt", directory)
     file.writeText(diagnosticsReport(context))
     val uri = FileProvider.getUriForFile(context, "${context.packageName}.fileprovider", file)
     return Intent(Intent.ACTION_SEND)
@@ -112,8 +112,9 @@ private fun diagnosticsShareIntent(context: Context): Intent {
 }
 
 private fun diagnosticsReport(context: Context): String = buildString {
-    appendLine("METH diagnostics")
+    appendLine("BODHI MUSIC diagnostics (Dhamma Edition · by Arisu)")
     appendLine("Generated: ${Instant.now()}")
+    appendLine("Package: ${context.packageName}")
     appendLine("Build: ${BuildConfig.VERSION_NAME} (${BuildConfig.VERSION_CODE}, ${BuildConfig.BUILD_TYPE})")
     appendLine("Device: ${Build.MANUFACTURER} ${Build.MODEL}, Android ${Build.VERSION.RELEASE} (API ${Build.VERSION.SDK_INT})")
     appendLine("Quality ceiling: ${AppSettings.effectiveAudioQuality.name}")

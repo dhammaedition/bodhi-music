@@ -15,7 +15,7 @@ dependencyResolutionManagement {
     }
 }
 
-rootProject.name = "METH"
+rootProject.name = "BODHI-MUSIC"
 include(":shared")
 include(":sharedUi")
 

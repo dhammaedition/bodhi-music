@@ -79,7 +79,7 @@ android {
     }
 
     defaultConfig {
-        applicationId = "com.meth.music"
+        applicationId = "com.dhammaedition.bodhimusic"
         // 26 keeps reach wide; real-time blur (RenderEffect) kicks in on API 31+,
         // Haze falls back to a translucent scrim below that.
         minSdk = 26
@@ -97,10 +97,9 @@ android {
             "LISTEN_TOGETHER_SERVER",
             "\"${listenTogetherServer.replace("\\", "\\\\").replace("\"", "\\\"")}\"",
         )
-        // Which release assets are this app's: the phone and TV APKs ship in
-        // the same GitHub release, told apart by file name. See
+        // Which release assets are this app's: matched by file name prefix in
         // AppUpdateChecker.apkAssetUrl.
-        buildConfigField("String", "UPDATE_APK_PREFIX", "\"METH-\"")
+        buildConfigField("String", "UPDATE_APK_PREFIX", "\"BODHI-MUSIC-\"")
         // Kilex Music: extension files are loaded only when signed with this key's private half.
         @Suppress("UNCHECKED_CAST")
         val extensionKey = (rootProject.extra["kilexExtensionKey"] as Lazy<KeyPair>).value
@@ -136,12 +135,12 @@ android {
     productFlavors {
         create("dev") {
             dimension = "env"
-            applicationId = "com.meth.music.dev"
-            resValue("string", "app_name", "METH")
+            applicationId = "com.dhammaedition.bodhimusic.dev"
+            resValue("string", "app_name", "BODHI MUSIC")
         }
         create("prod") {
             dimension = "env"
-            // Matches defaultConfig — this is the package already shipped/installed.
+            // Matches defaultConfig — com.dhammaedition.bodhimusic.
         }
     }
 
@@ -527,10 +526,10 @@ val verifyDevInstall = tasks.register("verifyDevInstall") {
             .drop(1)
             .mapNotNull { line -> line.split('\t').takeIf { it.size == 2 && it[1] == "device" }?.get(0) }
         serials.forEach { serial ->
-            logger.lifecycle("verifyDevInstall: compiling com.meth.music.dev on $serial")
+            logger.lifecycle("verifyDevInstall: compiling com.dhammaedition.bodhimusic.dev on $serial")
             ProcessBuilder(
                 adbPath, "-s", serial, "shell", "cmd", "package", "compile",
-                "-m", "verify", "-f", "com.meth.music.dev",
+                "-m", "verify", "-f", "com.dhammaedition.bodhimusic.dev",
             ).inheritIO().start().waitFor()
         }
     }

@@ -383,7 +383,39 @@ private fun StartPage(
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
-                LogoMark(Modifier.size(154.dp))
+                Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                    LogoMark(Modifier.size(144.dp))
+                    Spacer(Modifier.height(18.dp))
+                    Text(
+                        text = "BODHI MUSIC",
+                        style = TextStyle(
+                            fontSize = 30.sp,
+                            fontWeight = FontWeight.Bold,
+                            letterSpacing = 3.2.sp,
+                            color = Color.White,
+                        ),
+                    )
+                    Spacer(Modifier.height(6.dp))
+                    Text(
+                        text = "Made With Heart in India",
+                        style = TextStyle(
+                            fontSize = 14.sp,
+                            fontWeight = FontWeight.Medium,
+                            letterSpacing = 0.6.sp,
+                            color = Color(0xFFE5C158).copy(alpha = 0.92f),
+                        ),
+                    )
+                    Spacer(Modifier.height(4.dp))
+                    Text(
+                        text = "Dhamma Edition",
+                        style = TextStyle(
+                            fontSize = 11.sp,
+                            fontWeight = FontWeight.Medium,
+                            letterSpacing = 1.4.sp,
+                            color = Color.White.copy(alpha = 0.56f),
+                        ),
+                    )
+                }
             }
             Column(
                 Modifier

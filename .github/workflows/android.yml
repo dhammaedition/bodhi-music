@@ -133,12 +133,17 @@ jobs:
           # A second Gradle run: building debug beside release R8 exhausts the runner's memory.
           ./gradlew --no-daemon "${build_options[@]}" :app:assembleProdDebug
 
+      - name: Run unit tests
+        run: |
+          ./gradlew --no-daemon :shared:jvmTest :sharedUi:jvmTest
+          ./gradlew --no-daemon :extension-spotify:test
+
       - name: Verify release extension compatibility
         run: python3 scripts/check_extension_release.py prod
 
-      - name: Stage split artifacts
+      - name: Stage split artifacts and checksums
         run: |
-          stage="$RUNNER_TEMP/meth-artifacts"
+          stage="$RUNNER_TEMP/bodhi-artifacts"
           rm -rf "$stage"
           mkdir -p "$stage/32-bit" "$stage/64-bit" "$stage/universal" "$stage/extension" "$stage/debug"
           cp app/build/outputs/apk/prod/release/*-armeabi-v7a-release*.apk "$stage/32-bit/"
@@ -147,38 +152,46 @@ jobs:
           cp app/build/outputs/apk/prod/release/output-metadata.json "$stage/universal/"
           cp extension-spotify/build/outputs/extension/spotify.kxt "$stage/extension/"
           cp app/build/outputs/apk/prod/debug/app-prod-arm64-v8a-debug.apk "$stage/debug/"
+          (cd "$stage" && find . -type f \( -name '*.apk' -o -name '*.kxt' \) -print0 | sort -z | xargs -0 sha256sum > SHA256SUMS.txt)
 
       - name: Upload 32-bit APK
         uses: actions/upload-artifact@v4
         with:
-          name: METH-${{ github.run_number }}-32-bit
-          path: ${{ runner.temp }}/meth-artifacts/32-bit
+          name: BODHI-MUSIC-${{ github.run_number }}-32-bit
+          path: ${{ runner.temp }}/bodhi-artifacts/32-bit
           if-no-files-found: error
 
       - name: Upload 64-bit APK
         uses: actions/upload-artifact@v4
         with:
-          name: METH-${{ github.run_number }}-64-bit
-          path: ${{ runner.temp }}/meth-artifacts/64-bit
+          name: BODHI-MUSIC-${{ github.run_number }}-64-bit
+          path: ${{ runner.temp }}/bodhi-artifacts/64-bit
           if-no-files-found: error
 
       - name: Upload universal APK
         uses: actions/upload-artifact@v4
         with:
-          name: METH-${{ github.run_number }}-universal
-          path: ${{ runner.temp }}/meth-artifacts/universal
+          name: BODHI-MUSIC-${{ github.run_number }}-universal
+          path: ${{ runner.temp }}/bodhi-artifacts/universal
           if-no-files-found: error
 
       - name: Upload arm64 debug APK
         uses: actions/upload-artifact@v4
         with:
-          name: METH-${{ github.run_number }}-debug
-          path: ${{ runner.temp }}/meth-artifacts/debug
+          name: BODHI-MUSIC-${{ github.run_number }}-debug
+          path: ${{ runner.temp }}/bodhi-artifacts/debug
           if-no-files-found: error
 
       - name: Upload Spotify extension
         uses: actions/upload-artifact@v4
         with:
-          name: METH-${{ github.run_number }}-spotify-extension
-          path: ${{ runner.temp }}/meth-artifacts/extension
+          name: BODHI-MUSIC-${{ github.run_number }}-spotify-extension
+          path: ${{ runner.temp }}/bodhi-artifacts/extension
+          if-no-files-found: error
+
+      - name: Upload SHA256 checksums
+        uses: actions/upload-artifact@v4
+        with:
+          name: BODHI-MUSIC-${{ github.run_number }}-checksums
+          path: ${{ runner.temp }}/bodhi-artifacts/SHA256SUMS.txt
           if-no-files-found: error

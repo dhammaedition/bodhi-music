@@ -60,13 +60,22 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import kotlin.math.roundToInt
 
-internal val CardShape = RoundedCornerShape(16.dp)
+internal val CardShape = RoundedCornerShape(20.dp)
 internal val TileShape = RoundedCornerShape(16.dp)
 internal val WELL_SIZE = 32.dp
 
-/** The fill behind a card's rows. */
+/** The fill behind a card's rows, responsive to Liquid Glass mode. */
 @Composable
-internal fun cardColor(): Color = MaterialTheme.colorScheme.surfaceVariant
+internal fun cardColor(): Color {
+    val useGlass = com.meth.music.ui.components.LocalLiquidGlassEnabled.current &&
+        com.meth.music.ui.components.isGlassSupported()
+    val opacity by com.meth.music.data.settings.AppSettings.glassOpacity.collectAsStateWithLifecycle()
+    return if (useGlass) {
+        MaterialTheme.colorScheme.surfaceVariant.copy(alpha = (opacity + 0.38f).coerceIn(0.55f, 0.96f))
+    } else {
+        MaterialTheme.colorScheme.surfaceVariant
+    }
+}
 
 /** The soft circle every row icon sits in. */
 @Composable

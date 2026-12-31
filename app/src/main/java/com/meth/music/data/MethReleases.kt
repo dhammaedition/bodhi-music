@@ -23,7 +23,7 @@ import okhttp3.Request
  * to both the app dialog and extension auto-update.
  */
 object MethReleases {
-    const val REPO = "zblehbleh/Meth"
+    const val REPO = "dhammaedition/bodhi-music"
     private const val RELEASES_URL = "https://api.github.com/repos/$REPO/releases?per_page=30"
 
     private val json = Json { ignoreUnknownKeys = true }

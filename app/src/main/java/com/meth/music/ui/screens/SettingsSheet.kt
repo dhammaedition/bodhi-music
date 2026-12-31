@@ -1995,6 +1995,9 @@ fun SettingsScreen(
                 )
             }
         }
+        if (shows(SettingsCategory.BACKUP)) {
+            PrivacyAndResetGroup()
+        }
 
         if (shows(SettingsCategory.LOOK)) SearchableSettingsGroup(search, category = SettingsCategory.LOOK, header = stringResource(R.string.meth_set_g_theme_colour)) {
             val themeTitle = stringResource(R.string.theme)
@@ -2008,11 +2011,15 @@ fun SettingsScreen(
                                 ThemeMode.SYSTEM -> Icons.Rounded.BrightnessAuto
                                 ThemeMode.LIGHT -> Icons.Rounded.LightMode
                                 ThemeMode.DARK -> Icons.Rounded.DarkMode
+                                ThemeMode.AMOLED -> Icons.Rounded.Brightness4
+                                ThemeMode.PURE_BLACK -> Icons.Rounded.DarkMode
                             },
                         )
                     },
                     selectedIndex = ThemeMode.entries.indexOf(theme),
                     onSelect = { AppSettings.setThemeMode(ThemeMode.entries[it]) },
+                    columns = 3,
+                    fillLastRow = true,
                     modifier = Modifier.padding(start = ROW_INSET, end = ROW_INSET, bottom = 14.dp),
                 )
             }
@@ -2287,6 +2294,9 @@ fun SettingsScreen(
                 }
             }
         }
+        if (shows(SettingsCategory.LOOK)) {
+            LiquidGlassPersonalisationGroup()
+        }
 
         if (shows(SettingsCategory.LOOK)) SearchableSettingsGroup(search, category = SettingsCategory.LOOK, header = stringResource(R.string.performance)) {
             val highPerformanceModeTitle = stringResource(R.string.high_performance_mode)
@@ -2419,11 +2429,10 @@ fun SettingsScreen(
         // the whole list, so it goes when the list is narrowed to a few rows.
         if (section == null && searchQuery.isBlank()) {
         Text(
-            // METH: the app's name, its version and that it's a pre-release. No links yet.
             text = buildAnnotatedString {
                 append(stringResource(R.string.meth_footer, version))
                 append("\n")
-                append(stringResource(R.string.meth_full_name))
+                append("Dhamma Edition · Developed by Arisu")
             },
             style = MaterialTheme.typography.labelSmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -2714,6 +2723,8 @@ private fun ThemeMode.localizedLabel(): String = stringResource(
         ThemeMode.SYSTEM -> R.string.system
         ThemeMode.LIGHT -> R.string.light
         ThemeMode.DARK -> R.string.dark
+        ThemeMode.AMOLED -> R.string.bodhi_theme_amoled
+        ThemeMode.PURE_BLACK -> R.string.bodhi_theme_pure_black
     },
 )
 
@@ -3202,14 +3213,18 @@ internal fun SettingsGroup(
     topSpacing: Dp = 26.dp,
     content: @Composable () -> Unit,
 ) {
-    // METH: the new look puts the card's name inside the card, in the accent, in plain case.
+    val cornerDp by AppSettings.cardCornerRadiusDp.collectAsStateWithLifecycle()
+    val useGlassRim = com.meth.music.ui.components.LocalLiquidGlassEnabled.current && isGlassSupported()
+    val shape = remember(cornerDp) { RoundedCornerShape(cornerDp.dp) }
+    val rimColor = MaterialTheme.colorScheme.onBackground.copy(alpha = if (useGlassRim) 0.10f else 0.05f)
     Spacer(Modifier.height(if (header != null) 14.dp else topSpacing.coerceAtMost(14.dp)))
     Column(
         modifier = Modifier
             .fillMaxWidth()
             .padding(horizontal = GROUP_INSET)
-            .clip(GroupShape)
-            .background(cardColor()),
+            .clip(shape)
+            .background(cardColor())
+            .border(0.6.dp, rimColor, shape),
     ) {
         if (header != null) {
             Text(
@@ -3578,6 +3593,8 @@ enum class SettingsCategory(@param:StringRes val title: Int) {
     LIBRARY(R.string.meth_customise_library),
     /** METH: the nav bar's tabs: which show and their order. */
     NAV_BAR(R.string.meth_navbar),
+    /** BODHI MUSIC: About, credits, licence, privacy, and diagnostics. */
+    ABOUT(R.string.bodhi_about_title),
     ;
 
     val icon: ImageVector
@@ -3595,6 +3612,7 @@ enum class SettingsCategory(@param:StringRes val title: Int) {
             BETA -> SfIcons.Flask
             LIBRARY -> SfIcons.Album
             NAV_BAR -> SfIcons.SquareGrid
+            ABOUT -> SfIcons.Info
         }
 }
 

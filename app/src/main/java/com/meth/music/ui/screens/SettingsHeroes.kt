@@ -33,6 +33,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.produceState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -80,6 +81,7 @@ internal val SettingsCategory.lead: Int
         SettingsCategory.BETA -> R.string.meth_lead_beta
         SettingsCategory.LIBRARY -> R.string.meth_customise_library_lead
         SettingsCategory.NAV_BAR -> R.string.meth_navbar_lead
+        SettingsCategory.ABOUT -> R.string.bodhi_about_lead
     }
 
 /** YouTube Music's mark: a red disc, a ring and the play triangle. */
@@ -287,12 +289,15 @@ internal fun SpotifyProfileHead(connected: Boolean, onClick: () -> Unit) {
 @Composable
 internal fun AccentPicker() {
     val key by AppSettings.accentColor.collectAsStateWithLifecycle()
+    val customArgb by AppSettings.customAccentArgb.collectAsStateWithLifecycle()
     val picked = com.meth.music.ui.theme.AccentChoice.of(key)
     val haptics = androidx.compose.ui.platform.LocalHapticFeedback.current
     val ring = MaterialTheme.colorScheme.onBackground
     val choices = com.meth.music.ui.theme.AccentChoice.entries
+    var showCustomDialog by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(false) }
+
     Column(Modifier.fillMaxWidth().padding(start = ROW_INSET, end = ROW_INSET, bottom = 14.dp)) {
-        choices.chunked(4).forEach { row ->
+        choices.chunked(5).forEach { row ->
             Row(Modifier.fillMaxWidth().padding(vertical = 6.dp)) {
                 row.forEach { choice ->
                     Column(
@@ -302,21 +307,46 @@ internal fun AccentPicker() {
                             .clip(RoundedCornerShape(14.dp))
                             .clickable {
                                 haptics.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.TextHandleMove)
-                                AppSettings.setAccentColor(choice.key)
+                                if (choice == com.meth.music.ui.theme.AccentChoice.CUSTOM) {
+                                    showCustomDialog = true
+                                } else {
+                                    AppSettings.setAccentColor(choice.key)
+                                }
                             }
                             .padding(vertical = 6.dp),
                     ) {
                         val on = choice == picked
+                        val swatchBrush = when (choice) {
+                            com.meth.music.ui.theme.AccentChoice.WHITE -> androidx.compose.ui.graphics.SolidColor(MaterialTheme.colorScheme.onBackground)
+                            com.meth.music.ui.theme.AccentChoice.CUSTOM -> androidx.compose.ui.graphics.Brush.sweepGradient(
+                                listOf(
+                                    Color(0xFFE5C158),
+                                    Color(0xFFEC4899),
+                                    Color(0xFFA78BFA),
+                                    Color(0xFF3B82F6),
+                                    Color(0xFF1ED760),
+                                    Color(0xFFE5C158),
+                                ),
+                            )
+                            else -> androidx.compose.ui.graphics.SolidColor(choice.color!!)
+                        }
+                        val swatchTint = when (choice) {
+                            com.meth.music.ui.theme.AccentChoice.WHITE -> MaterialTheme.colorScheme.background
+                            com.meth.music.ui.theme.AccentChoice.GOLD -> Color.Black
+                            com.meth.music.ui.theme.AccentChoice.CUSTOM -> com.meth.music.ui.theme.onAccent(Color(customArgb))
+                            else -> Color.White
+                        }
                         Box(
                             Modifier
-                                .size(40.dp)
+                                .size(38.dp)
                                 .border(2.dp, if (on) ring else Color.Transparent, CircleShape)
-                                .padding(5.dp)
+                                .padding(4.dp)
                                 .clip(CircleShape)
                                 .background(
-                                    when (choice) {
-                                        com.meth.music.ui.theme.AccentChoice.WHITE -> androidx.compose.ui.graphics.SolidColor(MaterialTheme.colorScheme.onBackground)
-                                        else -> androidx.compose.ui.graphics.SolidColor(choice.color!!)
+                                    if (choice == com.meth.music.ui.theme.AccentChoice.CUSTOM && on) {
+                                        androidx.compose.ui.graphics.SolidColor(Color(customArgb))
+                                    } else {
+                                        swatchBrush
                                     },
                                 ),
                             contentAlignment = Alignment.Center,
@@ -325,8 +355,8 @@ internal fun AccentPicker() {
                                 Icon(
                                     SfIcons.Check,
                                     contentDescription = null,
-                                    tint = if (choice == com.meth.music.ui.theme.AccentChoice.WHITE) MaterialTheme.colorScheme.background else Color.White,
-                                    modifier = Modifier.size(16.dp),
+                                    tint = swatchTint,
+                                    modifier = Modifier.size(15.dp),
                                 )
                             }
                         }
@@ -334,21 +364,36 @@ internal fun AccentPicker() {
                         Text(
                             stringResource(
                                 when (choice) {
+                                    com.meth.music.ui.theme.AccentChoice.GOLD -> R.string.bodhi_accent_gold
                                     com.meth.music.ui.theme.AccentChoice.BLUE -> R.string.meth_accent_blue
                                     com.meth.music.ui.theme.AccentChoice.GREEN -> R.string.meth_accent_green
                                     com.meth.music.ui.theme.AccentChoice.PURPLE -> R.string.meth_accent_purple
                                     com.meth.music.ui.theme.AccentChoice.RED -> R.string.meth_accent_red
+                                    com.meth.music.ui.theme.AccentChoice.ORANGE -> R.string.bodhi_accent_orange
                                     com.meth.music.ui.theme.AccentChoice.AMBER -> R.string.meth_accent_amber
                                     com.meth.music.ui.theme.AccentChoice.PINK -> R.string.meth_accent_pink
                                     com.meth.music.ui.theme.AccentChoice.WHITE -> R.string.meth_accent_white
+                                    com.meth.music.ui.theme.AccentChoice.CUSTOM -> R.string.bodhi_accent_custom
                                 },
                             ),
-                            style = MaterialTheme.typography.labelMedium,
+                            style = MaterialTheme.typography.labelSmall,
+                            maxLines = 1,
                             color = if (on) MaterialTheme.colorScheme.onBackground else MaterialTheme.colorScheme.onSurfaceVariant,
                         )
                     }
                 }
             }
         }
+    }
+
+    if (showCustomDialog) {
+        CustomAccentColorDialog(
+            initialArgb = customArgb,
+            onDismiss = { showCustomDialog = false },
+            onSave = { argb ->
+                AppSettings.setCustomAccentArgb(argb)
+                showCustomDialog = false
+            },
+        )
     }
 }

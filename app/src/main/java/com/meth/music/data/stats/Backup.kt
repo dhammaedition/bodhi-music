@@ -43,7 +43,7 @@ object Backup {
 
     /** A suggested filename, dated so successive exports don't collide. */
     fun suggestedName(): String =
-        "METH-backup-${DateTimeFormatter.ofPattern("yyyy-MM-dd").format(
+        "BODHI-MUSIC-backup-${DateTimeFormatter.ofPattern("yyyy-MM-dd").format(
             Instant.now().atZone(ZoneId.systemDefault()),
         )}.json"
 
@@ -115,11 +115,11 @@ object Backup {
         val file = runCatching { json.decodeFromStream(BackupFile.serializer(), input) }
             .getOrElse {
                 if (it is CancellationException) throw it
-                error("That doesn't look like a METH backup")
+                error("That doesn't look like a BODHI MUSIC backup")
             }
         require(file.app == APP_TAG) { "That backup is from another app" }
         require(file.version in 1..SCHEMA_VERSION) {
-            "That backup was written by a newer version of METH"
+            "That backup was written by a newer version of BODHI MUSIC"
         }
 
         ListeningStats.importAll(file.listening)

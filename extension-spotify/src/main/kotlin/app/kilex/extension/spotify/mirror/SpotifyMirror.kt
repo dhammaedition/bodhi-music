@@ -50,8 +50,8 @@ internal object SpotifyMirror {
     private const val LINK_EXPIRY_MARGIN_MS = 2_000L
     private const val RETRY_START_MS = 12_000L
     private const val RETRY_AFTER_DROP_MS = 5_000L
-    /** The name METH shows in Spotify Connect (MirrorPlatform). */
-    private const val OWN_DEVICE_NAME = "METH"
+    /** The name BODHI MUSIC shows in Spotify Connect (MirrorPlatform). */
+    private const val OWN_DEVICE_NAME = "BODHI MUSIC"
 
     private val scope = CoroutineScope(
         SupervisorJob() + Dispatchers.IO + CoroutineExceptionHandler { _, failure -> reportFailure(failure) },

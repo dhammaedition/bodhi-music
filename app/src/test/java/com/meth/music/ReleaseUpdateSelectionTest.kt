@@ -13,16 +13,16 @@ class ReleaseUpdateSelectionTest {
     private val release = Json.parseToJsonElement(
         """
         {"assets":[
-          {"name":"METH-0.0.7.apk","browser_download_url":"https://x/universal","state":"uploaded","digest":"sha256:${"a".repeat(64)}","size":100},
-          {"name":"METH-0.0.7_arm64-v8a.apk","browser_download_url":"https://x/arm64","state":"uploaded","digest":"sha256:${"b".repeat(64)}","size":70}
+          {"name":"BODHI-MUSIC-0.0.7.apk","browser_download_url":"https://x/universal","state":"uploaded","digest":"sha256:${"a".repeat(64)}","size":100},
+          {"name":"BODHI-MUSIC-0.0.7_arm64-v8a.apk","browser_download_url":"https://x/arm64","state":"uploaded","digest":"sha256:${"b".repeat(64)}","size":70}
         ]}
         """.trimIndent(),
     ).jsonObject
 
     @Test
     fun `arm64 APK is selected from the release`() {
-        val asset = AppUpdateChecker.selectUpdateApk(release, listOf("arm64-v8a"), "METH-")
-        assertEquals("METH-0.0.7_arm64-v8a.apk", asset?.name)
+        val asset = AppUpdateChecker.selectUpdateApk(release, listOf("arm64-v8a"), "BODHI-MUSIC-")
+        assertEquals("BODHI-MUSIC-0.0.7_arm64-v8a.apk", asset?.name)
         assertEquals("https://x/arm64", asset?.url)
         assertEquals("b".repeat(64), asset?.sha256)
         assertEquals(70L, asset?.size)
@@ -36,8 +36,8 @@ class ReleaseUpdateSelectionTest {
     }
 
     @Test
-    fun `update source points at zblehbleh release repository`() {
+    fun `update source points at dhammaedition release repository`() {
         assertNotNull(MethReleases.REPO)
-        assertEquals("zblehbleh/Meth", MethReleases.REPO)
+        assertEquals("dhammaedition/bodhi-music", MethReleases.REPO)
     }
 }

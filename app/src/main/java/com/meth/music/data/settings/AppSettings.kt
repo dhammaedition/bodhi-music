@@ -132,7 +132,11 @@ enum class DownloadQuality(
 }
 
 enum class ThemeMode(val label: String) {
-    SYSTEM("System"), LIGHT("Light"), DARK("Dark")
+    SYSTEM("System"),
+    LIGHT("Light"),
+    DARK("Dark"),
+    AMOLED("AMOLED Black"),
+    PURE_BLACK("Pure Black"),
 }
 
 /**
@@ -346,12 +350,60 @@ object AppSettings {
     /** METH: extensions update themselves from METH's releases page, once a day. On by default. */
     val extensionAutoUpdate = MutableStateFlow(true)
 
-    /** METH: the Settings accent colour (`AccentChoice` key); blue unless picked. */
-    val accentColor = MutableStateFlow("white")
+    /** BODHI MUSIC: the Settings accent colour (`AccentChoice` key); gold by default. */
+    val accentColor = MutableStateFlow("gold")
 
     fun setAccentColor(value: String) {
         accentColor.value = value
         prefs.edit().putString(KEY_ACCENT_COLOR, value).apply()
+    }
+
+    /** Custom ARGB accent colour used when [accentColor] is `"custom"`. */
+    val customAccentArgb = MutableStateFlow(0xFFE5C158.toInt())
+
+    fun setCustomAccentArgb(argb: Int) {
+        customAccentArgb.value = argb
+        accentColor.value = "custom"
+        prefs.edit()
+            .putInt(KEY_CUSTOM_ACCENT_ARGB, argb)
+            .putString(KEY_ACCENT_COLOR, "custom")
+            .apply()
+    }
+
+    /** Relative font scale multiplier (0.85..1.25). */
+    val fontScale = MutableStateFlow(1.0f)
+
+    fun setFontScale(value: Float) {
+        val clamped = value.coerceIn(0.85f, 1.25f)
+        fontScale.value = clamped
+        prefs.edit().putFloat(KEY_FONT_SCALE, clamped).apply()
+    }
+
+    /** Liquid Glass blur intensity multiplier (0.4..1.8). */
+    val glassBlurIntensity = MutableStateFlow(1.0f)
+
+    fun setGlassBlurIntensity(value: Float) {
+        val clamped = value.coerceIn(0.4f, 1.8f)
+        glassBlurIntensity.value = clamped
+        prefs.edit().putFloat(KEY_GLASS_BLUR_INTENSITY, clamped).apply()
+    }
+
+    /** Liquid Glass surface tint opacity (0.15..0.75). */
+    val glassOpacity = MutableStateFlow(0.36f)
+
+    fun setGlassOpacity(value: Float) {
+        val clamped = value.coerceIn(0.15f, 0.75f)
+        glassOpacity.value = clamped
+        prefs.edit().putFloat(KEY_GLASS_OPACITY, clamped).apply()
+    }
+
+    /** Card corner radius in dp (12..28). */
+    val cardCornerRadiusDp = MutableStateFlow(18f)
+
+    fun setCardCornerRadiusDp(value: Float) {
+        val clamped = value.coerceIn(12f, 28f)
+        cardCornerRadiusDp.value = clamped
+        prefs.edit().putFloat(KEY_CARD_CORNER_RADIUS_DP, clamped).apply()
     }
 
     /** METH: the Library chip it opens on (a LibraryKind name; "" = All). Customise Library. */
@@ -1413,7 +1465,12 @@ object AppSettings {
         mixPlaylistEnabled.value = prefs.getBoolean(KEY_MIX_PLAYLIST_ENABLED, false)
         promotePickedSource.value = prefs.getBoolean(KEY_PROMOTE_PICKED_SOURCE, true)
         extensionAutoUpdate.value = prefs.getBoolean(KEY_EXTENSION_AUTO_UPDATE, true)
-        accentColor.value = prefs.getString(KEY_ACCENT_COLOR, "white") ?: "white"
+        accentColor.value = prefs.getString(KEY_ACCENT_COLOR, "gold") ?: "gold"
+        customAccentArgb.value = prefs.getInt(KEY_CUSTOM_ACCENT_ARGB, 0xFFE5C158.toInt())
+        fontScale.value = prefs.getFloat(KEY_FONT_SCALE, 1.0f).coerceIn(0.85f, 1.25f)
+        glassBlurIntensity.value = prefs.getFloat(KEY_GLASS_BLUR_INTENSITY, 1.0f).coerceIn(0.4f, 1.8f)
+        glassOpacity.value = prefs.getFloat(KEY_GLASS_OPACITY, 0.36f).coerceIn(0.15f, 0.75f)
+        cardCornerRadiusDp.value = prefs.getFloat(KEY_CARD_CORNER_RADIUS_DP, 18f).coerceIn(12f, 28f)
         libraryStartKind.value = prefs.getString(KEY_LIBRARY_START_KIND, "") ?: ""
         libraryStartSource.value = prefs.getString(KEY_LIBRARY_START_SOURCE, "both") ?: "both"
         libraryGrid.value = prefs.getBoolean(KEY_LIBRARY_GRID, false)
@@ -3054,6 +3111,30 @@ object AppSettings {
     }
 
     /**
+     * Resets user preferences to BODHI MUSIC defaults while preserving account
+     * credentials, downloaded file records, local folder URI, and onboarding state.
+     */
+    fun resetSettings() {
+        if (!this::prefs.isInitialized) return
+        val kept = prefs.all.filterKeys { it in SECRETS || it in DEVICE_LOCAL }
+        prefs.edit().apply {
+            clear()
+            kept.forEach { (key, value) ->
+                when (value) {
+                    is Boolean -> putBoolean(key, value)
+                    is Int -> putInt(key, value)
+                    is Long -> putLong(key, value)
+                    is Float -> putFloat(key, value)
+                    is String -> putString(key, value)
+                    is Set<*> -> putStringSet(key, value.filterIsInstance<String>().toSet())
+                    else -> Unit
+                }
+            }
+        }.apply()
+        reload()
+    }
+
+    /**
      * Preferences an export must not carry — credentials, not configuration.
      * See [exportPrefs].
      */
@@ -3131,6 +3212,11 @@ object AppSettings {
     private const val KEY_PROMOTE_PICKED_SOURCE = "meth_promote_picked_source"
     private const val KEY_EXTENSION_AUTO_UPDATE = "kilex_extensions_auto_update"
     private const val KEY_ACCENT_COLOR = "meth_accent_color"
+    private const val KEY_CUSTOM_ACCENT_ARGB = "bodhi_custom_accent_argb"
+    private const val KEY_FONT_SCALE = "bodhi_font_scale"
+    private const val KEY_GLASS_BLUR_INTENSITY = "bodhi_glass_blur_intensity"
+    private const val KEY_GLASS_OPACITY = "bodhi_glass_opacity"
+    private const val KEY_CARD_CORNER_RADIUS_DP = "bodhi_card_corner_radius_dp"
     private const val KEY_LIBRARY_START_KIND = "meth_library_start_kind"
     private const val KEY_LIBRARY_START_SOURCE = "meth_library_start_source"
     private const val KEY_LIBRARY_HIDDEN = "meth_library_hidden"

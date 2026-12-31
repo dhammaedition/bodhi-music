@@ -50,37 +50,37 @@ jobs:
       - name: Download 32-bit APK artifact
         uses: actions/download-artifact@v4
         with:
-          name: METH-${{ github.run_number }}-32-bit
+          name: BODHI-MUSIC-${{ github.run_number }}-32-bit
           path: ${{ runner.temp }}/artifacts/32-bit
 
       - name: Download 64-bit APK artifact
         uses: actions/download-artifact@v4
         with:
-          name: METH-${{ github.run_number }}-64-bit
+          name: BODHI-MUSIC-${{ github.run_number }}-64-bit
           path: ${{ runner.temp }}/artifacts/64-bit
 
       - name: Download universal APK artifact
         uses: actions/download-artifact@v4
         with:
-          name: METH-${{ github.run_number }}-universal
+          name: BODHI-MUSIC-${{ github.run_number }}-universal
           path: ${{ runner.temp }}/artifacts/universal
 
       - name: Download arm64 debug APK artifact
         uses: actions/download-artifact@v4
         with:
-          name: METH-${{ github.run_number }}-debug
+          name: BODHI-MUSIC-${{ github.run_number }}-debug
           path: ${{ runner.temp }}/artifacts/debug
 
       - name: Download Spotify extension artifact
         uses: actions/download-artifact@v4
         with:
-          name: METH-${{ github.run_number }}-spotify-extension
+          name: BODHI-MUSIC-${{ github.run_number }}-spotify-extension
           path: ${{ runner.temp }}/artifacts/extension
 
       - name: Stage downloaded artifacts
         run: |
           artifacts="$RUNNER_TEMP/artifacts"
-          stage="$RUNNER_TEMP/meth-stage"
+          stage="$RUNNER_TEMP/bodhi-stage"
           release_dir="$stage/release"
           mkdir -p "$release_dir"
           cp "$(find "$artifacts/32-bit" -type f -name '*-armeabi-v7a-release*.apk' -print -quit)" "$release_dir/"
@@ -94,14 +94,12 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          stage="$RUNNER_TEMP/meth-stage"
+          stage="$RUNNER_TEMP/bodhi-stage"
           release_dir="$stage/release"
           extension="$stage/spotify.kxt"
-          assets_dir="$RUNNER_TEMP/meth-assets"
+          assets_dir="$RUNNER_TEMP/bodhi-assets"
           mkdir -p "$assets_dir"
 
-          # Copies the signed release APKs under their published names (one per
-          # ABI, and the universal one with no suffix) and prints the version.
           version=$(python3 - "$release_dir" "$assets_dir" <<'PYCODE'
           import json
           import re
@@ -117,10 +115,10 @@ jobs:
           names = set()
           for apk in apks:
               abis = [f["value"] for f in apk["filters"] if f["filterType"] == "ABI"]
-              name = f"METH-{version}_{abis[0]}.apk" if abis else f"METH-{version}.apk"
+              name = f"BODHI-MUSIC-{version}_{abis[0]}.apk" if abis else f"BODHI-MUSIC-{version}.apk"
               names.add(name)
               shutil.copy(release_dir / apk["outputFile"], assets_dir / name)
-          expected = {f"METH-{version}{suffix}.apk" for suffix in ("", "_arm64-v8a", "_armeabi-v7a")}
+          expected = {f"BODHI-MUSIC-{version}{suffix}.apk" for suffix in ("", "_arm64-v8a", "_armeabi-v7a")}
           if names != expected:
               sys.exit(f"Expected {sorted(expected)}, built {sorted(names)}")
           print(version)
@@ -128,21 +126,21 @@ jobs:
           )
           tag="v$version"
           cp "$extension" "$assets_dir/spotify.kxt"
-          cp "$stage/debug.apk" "$assets_dir/Debug-METH-$version-arm64.apk"
+          cp "$stage/debug.apk" "$assets_dir/Debug-BODHI-MUSIC-$version-arm64.apk"
 
           apksigner="$ANDROID_HOME/build-tools/36.0.0/apksigner"
           for apk in "$assets_dir"/*.apk; do
             "$apksigner" verify "$apk"
           done
           test -s "$assets_dir/spotify.kxt"
-          # A 32-bit APK without its FFmpeg decoder would lose ALAC and Dolby playback.
-          for apk in "$assets_dir/METH-$version.apk" "$assets_dir/METH-${version}_armeabi-v7a.apk"; do
+          for apk in "$assets_dir/BODHI-MUSIC-$version.apk" "$assets_dir/BODHI-MUSIC-${version}_armeabi-v7a.apk"; do
             unzip -l "$apk" | grep -q 'lib/armeabi-v7a/libffmpegJNI.so'
           done
+          (cd "$assets_dir" && sha256sum *.apk *.kxt > SHA256SUMS.txt)
 
           if ! gh release view "$tag" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
-            gh release create "$tag" "$assets_dir"/* --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --prerelease \
-              --title "METH $version" --notes "Android builds (universal, arm64-v8a, armeabi-v7a) and Myspoti extension."
+            gh release create "$tag" "$assets_dir"/* --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" \
+              --title "BODHI MUSIC $version" --notes "BODHI MUSIC (Made With Heart in India · Dhamma Edition · Developer: Arisu). Android builds (universal, arm64-v8a, armeabi-v7a), optional Myspoti extension (spotify.kxt), and SHA-256 checksums."
           else
             gh release upload "$tag" "$assets_dir"/* --repo "$GITHUB_REPOSITORY" --clobber
           fi

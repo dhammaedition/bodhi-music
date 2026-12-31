@@ -146,6 +146,7 @@ internal fun settingsHomeGroups(
                 page(SettingsCategory.LOOK, theme),
                 SettingsHomeRow(SfIcons.Language, stringResource(R.string.app_language), currentLanguageName(), onAppLanguage),
                 page(SettingsCategory.BETA, stringResource(R.string.meth_set_s_beta)),
+                page(SettingsCategory.ABOUT, stringResource(R.string.bodhi_about_row_sub)),
             ),
         ),
     )

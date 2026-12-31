@@ -453,21 +453,25 @@ class MainActivity : AppCompatActivity() {
             LaunchedEffect(highPerformance, performanceRefreshRate, composeView) {
                 applyPerformanceMode(highPerformance, performanceRefreshRate, composeView)
             }
+            val fontScalePref by AppSettings.fontScale.collectAsStateWithLifecycle()
+            val reduceMotion by AppSettings.reduceAnimation.collectAsStateWithLifecycle()
             val darkTheme = when (theme) {
                 ThemeMode.SYSTEM -> isSystemInDarkTheme()
                 ThemeMode.LIGHT -> false
-                ThemeMode.DARK -> true
+                ThemeMode.DARK, ThemeMode.AMOLED, ThemeMode.PURE_BLACK -> true
             }
-            MethTheme(darkTheme = darkTheme, font = appFont) {
+            var showSplash by rememberSaveable { mutableStateOf(true) }
+            MethTheme(darkTheme = darkTheme, themeMode = theme, font = appFont) {
+                val baseDensity = androidx.compose.ui.platform.LocalDensity.current
+                val scaledDensity = remember(baseDensity, fontScalePref) {
+                    androidx.compose.ui.unit.Density(
+                        density = baseDensity.density,
+                        fontScale = baseDensity.fontScale * fontScalePref.coerceIn(0.85f, 1.25f),
+                    )
+                }
                 // The glass surfaces sample this layer, and a layer records only
-                // what is drawn into it — which, for METH, is a page that
-                // paints no background of its own. Everywhere a page is not
-                // showing artwork the recording is transparent, so the glass had
-                // nothing to blur there and you saw straight through it to the
-                // sharp page underneath: album art came through the bar blurred
-                // and text came through it untouched. The window's background is
-                // the floor the pages have always been drawn against, so it is
-                // laid down here too and the recording is opaque like the screen.
+                // what is drawn into it — which, for BODHI MUSIC, is a page that
+                // paints no background of its own.
                 val windowBackground = MaterialTheme.colorScheme.background
                 val paintBackdrop: ContentDrawScope.() -> Unit = remember(windowBackground) {
                     {
@@ -477,21 +481,11 @@ class MainActivity : AppCompatActivity() {
                 }
                 val appBackdrop = rememberLayerBackdrop(onDraw = paintBackdrop)
                 CompositionLocalProvider(
+                    androidx.compose.ui.platform.LocalDensity provides scaledDensity,
                     LocalOverscrollFactory provides iosOverscrollFactory,
                     LocalLiquidGlassEnabled provides liquidGlassEnabled,
                     LocalAppBackdrop provides appBackdrop,
                 ) {
-                // The window's width, measured rather than asked for.
-                //
-                // `Configuration.screenWidthDp` is the wrong question here: in a
-                // freeform or desktop window it can report the display rather
-                // than the window it is actually in, and it lands a beat late
-                // when that window is dragged. The layout downstream splits in
-                // two on the strength of this number and sizes both halves from
-                // it, so a stale one is a player pane sized for a window that no
-                // longer exists and a page squeezed to a sliver to pay for it.
-                // A measured constraint cannot be stale — it is the very width
-                // the split is about to be laid out in.
                 BoxWithConstraints(Modifier.fillMaxSize()) {
                     MethApp(
                         darkTheme = darkTheme,
@@ -499,8 +493,14 @@ class MainActivity : AppCompatActivity() {
                         windowHeight = maxHeight,
                         appBackdrop = appBackdrop,
                     )
-                    // METH: the Edit song sheet, over everything (opened from the song menu).
+                    // Edit song sheet, over everything (opened from the song menu).
                     com.meth.music.ui.songedit.EditSongHost()
+                    // Serene branded splash overlay on cold start (respects reduced motion).
+                    com.meth.music.ui.components.BodhiSplashOverlay(
+                        visible = showSplash,
+                        reduceMotion = reduceMotion,
+                        onFinished = { showSplash = false },
+                    )
                 }
                 }
             }

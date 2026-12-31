@@ -1,5 +1,13 @@
 # Third-party notices
 
+**BODHI MUSIC** (package `com.dhammaedition.bodhimusic`, developed by **Arisu** · **Dhamma Edition**, "Made With Heart in India") is a rebranded and redesigned derivative of **METH** and is free software under the **GNU General Public License v3.0** (see `LICENSE`). Its complete source code is published with every release.
+
+## METH (upstream base for BODHI MUSIC)
+- https://github.com/zblehbleh/Meth
+- Copyright © zblehbleh and METH contributors
+- License: GNU General Public License v3.0
+- BODHI MUSIC builds upon METH's codebase, preserving all original copyright notices, third-party attributions, and extension architecture.
+
 METH is free software under the **GNU General Public License v3.0**
 (see `LICENSE`). Its complete source code is published with every release.
 

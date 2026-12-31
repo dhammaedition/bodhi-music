@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="bodhi_tagline">भारत में दिल से बनाया गया</string>
+    <string name="bodhi_theme_amoled">AMOLED</string>
+    <string name="bodhi_theme_pure_black">पूर्ण काला</string>
+    <string name="bodhi_accent_gold">सुनहरा</string>
+    <string name="bodhi_accent_orange">नारंगी</string>
+    <string name="bodhi_accent_custom">कस्टम</string>
+    <string name="bodhi_accent_custom_title">कस्टम एक्सेंट रंग</string>
+    <string name="bodhi_about_title">ऐप के बारे में</string>
+    <string name="bodhi_about_lead">BODHI MUSIC · भारत में दिल से बनाया गया</string>
+    <string name="bodhi_about_row_sub">Arisu · Dhamma Edition · ओपन सोर्स</string>
+    <string name="bodhi_about_description">Dhamma Edition द्वारा विकसित और अनुरक्षित एक स्वतंत्र ओपन-सोर्स म्यूज़िक प्लेयर।</string>
+    <string name="bodhi_about_identity_header">एप्लिकेशन</string>
+    <string name="bodhi_about_project_header">ओपन सोर्स और सूचनाएँ</string>
+    <string name="bodhi_about_developer">डेवलपर</string>
+    <string name="bodhi_about_organisation">संगठन</string>
+    <string name="bodhi_about_version">संस्करण</string>
+    <string name="bodhi_about_device">डिवाइस</string>
+    <string name="bodhi_about_package">पैकेज</string>
+    <string name="bodhi_about_github">GitHub रिपॉजिटरी</string>
+    <string name="bodhi_about_license">ओपन-सोर्स लाइसेंस</string>
+    <string name="bodhi_about_credits">थर्ड-पार्टी क्रेडिट्स</string>
+    <string name="bodhi_about_credits_sub">अपस्ट्रीम प्रोजेक्ट, लाइब्रेरी और सूचनाएँ</string>
+    <string name="bodhi_about_privacy">गोपनीयता नीति</string>
+    <string name="bodhi_about_privacy_sub">लोकल-फर्स्ट, ज़ीरो टेलीमेट्री</string>
+    <string name="bodhi_about_spotify_notice">Spotify / Myspoti नोट्स</string>
+    <string name="bodhi_about_spotify_notice_sub">एक्सटेंशन आर्किटेक्चर और सीमाएँ</string>
+    <string name="bodhi_about_report_bug">बग रिपोर्ट करें</string>
+    <string name="bodhi_about_report_bug_sub">GitHub पर समस्या दर्ज करें</string>
+    <string name="bodhi_glass_tuning_header">Liquid Glass और डिस्प्ले</string>
+    <string name="bodhi_glass_tuning_footer">BODHI MUSIC में फ़ॉन्ट आकार, ब्लर तीव्रता, ग्लास पारदर्शिता और कार्ड कॉर्नर को समायोजित करें।</string>
+    <string name="bodhi_font_size">फ़ॉन्ट आकार</string>
+    <string name="bodhi_blur_intensity">ब्लर तीव्रता</string>
+    <string name="bodhi_glass_transparency">ग्लास टिंट ओपेसिटी</string>
+    <string name="bodhi_card_corners">कार्ड कॉर्नर रेडियस</string>
+    <string name="bodhi_privacy_reset_header">गोपनीयता और रीसेट</string>
+    <string name="bodhi_clear_history">सुनने का इतिहास साफ़ करें</string>
+    <string name="bodhi_clear_history_sub">इस डिवाइस पर स्थानीय Replay आंकड़े मिटाएँ</string>
+    <string name="bodhi_clear_history_confirm">यह इस डिवाइस पर सहेजे गए सभी स्थानीय Replay इतिहास को हटा देगा। आपके क्लाउड खाते प्रभावित नहीं होंगे।</string>
+    <string name="bodhi_history_cleared">सुनने का इतिहास साफ़ किया गया</string>
+    <string name="bodhi_reset_settings">सेटिंग्स रीसेट करें</string>
+    <string name="bodhi_reset_settings_sub">साइन आउट किए बिना डिफ़ॉल्ट प्राथमिकताएँ पुनर्स्थापित करें</string>
+    <string name="bodhi_reset_settings_confirm">यह आपके खातों और डाउनलोड की गई फ़ाइलों को सुरक्षित रखते हुए सेटिंग्स को BODHI MUSIC डिफ़ॉल्ट पर रीसेट कर देगा।</string>
+    <string name="bodhi_settings_reset_done">सेटिंग्स डिफ़ॉल्ट पर रीसेट हुईं</string>
+</resources>

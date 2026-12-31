@@ -24,27 +24,51 @@ import com.meth.music.data.settings.AppFont
 val AccentRed = Color(0xFFFA2D48)
 
 private val DarkColors = darkColorScheme(
-    primary = Color.White,
+    primary = Color(0xFFE5C158),
+    onPrimary = Color(0xFF0A0A0D),
+    background = Color(0xFF0B0B0F),
+    onBackground = Color.White,
+    surface = Color(0xFF131318),
+    onSurface = Color.White,
+    surfaceVariant = Color(0xFF1B1B22),
+    onSurfaceVariant = Color(0xFF9A9AA3),
+    outline = Color(0xFF2B2B34),
+)
+
+private val AmoledColors = darkColorScheme(
+    primary = Color(0xFFE5C158),
     onPrimary = Color.Black,
     background = Color.Black,
     onBackground = Color.White,
-    surface = Color(0xFF0D0D0F),
+    surface = Color(0xFF09090C),
     onSurface = Color.White,
-    surfaceVariant = Color(0xFF1C1C1E),
+    surfaceVariant = Color(0xFF141418),
     onSurfaceVariant = Color(0xFF8E8E93),
-    outline = Color(0xFF2C2C2E),
+    outline = Color(0xFF24242A),
+)
+
+private val PureBlackColors = darkColorScheme(
+    primary = Color(0xFFE5C158),
+    onPrimary = Color.Black,
+    background = Color.Black,
+    onBackground = Color.White,
+    surface = Color.Black,
+    onSurface = Color.White,
+    surfaceVariant = Color(0xFF0B0B0D),
+    onSurfaceVariant = Color(0xFF8A8A91),
+    outline = Color(0xFF1E1E24),
 )
 
 private val LightColors = lightColorScheme(
-    primary = Color.Black,
+    primary = Color(0xFF9E7418),
     onPrimary = Color.White,
-    background = Color.White,
-    onBackground = Color.Black,
-    surface = Color(0xFFF7F7F9),
-    onSurface = Color.Black,
-    surfaceVariant = Color(0xFFF2F2F7),
-    onSurfaceVariant = Color(0xFF6E6E73),
-    outline = Color(0xFFE5E5EA),
+    background = Color(0xFFF6F5F0),
+    onBackground = Color(0xFF111114),
+    surface = Color(0xFFFFFFFF),
+    onSurface = Color(0xFF111114),
+    surfaceVariant = Color(0xFFECEAE3),
+    onSurfaceVariant = Color(0xFF626269),
+    outline = Color(0xFFDCD9D0),
 )
 
 /**
@@ -141,11 +165,23 @@ private fun Typography.withFamily(family: FontFamily) = Typography(
 @Composable
 fun MethTheme(
     darkTheme: Boolean = isSystemInDarkTheme(),
+    themeMode: com.meth.music.data.settings.ThemeMode = if (darkTheme) {
+        com.meth.music.data.settings.ThemeMode.DARK
+    } else {
+        com.meth.music.data.settings.ThemeMode.LIGHT
+    },
     font: AppFont = AppFont.DEFAULT,
     content: @Composable () -> Unit,
 ) {
+    val scheme = when (themeMode) {
+        com.meth.music.data.settings.ThemeMode.LIGHT -> LightColors
+        com.meth.music.data.settings.ThemeMode.AMOLED -> AmoledColors
+        com.meth.music.data.settings.ThemeMode.PURE_BLACK -> PureBlackColors
+        com.meth.music.data.settings.ThemeMode.DARK -> DarkColors
+        com.meth.music.data.settings.ThemeMode.SYSTEM -> if (darkTheme) DarkColors else LightColors
+    }
     MaterialTheme(
-        colorScheme = if (darkTheme) DarkColors else LightColors,
+        colorScheme = scheme,
         typography = when (font) {
             AppFont.DEFAULT -> MethTypography
             AppFont.LEGACY -> LegacyTypography

@@ -291,7 +291,7 @@ class MethApplication : Application(), SingletonImageLoader.Factory, Configurati
                     chain.request().newBuilder()
                         .header(
                             "User-Agent",
-                            "METH/${BuildConfig.VERSION_NAME} (Android; +https://github.com/zblehbleh/Meth)",
+                            "BODHI MUSIC/${BuildConfig.VERSION_NAME} (Android; +https://github.com/dhammaedition/bodhi-music)",
                         )
                         .build(),
                 )

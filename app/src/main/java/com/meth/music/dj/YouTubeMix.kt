@@ -142,7 +142,7 @@ object YouTubeMix {
         "singer|rapper|musician|music|DJ|producer|band|group|duo|songwriter|composer|artist|vocalist|choir",
         RegexOption.IGNORE_CASE,
     )
-    private const val USER_AGENT = "METH-Music/1.0 (Android music player)"
+    private const val USER_AGENT = "BODHI-MUSIC/1.0 (Android music player)"
     private const val TAG = "MethYouTubeMix"
     /** YouTube's own builder takes up to 30 artists. */
     private const val MAX_ARTISTS = 30
